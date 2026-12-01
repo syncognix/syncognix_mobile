@@ -1,0 +1,156 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
+import '../../../core/theme/syncognix_theme.dart';
+import '../../../core/widgets/syncognix_widgets.dart';
+import '../data/services_repository.dart';
+
+class CategoryServicesScreen extends ConsumerWidget {
+  final String categorySlug;
+  const CategoryServicesScreen({super.key, required this.categorySlug});
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final catalogAsync = ref.watch(servicesCatalogProvider);
+
+    return Scaffold(
+      appBar: AppBar(title: const Text('Discipline')),
+      body: catalogAsync.when(
+        loading: () => const Center(child: CircularProgressIndicator()),
+        error: (e, _) => Center(child: Text('Error: $e')),
+        data: (catalog) {
+          final category = catalog.categoryBySlug(categorySlug);
+          if (category == null) {
+            return const Center(child: Text('Category not found'));
+          }
+          final services = catalog.servicesByCategory(categorySlug);
+          final otherCategories =
+              catalog.categories.where((c) => c.slug != categorySlug).toList();
+
+          return ListView(
+            padding: const EdgeInsets.fromLTRB(20, 12, 20, 32),
+            children: [
+              SyncognixBadge(label: 'Services · ${category.shortTitle}'),
+              const SizedBox(height: 12),
+              Text(
+                category.title,
+                style: Theme.of(context).textTheme.headlineLarge?.copyWith(fontSize: 28),
+              ),
+              const SizedBox(height: 8),
+              Text(
+                category.description,
+                style: Theme.of(context).textTheme.bodyMedium?.copyWith(fontSize: 14.5),
+              ),
+              const SizedBox(height: 16),
+              Row(
+                children: [
+                  SyncognixBadge(label: '${services.length} services'),
+                  const SizedBox(width: 10),
+                  if (category.minPrice > 0)
+                    SyncognixBadge(
+                      label: 'Starting at \$${category.minPrice}',
+                      icon: Icons.sell_outlined,
+                    ),
+                ],
+              ),
+              const SizedBox(height: 22),
+              const Text(
+                'AVAILABLE SERVICES',
+                style: TextStyle(
+                  color: SyncognixColors.primaryGreen,
+                  fontSize: 11.5,
+                  fontWeight: FontWeight.w700,
+                  letterSpacing: 1.1,
+                ),
+              ),
+              const SizedBox(height: 12),
+              ...services.map(
+                (s) => Padding(
+                  padding: const EdgeInsets.only(bottom: 12),
+                  child: SyncognixCard(
+                    onTap: () => context.push('/services/${s.categorySlug}/${s.slug}'),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Row(
+                          children: [
+                            Expanded(
+                              child: Text(
+                                s.title,
+                                style: const TextStyle(
+                                  color: SyncognixColors.white,
+                                  fontWeight: FontWeight.w700,
+                                  fontSize: 15.5,
+                                ),
+                              ),
+                            ),
+                            const Icon(Icons.chevron_right_rounded,
+                                color: SyncognixColors.primaryGreen),
+                          ],
+                        ),
+                        if (s.description.isNotEmpty) ...[
+                          const SizedBox(height: 6),
+                          Text(
+                            s.description,
+                            style: const TextStyle(
+                              color: SyncognixColors.muted,
+                              fontSize: 13.5,
+                            ),
+                            maxLines: 2,
+                            overflow: TextOverflow.ellipsis,
+                          ),
+                        ],
+                        const SizedBox(height: 10),
+                        Row(
+                          children: [
+                            SyncognixBadge(label: s.formattedStartingPrice),
+                            const SizedBox(width: 10),
+                            Text(
+                              '${s.packages.length} packages',
+                              style: const TextStyle(
+                                color: SyncognixColors.muted,
+                                fontSize: 12,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+              ),
+              const SizedBox(height: 20),
+              const Text(
+                'EXPLORE OTHER DISCIPLINES',
+                style: TextStyle(
+                  color: SyncognixColors.primaryGreen,
+                  fontSize: 11.5,
+                  fontWeight: FontWeight.w700,
+                  letterSpacing: 1.1,
+                ),
+              ),
+              const SizedBox(height: 10),
+              Wrap(
+                spacing: 8,
+                runSpacing: 8,
+                children: otherCategories
+                    .map(
+                      (c) => ActionChip(
+                        backgroundColor: SyncognixColors.surface,
+                        side: const BorderSide(color: SyncognixColors.line),
+                        label: Text(
+                          c.shortTitle,
+                          style: const TextStyle(color: SyncognixColors.mist, fontSize: 12.5),
+                        ),
+                        onPressed: () => context.push('/services/${c.slug}'),
+                      ),
+                    )
+                    .toList(),
+              ),
+            ],
+          );
+        },
+      ),
+    );
+  }
+}

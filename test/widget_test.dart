@@ -1,30 +1,27 @@
-// This is a basic Flutter widget test.
-//
-// To perform an interaction with a widget in your test, use the WidgetTester
-// utility in the flutter_test package. For example, you can send tap and scroll
-// gestures. You can also use WidgetTester to find child widgets in the widget
-// tree, read text, and verify that the values of widget properties are correct.
-
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:material_ui/material_ui.dart';
-
+import 'package:syncognix_mobile/features/services/data/services_repository.dart';
 import 'package:syncognix_mobile/main.dart';
 
 void main() {
-  testWidgets('Counter increments smoke test', (WidgetTester tester) async {
-    // Build our app and trigger a frame.
-    await tester.pumpWidget(const MyApp());
+  testWidgets('Syncognix app boots and displays hero headline', (tester) async {
+    await tester.pumpWidget(const ProviderScope(child: SyncognixApp()));
+    await tester.pumpAndSettle();
 
-    // Verify that our counter starts at 0.
-    expect(find.text('0'), findsOneWidget);
-    expect(find.text('1'), findsNothing);
+    expect(find.textContaining('Your next move.'), findsOneWidget);
+    expect(find.text('Home'), findsOneWidget);
+    expect(find.text('Services'), findsOneWidget);
+    expect(find.text('Projects'), findsOneWidget);
+    expect(find.text('Support'), findsOneWidget);
+    expect(find.text('Account'), findsOneWidget);
+  });
 
-    // Tap the '+' icon and trigger a frame.
-    await tester.tap(find.byIcon(Icons.add));
-    await tester.pump();
+  test('Services catalog loads all 11 categories and 146 services', () async {
+    TestWidgetsFlutterBinding.ensureInitialized();
+    final repo = ServicesRepository();
+    final catalog = await repo.loadCatalog();
 
-    // Verify that our counter has incremented.
-    expect(find.text('0'), findsNothing);
-    expect(find.text('1'), findsOneWidget);
+    expect(catalog.categories.length, 11);
+    expect(catalog.services.length, 146);
   });
 }
