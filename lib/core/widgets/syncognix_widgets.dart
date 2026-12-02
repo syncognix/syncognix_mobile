@@ -1,32 +1,77 @@
 import 'package:flutter/material.dart';
-import 'package:flutter_svg/flutter_svg.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../theme/syncognix_theme.dart';
+import '../theme/theme_provider.dart';
 
 class SyncognixWordmark extends StatelessWidget {
   final double height;
-  const SyncognixWordmark({super.key, this.height = 24});
+  const SyncognixWordmark({super.key, this.height = 28});
 
   @override
   Widget build(BuildContext context) {
-    return SvgPicture.asset(
-      'assets/brand/wordmark_white.svg',
+    final isDark = SyncognixColors.isDark(context);
+    final img = Image.asset(
+      'assets/brand/Syncognix-Logo.jpeg',
       height: height,
-      semanticsLabel: 'Syncognix',
+      fit: BoxFit.contain,
+      semanticLabel: 'Syncognix',
+    );
+
+    return AnimatedContainer(
+      duration: const Duration(milliseconds: 360),
+      curve: Curves.easeInOutCubic,
+      padding: EdgeInsets.symmetric(
+        horizontal: isDark ? 10 : 4,
+        vertical: isDark ? 4 : 2,
+      ),
+      decoration: BoxDecoration(
+        color: isDark ? SyncognixColors.white : Colors.transparent,
+        borderRadius: BorderRadius.circular(8),
+        border: Border.all(
+          color: isDark
+              ? SyncognixColors.primaryGreen.withValues(alpha: 0.45)
+              : Colors.transparent,
+        ),
+      ),
+      child: ClipRRect(
+        borderRadius: BorderRadius.circular(4),
+        child: img,
+      ),
     );
   }
 }
 
-class SyncognixMark extends StatelessWidget {
-  final double size;
-  const SyncognixMark({super.key, this.size = 28});
+class ThemeToggleButton extends ConsumerWidget {
+  const ThemeToggleButton({super.key});
 
   @override
-  Widget build(BuildContext context) {
-    return SvgPicture.asset(
-      'assets/brand/icon.svg',
-      width: size,
-      height: size,
-      semanticsLabel: 'Syncognix mark',
+  Widget build(BuildContext context, WidgetRef ref) {
+    final mode = ref.watch(themeModeProvider);
+    final isDark = mode == ThemeMode.dark;
+
+    return IconButton(
+      tooltip: isDark ? 'Switch to light theme' : 'Switch to dark theme',
+      onPressed: () => ref.read(themeModeProvider.notifier).toggle(),
+      icon: AnimatedSwitcher(
+        duration: const Duration(milliseconds: 380),
+        switchInCurve: Curves.easeOutBack,
+        switchOutCurve: Curves.easeInCubic,
+        transitionBuilder: (child, animation) {
+          return RotationTransition(
+            turns: Tween<double>(begin: 0.72, end: 1.0).animate(animation),
+            child: ScaleTransition(
+              scale: Tween<double>(begin: 0.65, end: 1.0).animate(animation),
+              child: FadeTransition(opacity: animation, child: child),
+            ),
+          );
+        },
+        child: Icon(
+          isDark ? Icons.light_mode_outlined : Icons.dark_mode_outlined,
+          key: ValueKey(isDark),
+          color: isDark ? SyncognixColors.primaryGreen : SyncognixColors.brandTo,
+          size: 21,
+        ),
+      ),
     );
   }
 }
@@ -39,13 +84,14 @@ class SyncognixBadge extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final c = color ?? SyncognixColors.primaryGreen;
+    final isDark = SyncognixColors.isDark(context);
+    final c = color ?? (isDark ? SyncognixColors.primaryGreen : SyncognixColors.brandTo);
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
       decoration: BoxDecoration(
-        color: c.withValues(alpha: 0.14),
+        color: c.withValues(alpha: isDark ? 0.14 : 0.10),
         borderRadius: BorderRadius.circular(999),
-        border: Border.all(color: c.withValues(alpha: 0.35)),
+        border: Border.all(color: c.withValues(alpha: isDark ? 0.35 : 0.30)),
       ),
       child: Row(
         mainAxisSize: MainAxisSize.min,
@@ -65,9 +111,7 @@ class SyncognixBadge extends StatelessWidget {
             child: Text(
               label,
               style: TextStyle(
-                color: c == SyncognixColors.primaryGreen
-                    ? SyncognixColors.accentText
-                    : c,
+                color: color != null ? c : SyncognixColors.accentLabel(context),
                 fontSize: 12,
                 fontWeight: FontWeight.w600,
                 letterSpacing: 0.2,
@@ -105,7 +149,7 @@ class SyncognixPrimaryButton extends StatelessWidget {
       padding: const EdgeInsets.symmetric(horizontal: 20),
       decoration: BoxDecoration(
         gradient: enabled ? SyncognixColors.brandGradient : null,
-        color: enabled ? null : SyncognixColors.line,
+        color: enabled ? null : SyncognixColors.border(context),
         borderRadius: BorderRadius.circular(12),
         boxShadow: enabled
             ? [
@@ -184,8 +228,8 @@ class SyncognixOutlineButton extends StatelessWidget {
       child: OutlinedButton(
         onPressed: onPressed,
         style: OutlinedButton.styleFrom(
-          foregroundColor: SyncognixColors.white,
-          side: const BorderSide(color: SyncognixColors.line, width: 1.2),
+          foregroundColor: SyncognixColors.textPrimary(context),
+          side: BorderSide(color: SyncognixColors.border(context), width: 1.2),
           shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
           padding: const EdgeInsets.symmetric(horizontal: 18),
         ),
@@ -230,13 +274,13 @@ class SyncognixCard extends StatelessWidget {
     final shape = RoundedRectangleBorder(
       borderRadius: BorderRadius.circular(16),
       side: BorderSide(
-        color: highlighted ? SyncognixColors.primaryGreen : SyncognixColors.line,
+        color: highlighted ? SyncognixColors.primaryGreen : SyncognixColors.border(context),
         width: highlighted ? 1.4 : 1,
       ),
     );
 
     return Material(
-      color: highlighted ? SyncognixColors.surfaceElevated : SyncognixColors.surface,
+      color: SyncognixColors.cardBg(context, highlighted: highlighted),
       shape: shape,
       clipBehavior: Clip.antiAlias,
       child: onTap == null
@@ -273,8 +317,10 @@ class SectionHeader extends StatelessWidget {
             Expanded(
               child: Text(
                 eyebrow.toUpperCase(),
-                style: const TextStyle(
-                  color: SyncognixColors.primaryGreen,
+                style: TextStyle(
+                  color: SyncognixColors.isDark(context)
+                      ? SyncognixColors.primaryGreen
+                      : SyncognixColors.brandTo,
                   fontSize: 11.5,
                   fontWeight: FontWeight.w700,
                   letterSpacing: 1.1,
@@ -301,6 +347,27 @@ class SectionHeader extends StatelessWidget {
   }
 }
 
+class ResponsiveContent extends StatelessWidget {
+  final Widget child;
+  final double maxWidth;
+
+  const ResponsiveContent({
+    super.key,
+    required this.child,
+    this.maxWidth = 1120,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return Center(
+      child: ConstrainedBox(
+        constraints: BoxConstraints(maxWidth: maxWidth),
+        child: child,
+      ),
+    );
+  }
+}
+
 class BackendConfigBanner extends StatelessWidget {
   final String featureName;
   const BackendConfigBanner({super.key, required this.featureName});
@@ -310,9 +377,9 @@ class BackendConfigBanner extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.all(14),
       decoration: BoxDecoration(
-        color: SyncognixColors.warning.withValues(alpha: 0.1),
+        color: SyncognixColors.warning.withValues(alpha: 0.12),
         borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: SyncognixColors.warning.withValues(alpha: 0.35)),
+        border: Border.all(color: SyncognixColors.warning.withValues(alpha: 0.4)),
       ),
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -322,8 +389,8 @@ class BackendConfigBanner extends StatelessWidget {
           Expanded(
             child: Text(
               '$featureName requires Supabase backend configuration. Launch the app with --dart-define=SUPABASE_URL=... and --dart-define=SUPABASE_ANON_KEY=... to connect to your live Syncognix Supabase project.',
-              style: const TextStyle(
-                color: SyncognixColors.foreground,
+              style: TextStyle(
+                color: SyncognixColors.textPrimary(context),
                 fontSize: 12.5,
                 height: 1.45,
               ),

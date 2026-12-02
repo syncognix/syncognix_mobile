@@ -1,15 +1,26 @@
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 
+/// Official Syncognix Brand Design System (Dark & Light Themes)
+/// Derived from https://syncognix.com/
 class SyncognixColors {
   const SyncognixColors._();
 
-  // Brand Core
+  // Dark Brand Core
   static const Color background = Color(0xFF07110D);
   static const Color onyx = Color(0xFF0F1212);
   static const Color surface = Color(0xFF101C17);
   static const Color surfaceSoft = Color(0xFF131D19);
   static const Color surfaceElevated = Color(0xFF17251F);
+
+  // Light Brand Core
+  static const Color lightBackground = Color(0xFFF6F9F8);
+  static const Color lightSurface = Color(0xFFFFFFFF);
+  static const Color lightSurfaceSoft = Color(0xFFEEF5F2);
+  static const Color lightBorder = Color(0xFFD7E2DE);
+  static const Color lightInk = Color(0xFF07110D);
+  static const Color lightMuted = Color(0xFF4A5555);
+  static const Color lightAccentText = Color(0xFF2F6352);
 
   // Brand Greens
   static const Color primaryGreen = Color(0xFF78A984);
@@ -40,13 +51,54 @@ class SyncognixColors {
 
   static const LinearGradient heroGlowGradient = LinearGradient(
     colors: [
-      Color(0xFF0B1C15),
+      Color(0xFF0D2119),
+      Color(0xFF091611),
       background,
-      Color(0xFF060E0B),
     ],
+    stops: [0.0, 0.55, 1.0],
     begin: Alignment.topCenter,
     end: Alignment.bottomCenter,
   );
+
+  static const LinearGradient lightHeroGlowGradient = LinearGradient(
+    colors: [
+      Color(0xFFE8F2EE),
+      Color(0xFFF1F7F4),
+      lightBackground,
+    ],
+    stops: [0.0, 0.55, 1.0],
+    begin: Alignment.topCenter,
+    end: Alignment.bottomCenter,
+  );
+
+  // Context-aware color helpers
+  static bool isDark(BuildContext context) =>
+      Theme.of(context).brightness == Brightness.dark;
+
+  static Color bg(BuildContext context) =>
+      isDark(context) ? background : lightBackground;
+
+  static Color cardBg(BuildContext context, {bool highlighted = false}) {
+    if (isDark(context)) {
+      return highlighted ? surfaceElevated : surface;
+    }
+    return highlighted ? lightSurfaceSoft : lightSurface;
+  }
+
+  static Color border(BuildContext context) =>
+      isDark(context) ? line : lightBorder;
+
+  static Color textPrimary(BuildContext context) =>
+      isDark(context) ? white : lightInk;
+
+  static Color textSecondary(BuildContext context) =>
+      isDark(context) ? muted : lightMuted;
+
+  static Color accentLabel(BuildContext context) =>
+      isDark(context) ? accentText : lightAccentText;
+
+  static Color navBg(BuildContext context) =>
+      isDark(context) ? onyx : lightSurface;
 }
 
 class SyncognixTheme {
@@ -178,6 +230,138 @@ class SyncognixTheme {
           return IconThemeData(
             size: 22,
             color: selected ? SyncognixColors.primaryGreen : SyncognixColors.muted,
+          );
+        }),
+      ),
+    );
+  }
+
+  static ThemeData get lightTheme {
+    final baseTextTheme = GoogleFonts.interTextTheme(ThemeData.light().textTheme);
+
+    return ThemeData(
+      useMaterial3: true,
+      brightness: Brightness.light,
+      scaffoldBackgroundColor: SyncognixColors.lightBackground,
+      colorScheme: const ColorScheme.light(
+        primary: SyncognixColors.brandTo,
+        onPrimary: SyncognixColors.white,
+        secondary: SyncognixColors.primaryGreen,
+        onSecondary: SyncognixColors.lightInk,
+        surface: SyncognixColors.lightSurface,
+        onSurface: SyncognixColors.lightInk,
+        error: Color(0xFFDC2626),
+        onError: SyncognixColors.white,
+        outline: SyncognixColors.lightBorder,
+      ),
+      textTheme: baseTextTheme.copyWith(
+        displayLarge: baseTextTheme.displayLarge?.copyWith(
+          color: SyncognixColors.lightInk,
+          fontWeight: FontWeight.w700,
+          letterSpacing: -1.2,
+          height: 1.08,
+        ),
+        displayMedium: baseTextTheme.displayMedium?.copyWith(
+          color: SyncognixColors.lightInk,
+          fontWeight: FontWeight.w700,
+          letterSpacing: -0.8,
+          height: 1.12,
+        ),
+        headlineLarge: baseTextTheme.headlineLarge?.copyWith(
+          color: SyncognixColors.lightInk,
+          fontWeight: FontWeight.w700,
+          letterSpacing: -0.6,
+          height: 1.15,
+        ),
+        headlineMedium: baseTextTheme.headlineMedium?.copyWith(
+          color: SyncognixColors.lightInk,
+          fontWeight: FontWeight.w600,
+          letterSpacing: -0.4,
+          height: 1.2,
+        ),
+        titleLarge: baseTextTheme.titleLarge?.copyWith(
+          color: SyncognixColors.lightInk,
+          fontWeight: FontWeight.w600,
+          letterSpacing: -0.2,
+        ),
+        titleMedium: baseTextTheme.titleMedium?.copyWith(
+          color: SyncognixColors.lightInk,
+          fontWeight: FontWeight.w600,
+        ),
+        bodyLarge: baseTextTheme.bodyLarge?.copyWith(
+          color: SyncognixColors.lightInk,
+          height: 1.55,
+        ),
+        bodyMedium: baseTextTheme.bodyMedium?.copyWith(
+          color: SyncognixColors.lightMuted,
+          height: 1.5,
+        ),
+        labelLarge: baseTextTheme.labelLarge?.copyWith(
+          color: SyncognixColors.lightInk,
+          fontWeight: FontWeight.w600,
+        ),
+      ),
+      appBarTheme: const AppBarTheme(
+        backgroundColor: SyncognixColors.lightSurface,
+        foregroundColor: SyncognixColors.lightInk,
+        elevation: 0,
+        scrolledUnderElevation: 0,
+        centerTitle: false,
+        surfaceTintColor: Colors.transparent,
+      ),
+      cardTheme: CardThemeData(
+        color: SyncognixColors.lightSurface,
+        elevation: 0,
+        margin: EdgeInsets.zero,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(16),
+          side: const BorderSide(color: SyncognixColors.lightBorder),
+        ),
+      ),
+      inputDecorationTheme: InputDecorationTheme(
+        filled: true,
+        fillColor: SyncognixColors.lightSurface,
+        hintStyle: const TextStyle(color: SyncognixColors.lightMuted, fontSize: 14),
+        labelStyle: const TextStyle(color: SyncognixColors.lightMuted, fontSize: 14),
+        contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+        border: OutlineInputBorder(
+          borderRadius: BorderRadius.circular(12),
+          borderSide: const BorderSide(color: SyncognixColors.lightBorder),
+        ),
+        enabledBorder: OutlineInputBorder(
+          borderRadius: BorderRadius.circular(12),
+          borderSide: const BorderSide(color: SyncognixColors.lightBorder),
+        ),
+        focusedBorder: OutlineInputBorder(
+          borderRadius: BorderRadius.circular(12),
+          borderSide: const BorderSide(color: SyncognixColors.brandTo, width: 1.5),
+        ),
+        errorBorder: OutlineInputBorder(
+          borderRadius: BorderRadius.circular(12),
+          borderSide: const BorderSide(color: Color(0xFFDC2626)),
+        ),
+      ),
+      dividerTheme: const DividerThemeData(
+        color: SyncognixColors.lightBorder,
+        thickness: 1,
+      ),
+      navigationBarTheme: NavigationBarThemeData(
+        backgroundColor: SyncognixColors.lightSurface,
+        indicatorColor: SyncognixColors.lightSurfaceSoft,
+        surfaceTintColor: Colors.transparent,
+        labelTextStyle: WidgetStateProperty.resolveWith((states) {
+          final selected = states.contains(WidgetState.selected);
+          return GoogleFonts.inter(
+            fontSize: 11,
+            fontWeight: selected ? FontWeight.w700 : FontWeight.w500,
+            color: selected ? SyncognixColors.brandTo : SyncognixColors.lightMuted,
+          );
+        }),
+        iconTheme: WidgetStateProperty.resolveWith((states) {
+          final selected = states.contains(WidgetState.selected);
+          return IconThemeData(
+            size: 22,
+            color: selected ? SyncognixColors.brandTo : SyncognixColors.lightMuted,
           );
         }),
       ),

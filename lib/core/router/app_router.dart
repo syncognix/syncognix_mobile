@@ -11,11 +11,15 @@ import '../../features/public_pages/presentation/offers_and_plans_screens.dart';
 import '../../features/services/presentation/category_services_screen.dart';
 import '../../features/services/presentation/service_detail_screen.dart';
 import '../../features/services/presentation/services_screen.dart';
+import '../../features/splash/presentation/splash_screen.dart';
+import '../theme/syncognix_theme.dart';
+import '../widgets/syncognix_widgets.dart';
 
 final appRouterProvider = Provider<GoRouter>((ref) {
   return GoRouter(
-    initialLocation: '/',
+    initialLocation: '/splash',
     routes: [
+      GoRoute(path: '/splash', builder: (_, __) => const SplashScreen()),
       StatefulShellRoute.indexedStack(
         builder: (context, state, navigationShell) {
           return _AppShell(navigationShell: navigationShell);
@@ -84,6 +88,7 @@ final appRouterProvider = Provider<GoRouter>((ref) {
       ),
       GoRoute(path: '/portal/documents', builder: (_, __) => const DocumentsScreen()),
       GoRoute(path: '/portal/billing', builder: (_, __) => const BillingScreen()),
+      GoRoute(path: '/portal/notifications', builder: (_, __) => const NotificationsScreen()),
     ],
   );
 });
@@ -94,6 +99,55 @@ class _AppShell extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final isWide = MediaQuery.sizeOf(context).width >= 840;
+
+    if (isWide) {
+      return Scaffold(
+        body: Column(
+          children: [
+            Container(
+              height: 64,
+              padding: const EdgeInsets.symmetric(horizontal: 24),
+              decoration: BoxDecoration(
+                color: SyncognixColors.navBg(context),
+                border: Border(bottom: BorderSide(color: SyncognixColors.border(context))),
+              ),
+              child: ResponsiveContent(
+                child: Row(
+                  children: [
+                    InkWell(
+                      onTap: () => navigationShell.goBranch(0),
+                      child: const SyncognixWordmark(height: 24),
+                    ),
+                    const SizedBox(width: 24),
+                    _TopNavItem('Home', navigationShell.currentIndex == 0, () => navigationShell.goBranch(0)),
+                    _TopNavItem('Services (146)', navigationShell.currentIndex == 1, () => navigationShell.goBranch(1)),
+                    _TopNavItem('Solutions', false, () => context.push('/solutions')),
+                    _TopNavItem('Offers', false, () => context.push('/exclusive-offers')),
+                    _TopNavItem('Plans', false, () => context.push('/plans')),
+                    _TopNavItem('Portal', navigationShell.currentIndex == 2, () => navigationShell.goBranch(2)),
+                    _TopNavItem('Support', navigationShell.currentIndex == 3, () => navigationShell.goBranch(3)),
+                    _TopNavItem('Account', navigationShell.currentIndex == 4, () => navigationShell.goBranch(4)),
+                    const Spacer(),
+                    const ThemeToggleButton(),
+                    const SizedBox(width: 8),
+                    SizedBox(
+                      height: 38,
+                      child: SyncognixPrimaryButton(
+                        label: 'Start a Project',
+                        onPressed: () => context.push('/start'),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+            Expanded(child: navigationShell),
+          ],
+        ),
+      );
+    }
+
     return Scaffold(
       body: navigationShell,
       bottomNavigationBar: NavigationBar(
@@ -129,6 +183,33 @@ class _AppShell extends StatelessWidget {
             label: 'Account',
           ),
         ],
+      ),
+    );
+  }
+}
+
+class _TopNavItem extends StatelessWidget {
+  final String label;
+  final bool active;
+  final VoidCallback onTap;
+  const _TopNavItem(this.label, this.active, this.onTap);
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 6),
+      child: TextButton(
+        onPressed: onTap,
+        child: Text(
+          label,
+          style: TextStyle(
+            color: active
+                ? (SyncognixColors.isDark(context) ? SyncognixColors.primaryGreen : SyncognixColors.brandTo)
+                : SyncognixColors.textPrimary(context),
+            fontWeight: active ? FontWeight.w700 : FontWeight.w500,
+            fontSize: 13.5,
+          ),
+        ),
       ),
     );
   }

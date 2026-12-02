@@ -1,4 +1,4 @@
-import 'dart:io';
+import 'dart:typed_data';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import '../../../core/services/app_services.dart';
@@ -50,6 +50,30 @@ class PortalMilestone {
         id: m['id'].toString(),
         title: m['title'] as String? ?? '',
         status: m['status'] as String? ?? 'pending',
+        dueDate: DateTime.tryParse(m['due_date']?.toString() ?? ''),
+      );
+}
+
+class PortalTask {
+  final String id;
+  final String title;
+  final String status;
+  final String? assignee;
+  final DateTime? dueDate;
+
+  const PortalTask({
+    required this.id,
+    required this.title,
+    required this.status,
+    this.assignee,
+    this.dueDate,
+  });
+
+  factory PortalTask.fromMap(Map<String, dynamic> m) => PortalTask(
+        id: m['id'].toString(),
+        title: m['title'] as String? ?? '',
+        status: m['status'] as String? ?? 'todo',
+        assignee: m['assignee'] as String?,
         dueDate: DateTime.tryParse(m['due_date']?.toString() ?? ''),
       );
 }
@@ -126,6 +150,63 @@ class PortalInvoice {
       );
 }
 
+class PortalSubscription {
+  final String id;
+  final String planName;
+  final double amountUsd;
+  final String interval;
+  final String status;
+  final String? manageUrl;
+  final DateTime? renewsAt;
+
+  const PortalSubscription({
+    required this.id,
+    required this.planName,
+    required this.amountUsd,
+    required this.interval,
+    required this.status,
+    this.manageUrl,
+    this.renewsAt,
+  });
+
+  factory PortalSubscription.fromMap(Map<String, dynamic> m) => PortalSubscription(
+        id: m['id'].toString(),
+        planName: m['plan_name'] as String? ?? 'Engagement Plan',
+        amountUsd: (m['amount_usd'] as num?)?.toDouble() ?? 0,
+        interval: m['billing_interval'] as String? ?? 'month',
+        status: m['status'] as String? ?? 'active',
+        manageUrl: m['manage_url'] as String?,
+        renewsAt: DateTime.tryParse(m['renews_at']?.toString() ?? ''),
+      );
+}
+
+class PortalNotification {
+  final String id;
+  final String title;
+  final String body;
+  final String category;
+  final bool read;
+  final DateTime? createdAt;
+
+  const PortalNotification({
+    required this.id,
+    required this.title,
+    required this.body,
+    required this.category,
+    required this.read,
+    this.createdAt,
+  });
+
+  factory PortalNotification.fromMap(Map<String, dynamic> m) => PortalNotification(
+        id: m['id'].toString(),
+        title: m['title'] as String? ?? '',
+        body: m['body'] as String? ?? '',
+        category: m['category'] as String? ?? 'update',
+        read: m['read'] as bool? ?? false,
+        createdAt: DateTime.tryParse(m['created_at']?.toString() ?? ''),
+      );
+}
+
 class PortalTicket {
   final String id;
   final String subject;
@@ -177,6 +258,17 @@ class PortalRepository {
     return (rows as List).map((e) => PortalMilestone.fromMap(e)).toList();
   }
 
+  Future<List<PortalTask>> fetchTasks(String projectId) async {
+    final c = _client;
+    if (c == null || c.auth.currentUser == null) return [];
+    final rows = await c
+        .from('project_tasks')
+        .select()
+        .eq('project_id', projectId)
+        .order('due_date', ascending: true);
+    return (rows as List).map((e) => PortalTask.fromMap(e)).toList();
+  }
+
   Future<List<PortalBriefing>> fetchBriefings(String projectId) async {
     final c = _client;
     if (c == null || c.auth.currentUser == null) return [];
@@ -198,20 +290,30 @@ class PortalRepository {
     return (rows as List).map((e) => PortalDocument.fromMap(e)).toList();
   }
 
-  Future<void> uploadDocument(File file, String fileName) async {
+  /// Cross-platform (Web, Android, iOS) file upload using binary bytes.
+  Future<void> uploadDocumentBytes(Uint8List bytes, String fileName) async {
     final c = _client;
     final uid = c?.auth.currentUser?.id;
     if (c == null || uid == null) {
       throw StateError('Sign in with Supabase configured to upload documents.');
     }
-    final path = '$uid/${DateTime.now().millisecondsSinceEpoch}_$fileName';
-    await c.storage.from('client-documents').upload(path, file);
+    final safeName = fileName.replaceAll(RegExp(r'[^a-zA-Z0-9._-]'), '_');
+    final path = '$uid/${DateTime.now().millisecondsSinceEpoch}_$safeName';
+    await c.storage.from('client-documents').uploadBinary(path, bytes);
     await c.from('documents').insert({
       'user_id': uid,
       'name': fileName,
       'storage_path': path,
       'category': 'Client Upload',
     });
+  }
+
+  Future<String> getDocumentDownloadUrl(String storagePath) async {
+    final c = _client;
+    if (c == null || c.auth.currentUser == null) {
+      throw StateError('Sign in with Supabase configured to download documents.');
+    }
+    return c.storage.from('client-documents').createSignedUrl(storagePath, 300);
   }
 
   Future<List<PortalInvoice>> fetchInvoices() async {
@@ -222,6 +324,32 @@ class PortalRepository {
         .select()
         .order('due_date', ascending: false);
     return (rows as List).map((e) => PortalInvoice.fromMap(e)).toList();
+  }
+
+  Future<List<PortalSubscription>> fetchSubscriptions() async {
+    final c = _client;
+    if (c == null || c.auth.currentUser == null) return [];
+    final rows = await c
+        .from('subscriptions')
+        .select()
+        .order('renews_at', ascending: true);
+    return (rows as List).map((e) => PortalSubscription.fromMap(e)).toList();
+  }
+
+  Future<List<PortalNotification>> fetchNotifications() async {
+    final c = _client;
+    if (c == null || c.auth.currentUser == null) return [];
+    final rows = await c
+        .from('notifications')
+        .select()
+        .order('created_at', ascending: false);
+    return (rows as List).map((e) => PortalNotification.fromMap(e)).toList();
+  }
+
+  Future<void> markNotificationRead(String id) async {
+    final c = _client;
+    if (c == null || c.auth.currentUser == null) return;
+    await c.from('notifications').update({'read': true}).eq('id', id);
   }
 
   Future<List<PortalTicket>> fetchTickets() async {
@@ -252,6 +380,26 @@ class PortalRepository {
       'status': 'open',
     });
   }
+
+  Future<void> updateUserProfile({
+    required String firstName,
+    required String lastName,
+    required String companyName,
+  }) async {
+    final c = _client;
+    if (c == null || c.auth.currentUser == null) {
+      throw StateError('Sign in with Supabase configured to update profile.');
+    }
+    await c.auth.updateUser(
+      UserAttributes(
+        data: {
+          'first_name': firstName.trim(),
+          'last_name': lastName.trim(),
+          'company_name': companyName.trim(),
+        },
+      ),
+    );
+  }
 }
 
 final portalRepositoryProvider = Provider<PortalRepository>((ref) {
@@ -268,6 +416,14 @@ final portalDocumentsProvider = FutureProvider<List<PortalDocument>>((ref) {
 
 final portalInvoicesProvider = FutureProvider<List<PortalInvoice>>((ref) {
   return ref.read(portalRepositoryProvider).fetchInvoices();
+});
+
+final portalSubscriptionsProvider = FutureProvider<List<PortalSubscription>>((ref) {
+  return ref.read(portalRepositoryProvider).fetchSubscriptions();
+});
+
+final portalNotificationsProvider = FutureProvider<List<PortalNotification>>((ref) {
+  return ref.read(portalRepositoryProvider).fetchNotifications();
 });
 
 final portalTicketsProvider = FutureProvider<List<PortalTicket>>((ref) {

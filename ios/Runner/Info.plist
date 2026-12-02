@@ -7,7 +7,22 @@
 	<key>CFBundleDevelopmentRegion</key>
 	<string>$(DEVELOPMENT_LANGUAGE)</string>
 	<key>CFBundleDisplayName</key>
-	<string>Syncognix Mobile</string>
+	<string>Syncognix</string>
+	<key>NSFaceIDUsageDescription</key>
+	<string>Authenticate with Face ID to securely access your Syncognix Client Portal.</string>
+	<key>CFBundleURLTypes</key>
+	<array>
+		<dict>
+			<key>CFBundleTypeRole</key>
+			<string>Editor</string>
+			<key>CFBundleURLName</key>
+			<string>com.syncognix.mobile</string>
+			<key>CFBundleURLSchemes</key>
+			<array>
+				<string>syncognix</string>
+			</array>
+		</dict>
+	</array>
 	<key>CFBundleExecutable</key>
 	<string>$(EXECUTABLE_NAME)</string>
 	<key>CFBundleIdentifier</key>

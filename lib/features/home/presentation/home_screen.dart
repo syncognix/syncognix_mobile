@@ -27,50 +27,93 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
   @override
   Widget build(BuildContext context) {
     final auth = ref.watch(authProvider);
+    final isWide = MediaQuery.sizeOf(context).width >= 840;
 
     return Scaffold(
-      appBar: AppBar(
-        title: const SyncognixWordmark(height: 22),
-        actions: [
-          TextButton(
-            onPressed: () => context.push('/start'),
-            child: const Text(
-              'Start Project',
-              style: TextStyle(
-                color: SyncognixColors.primaryGreen,
-                fontWeight: FontWeight.w700,
-              ),
+      appBar: isWide
+          ? null
+          : AppBar(
+              title: const SyncognixWordmark(height: 22),
+              actions: [
+                const ThemeToggleButton(),
+                TextButton(
+                  onPressed: () => context.push('/start'),
+                  child: Text(
+                    'Start',
+                    style: TextStyle(
+                      color: SyncognixColors.isDark(context)
+                          ? SyncognixColors.primaryGreen
+                          : SyncognixColors.brandTo,
+                      fontWeight: FontWeight.w700,
+                    ),
+                  ),
+                ),
+                IconButton(
+                  icon: const Icon(Icons.menu_rounded),
+                  tooltip: 'Explore menu',
+                  onPressed: () => _showNavigationSheet(context, auth.isAuthenticated),
+                ),
+              ],
             ),
-          ),
-          IconButton(
-            icon: const Icon(Icons.menu_rounded),
-            tooltip: 'Explore menu',
-            onPressed: () => _showNavigationSheet(context, auth.isAuthenticated),
-          ),
-        ],
-      ),
       body: CustomScrollView(
         slivers: [
-          SliverToBoxAdapter(child: _buildHero(context)),
-          SliverToBoxAdapter(child: _buildPlatformsSection(context)),
-          SliverToBoxAdapter(child: _buildFeaturedServices(context)),
-          SliverToBoxAdapter(child: _buildExploreGrid(context)),
-          SliverToBoxAdapter(child: _buildPartnershipSection(context)),
-          SliverToBoxAdapter(child: _buildMetricsSection(context)),
-          SliverToBoxAdapter(child: _buildDeliveryProcess(context)),
-          SliverToBoxAdapter(child: _buildWrittenGuarantees(context)),
-          SliverToBoxAdapter(child: _buildFaqSection(context)),
-          SliverToBoxAdapter(child: _buildConsultationCta(context)),
+          SliverToBoxAdapter(child: ResponsiveContent(child: _buildHero(context))),
+          SliverToBoxAdapter(child: ResponsiveContent(child: _buildPlatformsSection(context))),
+          SliverToBoxAdapter(child: ResponsiveContent(child: _buildFeaturedServices(context))),
+          SliverToBoxAdapter(child: ResponsiveContent(child: _buildExploreGrid(context))),
+          SliverToBoxAdapter(child: ResponsiveContent(child: _buildPartnershipSection(context))),
+          SliverToBoxAdapter(child: ResponsiveContent(child: _buildMetricsSection(context))),
+          SliverToBoxAdapter(child: ResponsiveContent(child: _buildDeliveryProcess(context))),
+          SliverToBoxAdapter(child: ResponsiveContent(child: _buildWrittenGuarantees(context))),
+          SliverToBoxAdapter(child: ResponsiveContent(child: _buildFaqSection(context))),
+          SliverToBoxAdapter(child: ResponsiveContent(child: _buildConsultationCta(context))),
+          SliverToBoxAdapter(child: ResponsiveContent(child: _buildGlobalReachBanner(context))),
           SliverToBoxAdapter(child: _buildFooter(context, auth.isAuthenticated)),
         ],
       ),
     );
   }
 
+  Widget _buildGlobalReachBanner(BuildContext context) {
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(20, 12, 20, 12),
+      child: SyncognixCard(
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            const SyncognixBadge(label: 'Connected by ambition · Built without borders'),
+            const SizedBox(height: 12),
+            Text(
+              'Your vision. A world of possibility.',
+              style: Theme.of(context).textTheme.headlineMedium?.copyWith(fontSize: 22),
+            ),
+            const SizedBox(height: 8),
+            const Text(
+              'From your first big idea to your next global chapter. We bring web, AI, cloud, and growth together to move your business forward—wherever you call home.',
+              style: TextStyle(color: SyncognixColors.muted, fontSize: 14, height: 1.5),
+            ),
+            const SizedBox(height: 12),
+            const Wrap(
+              spacing: 10,
+              runSpacing: 8,
+              children: [
+                SyncognixBadge(label: '70+ Countries served', icon: Icons.public_rounded),
+                SyncognixBadge(label: 'One team at every step', icon: Icons.groups_outlined),
+              ],
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
   Widget _buildHero(BuildContext context) {
+    final isDark = SyncognixColors.isDark(context);
     return Container(
-      decoration: const BoxDecoration(
-        gradient: SyncognixColors.heroGlowGradient,
+      decoration: BoxDecoration(
+        gradient: isDark
+            ? SyncognixColors.heroGlowGradient
+            : SyncognixColors.lightHeroGlowGradient,
       ),
       padding: const EdgeInsets.fromLTRB(20, 28, 20, 32),
       child: Column(
@@ -89,7 +132,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
           Text(
             'Strategy, design, engineering, cloud, growth, and operations—one senior team moving ambitious work from first idea to measurable impact.',
             style: Theme.of(context).textTheme.bodyLarge?.copyWith(
-                  color: SyncognixColors.muted,
+                  color: SyncognixColors.textSecondary(context),
                   fontSize: 15.5,
                 ),
           ),
@@ -171,8 +214,8 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                         Expanded(
                           child: Text(
                             t.$1,
-                            style: const TextStyle(
-                              color: SyncognixColors.white,
+                            style: TextStyle(
+                              color: SyncognixColors.textPrimary(context),
                               fontWeight: FontWeight.w700,
                               fontSize: 15,
                             ),
@@ -294,8 +337,8 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                           const SizedBox(height: 3),
                           Text(
                             f.$1,
-                            style: const TextStyle(
-                              color: SyncognixColors.white,
+                            style: TextStyle(
+                              color: SyncognixColors.textPrimary(context),
                               fontSize: 16,
                               fontWeight: FontWeight.w700,
                             ),
@@ -372,8 +415,8 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                     const Spacer(),
                     Text(
                       item.$1,
-                      style: const TextStyle(
-                        color: SyncognixColors.white,
+                      style: TextStyle(
+                        color: SyncognixColors.textPrimary(context),
                         fontWeight: FontWeight.w700,
                         fontSize: 14,
                       ),
@@ -435,8 +478,8 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                   children: [
                     Text(
                       p.$1,
-                      style: const TextStyle(
-                        color: SyncognixColors.white,
+                      style: TextStyle(
+                        color: SyncognixColors.textPrimary(context),
                         fontWeight: FontWeight.w700,
                         fontSize: 15.5,
                       ),
@@ -484,10 +527,10 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
               ),
             ),
             const SizedBox(height: 6),
-            const Text(
+            Text(
               '146 services. Prices included.',
               style: TextStyle(
-                color: SyncognixColors.white,
+                color: SyncognixColors.textPrimary(context),
                 fontSize: 20,
                 fontWeight: FontWeight.w700,
               ),
@@ -581,8 +624,8 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                         children: [
                           Text(
                             s.$2,
-                            style: const TextStyle(
-                              color: SyncognixColors.white,
+                            style: TextStyle(
+                              color: SyncognixColors.textPrimary(context),
                               fontWeight: FontWeight.w700,
                               fontSize: 15,
                             ),
@@ -640,8 +683,8 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                         const SizedBox(width: 8),
                         Text(
                           g.$1,
-                          style: const TextStyle(
-                            color: SyncognixColors.white,
+                          style: TextStyle(
+                            color: SyncognixColors.textPrimary(context),
                             fontWeight: FontWeight.w700,
                             fontSize: 15,
                           ),
@@ -716,8 +759,8 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                   collapsedIconColor: SyncognixColors.muted,
                   title: Text(
                     f.$1,
-                    style: const TextStyle(
-                      color: SyncognixColors.white,
+                    style: TextStyle(
+                      color: SyncognixColors.textPrimary(context),
                       fontWeight: FontWeight.w600,
                       fontSize: 14.5,
                     ),
@@ -752,10 +795,10 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
           children: [
             const SyncognixBadge(label: 'Senior strategy · 45 min · Written next steps'),
             const SizedBox(height: 14),
-            const Text(
+            Text(
               'Tell us what needs to change.',
               style: TextStyle(
-                color: SyncognixColors.white,
+                color: SyncognixColors.textPrimary(context),
                 fontSize: 22,
                 fontWeight: FontWeight.w700,
               ),
@@ -859,10 +902,10 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
           const SizedBox(height: 20),
           const Divider(),
           const SizedBox(height: 14),
-          const Text(
+          Text(
             'United States Offices',
             style: TextStyle(
-              color: SyncognixColors.white,
+              color: SyncognixColors.textPrimary(context),
               fontWeight: FontWeight.w700,
               fontSize: 14,
             ),
@@ -1006,7 +1049,7 @@ class _NavTile extends StatelessWidget {
   Widget build(BuildContext context) {
     return ListTile(
       leading: Icon(icon, color: SyncognixColors.primaryGreen, size: 22),
-      title: Text(title, style: const TextStyle(color: SyncognixColors.white, fontWeight: FontWeight.w500)),
+      title: Text(title, style: TextStyle(color: SyncognixColors.textPrimary(context), fontWeight: FontWeight.w500)),
       trailing: const Icon(Icons.chevron_right_rounded, color: SyncognixColors.muted, size: 18),
       onTap: onTap,
     );

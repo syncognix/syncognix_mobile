@@ -19,6 +19,11 @@ class AppServices {
       baseUrl: AppConfig.siteBaseUrl,
       connectTimeout: const Duration(seconds: 15),
       receiveTimeout: const Duration(seconds: 20),
+      headers: const {
+        'Accept': 'application/json; charset=utf-8',
+        'Accept-Charset': 'utf-8',
+        'Content-Type': 'application/json; charset=utf-8',
+      },
     ),
   );
 

@@ -140,13 +140,14 @@ class _ExclusiveOffersScreenState extends State<ExclusiveOffersScreen> {
 
   @override
   Widget build(BuildContext context) {
-    const tabs = ['GMB Plans', 'Website Plans', 'Social Media', 'Bundles'];
+    const tabs = ['GMB Plans', 'Website Plans', 'Social Media', 'Multi-Platform', 'Bundles'];
 
     return Scaffold(
       appBar: AppBar(title: const Text('Exclusive Offers')),
-      body: ListView(
-        padding: const EdgeInsets.fromLTRB(20, 12, 20, 32),
-        children: [
+      body: ResponsiveContent(
+        child: ListView(
+          padding: const EdgeInsets.fromLTRB(20, 12, 20, 32),
+          children: [
           const SyncognixBadge(label: 'Package comparisons'),
           const SizedBox(height: 12),
           Text(
@@ -182,6 +183,7 @@ class _ExclusiveOffersScreenState extends State<ExclusiveOffersScreen> {
           ..._buildTabCards(context),
         ],
       ),
+      ),
     );
   }
 
@@ -201,6 +203,11 @@ class _ExclusiveOffersScreenState extends State<ExclusiveOffersScreen> {
           ('Presence', 'USD \$650 /mo', false, ['2 platforms · 12 posts/month', 'Content strategy & monthly calendar', 'Business-hours comment & DM management']),
           ('Engage', 'USD \$1,250 /mo', true, ['3 platforms · 20 posts/month + Reels', 'Stories & engagement campaigns', 'Quarterly strategy refresh']),
           ('Brand Channel', 'USD \$2,450 /mo', false, ['4 platforms · 30+ posts/month', 'Custom photography direction & influencer coordination', 'Dedicated social manager']),
+        ],
+      3 => [
+          ('Coordinated', 'USD \$1,650 /mo', false, ['3 platforms · 40 posts across channels', 'Unified strategy & centralized community management', 'Cross-platform campaign coordination & monthly call']),
+          ('Omnichannel', 'USD \$2,950 /mo', true, ['4 platforms · 60+ posts across channels + video editing', 'Paid amplification management included', 'Consolidated monthly reporting & quarterly summit']),
+          ('Brand Machine', 'USD \$5,950 /mo', false, ['5+ platforms including YouTube · Full creative production', 'Influencer program coordination & paid amplification', 'Dedicated brand team & quarterly strategy review']),
         ],
       _ => [
           ('Launch-Ready Digital Experience', 'USD \$2,950 one-time', false, ['Positioning & experience strategy', 'Premium UI/UX & responsive build', 'Analytics & launch support']),
