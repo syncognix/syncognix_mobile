@@ -387,7 +387,8 @@ class PortalRepository {
     required String companyName,
   }) async {
     final c = _client;
-    if (c == null || c.auth.currentUser == null) {
+    final user = c?.auth.currentUser;
+    if (c == null || user == null) {
       throw StateError('Sign in with Supabase configured to update profile.');
     }
     await c.auth.updateUser(
@@ -399,6 +400,14 @@ class PortalRepository {
         },
       ),
     );
+    await c.from('profiles').upsert({
+      'id': user.id,
+      'email': user.email,
+      'first_name': firstName.trim(),
+      'last_name': lastName.trim(),
+      'company_name': companyName.trim(),
+      'updated_at': DateTime.now().toIso8601String(),
+    });
   }
 }
 

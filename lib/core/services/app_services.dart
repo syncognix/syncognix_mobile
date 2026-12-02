@@ -1,6 +1,4 @@
-import 'package:dio/dio.dart';
 import 'package:flutter/foundation.dart';
-import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:local_auth/local_auth.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import 'package:url_launcher/url_launcher.dart';
@@ -10,30 +8,20 @@ class AppServices {
   AppServices._();
   static final AppServices instance = AppServices._();
 
-  final FlutterSecureStorage secureStorage = const FlutterSecureStorage(
-    aOptions: AndroidOptions(encryptedSharedPreferences: true),
-  );
   final LocalAuthentication localAuth = LocalAuthentication();
-  final Dio dio = Dio(
-    BaseOptions(
-      baseUrl: AppConfig.siteBaseUrl,
-      connectTimeout: const Duration(seconds: 15),
-      receiveTimeout: const Duration(seconds: 20),
-      headers: const {
-        'Accept': 'application/json; charset=utf-8',
-        'Accept-Charset': 'utf-8',
-        'Content-Type': 'application/json; charset=utf-8',
-      },
-    ),
-  );
 
   bool _supabaseReady = false;
+  Future<void>? _initFuture;
   bool get isSupabaseReady => _supabaseReady;
 
   SupabaseClient? get supabase =>
       _supabaseReady ? Supabase.instance.client : null;
 
-  Future<void> initialize() async {
+  Future<void> initialize() {
+    return _initFuture ??= _doInitialize();
+  }
+
+  Future<void> _doInitialize() async {
     if (AppConfig.isSupabaseConfigured) {
       await Supabase.initialize(
         url: AppConfig.supabaseUrl,

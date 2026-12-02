@@ -238,7 +238,7 @@ class SyncognixOutlineButton extends StatelessWidget {
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
             if (icon != null) ...[
-              Icon(icon, size: 17, color: SyncognixColors.primaryGreen),
+              Icon(icon, size: 17, color: SyncognixColors.brandAccent(context)),
               const SizedBox(width: 8),
             ],
             Flexible(
@@ -274,7 +274,7 @@ class SyncognixCard extends StatelessWidget {
     final shape = RoundedRectangleBorder(
       borderRadius: BorderRadius.circular(16),
       side: BorderSide(
-        color: highlighted ? SyncognixColors.primaryGreen : SyncognixColors.border(context),
+        color: highlighted ? SyncognixColors.brandAccent(context) : SyncognixColors.border(context),
         width: highlighted ? 1.4 : 1,
       ),
     );

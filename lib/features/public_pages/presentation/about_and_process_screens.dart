@@ -33,9 +33,9 @@ class AboutScreen extends StatelessWidget {
             style: Theme.of(context).textTheme.headlineLarge?.copyWith(fontSize: 28),
           ),
           const SizedBox(height: 10),
-          const Text(
+          Text(
             'Syncognix is a remote-first services company for organizations that need several disciplines to work together—product strategy, design, engineering, infrastructure, growth, and day-to-day operational support under one written scope.',
-            style: TextStyle(color: SyncognixColors.muted, fontSize: 14.5, height: 1.55),
+            style: TextStyle(color: SyncognixColors.textSecondary(context), fontSize: 14.5, height: 1.55),
           ),
           const SizedBox(height: 22),
           const SectionHeader(eyebrow: 'Who we are', title: 'How we operate'),
@@ -47,9 +47,9 @@ class AboutScreen extends StatelessWidget {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text(p.$1, style: const TextStyle(color: SyncognixColors.white, fontWeight: FontWeight.w700, fontSize: 15.5)),
+                    Text(p.$1, style: TextStyle(color: SyncognixColors.textPrimary(context), fontWeight: FontWeight.w700, fontSize: 15.5)),
                     const SizedBox(height: 6),
-                    Text(p.$2, style: const TextStyle(color: SyncognixColors.muted, fontSize: 13.5)),
+                    Text(p.$2, style: TextStyle(color: SyncognixColors.textSecondary(context), fontSize: 13.5)),
                   ],
                 ),
               ),
@@ -65,9 +65,9 @@ class AboutScreen extends StatelessWidget {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text(s.$1, style: const TextStyle(color: SyncognixColors.primaryGreen, fontWeight: FontWeight.w700, fontSize: 15)),
+                    Text(s.$1, style: TextStyle(color: SyncognixColors.brandAccent(context), fontWeight: FontWeight.w700, fontSize: 15)),
                     const SizedBox(height: 5),
-                    Text(s.$2, style: const TextStyle(color: SyncognixColors.muted, fontSize: 13.5)),
+                    Text(s.$2, style: TextStyle(color: SyncognixColors.textSecondary(context), fontSize: 13.5)),
                   ],
                 ),
               ),
@@ -130,9 +130,9 @@ class HowWeWorkScreen extends StatelessWidget {
             style: Theme.of(context).textTheme.headlineLarge?.copyWith(fontSize: 28),
           ),
           const SizedBox(height: 10),
-          const Text(
+          Text(
             'See what to prepare for your project brief and what to expect from scope, milestone reviews, launch, and handover.',
-            style: TextStyle(color: SyncognixColors.muted, fontSize: 14.5),
+            style: TextStyle(color: SyncognixColors.textSecondary(context), fontSize: 14.5),
           ),
           const SizedBox(height: 20),
           ...phases.map(
@@ -144,17 +144,17 @@ class HowWeWorkScreen extends StatelessWidget {
                   children: [
                     Row(
                       children: [
-                        Text(p.$1, style: const TextStyle(color: SyncognixColors.primaryGreen, fontWeight: FontWeight.w800, fontSize: 18)),
+                        Text(p.$1, style: TextStyle(color: SyncognixColors.brandAccent(context), fontWeight: FontWeight.w800, fontSize: 18)),
                         const SizedBox(width: 10),
                         Expanded(
-                          child: Text(p.$2, style: const TextStyle(color: SyncognixColors.white, fontWeight: FontWeight.w700, fontSize: 16)),
+                          child: Text(p.$2, style: TextStyle(color: SyncognixColors.textPrimary(context), fontWeight: FontWeight.w700, fontSize: 16)),
                         ),
                       ],
                     ),
                     const SizedBox(height: 8),
-                    Text(p.$3, style: const TextStyle(color: SyncognixColors.muted, fontSize: 13.5)),
+                    Text(p.$3, style: TextStyle(color: SyncognixColors.textSecondary(context), fontSize: 13.5)),
                     const SizedBox(height: 8),
-                    Text(p.$4, style: const TextStyle(color: SyncognixColors.accentText, fontSize: 12.5, fontWeight: FontWeight.w600)),
+                    Text(p.$4, style: TextStyle(color: SyncognixColors.accentLabel(context), fontSize: 12.5, fontWeight: FontWeight.w600)),
                   ],
                 ),
               ),
@@ -166,14 +166,14 @@ class HowWeWorkScreen extends StatelessWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                const Text(
+                Text(
                   'When a strategy session helps',
-                  style: TextStyle(color: SyncognixColors.white, fontWeight: FontWeight.w700, fontSize: 16),
+                  style: TextStyle(color: SyncognixColors.textPrimary(context), fontWeight: FontWeight.w700, fontSize: 16),
                 ),
                 const SizedBox(height: 6),
-                const Text(
+                Text(
                   'If the direction is still open, the USD \$150 strategy consultation includes a written action plan and is credited toward any package you start within 30 days.',
-                  style: TextStyle(color: SyncognixColors.muted, fontSize: 13.5),
+                  style: TextStyle(color: SyncognixColors.textSecondary(context), fontSize: 13.5),
                 ),
                 const SizedBox(height: 14),
                 SyncognixPrimaryButton(
@@ -252,9 +252,9 @@ class SolutionsScreen extends StatelessWidget {
             style: Theme.of(context).textTheme.headlineLarge?.copyWith(fontSize: 28),
           ),
           const SizedBox(height: 10),
-          const Text(
+          Text(
             'Find a starting point for your business goal, from launching a website to automating CRM workflows or modernizing cloud infrastructure.',
-            style: TextStyle(color: SyncognixColors.muted, fontSize: 14.5),
+            style: TextStyle(color: SyncognixColors.textSecondary(context), fontSize: 14.5),
           ),
           const SizedBox(height: 20),
           ...solutions.map(
@@ -265,20 +265,20 @@ class SolutionsScreen extends StatelessWidget {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text(s.$1, style: const TextStyle(color: SyncognixColors.white, fontWeight: FontWeight.w700, fontSize: 16)),
+                    Text(s.$1, style: TextStyle(color: SyncognixColors.textPrimary(context), fontWeight: FontWeight.w700, fontSize: 16)),
                     const SizedBox(height: 6),
-                    Text(s.$2, style: const TextStyle(color: SyncognixColors.muted, fontSize: 13.5)),
+                    Text(s.$2, style: TextStyle(color: SyncognixColors.textSecondary(context), fontSize: 13.5)),
                     const SizedBox(height: 8),
-                    Text(s.$3, style: const TextStyle(color: SyncognixColors.accentText, fontSize: 12.5)),
+                    Text(s.$3, style: TextStyle(color: SyncognixColors.accentLabel(context), fontSize: 12.5)),
                     const SizedBox(height: 12),
                     Row(
                       children: [
                         Text(
                           'Explore ${s.$5}',
-                          style: const TextStyle(color: SyncognixColors.primaryGreen, fontWeight: FontWeight.w600, fontSize: 13),
+                          style: TextStyle(color: SyncognixColors.brandAccent(context), fontWeight: FontWeight.w600, fontSize: 13),
                         ),
                         const SizedBox(width: 4),
-                        const Icon(Icons.arrow_forward_rounded, size: 15, color: SyncognixColors.primaryGreen),
+                        Icon(Icons.arrow_forward_rounded, size: 15, color: SyncognixColors.brandAccent(context)),
                       ],
                     ),
                   ],
@@ -333,7 +333,7 @@ class LegalScreen extends StatelessWidget {
           SyncognixCard(
             child: Text(
               summary,
-              style: const TextStyle(color: SyncognixColors.foreground, fontSize: 14.5, height: 1.6),
+              style: TextStyle(color: SyncognixColors.textPrimary(context), fontSize: 14.5, height: 1.6),
             ),
           ),
         ],

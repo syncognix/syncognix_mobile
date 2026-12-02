@@ -85,6 +85,15 @@ class SyncognixColors {
     return highlighted ? lightSurfaceSoft : lightSurface;
   }
 
+  static Color surfaceSoftBg(BuildContext context) =>
+      isDark(context) ? surfaceSoft : lightSurfaceSoft;
+
+  static Color accentSoftBg(BuildContext context) =>
+      isDark(context) ? accentSoft : lightSurfaceSoft;
+
+  static Color footerBg(BuildContext context) =>
+      isDark(context) ? onyx : lightSurfaceSoft;
+
   static Color border(BuildContext context) =>
       isDark(context) ? line : lightBorder;
 
@@ -93,6 +102,15 @@ class SyncognixColors {
 
   static Color textSecondary(BuildContext context) =>
       isDark(context) ? muted : lightMuted;
+
+  static Color chipText(BuildContext context) =>
+      isDark(context) ? mist : lightInk;
+
+  static Color brandAccent(BuildContext context) =>
+      isDark(context) ? primaryGreen : brandTo;
+
+  static Color onBrand(BuildContext context) =>
+      isDark(context) ? background : white;
 
   static Color accentLabel(BuildContext context) =>
       isDark(context) ? accentText : lightAccentText;
@@ -104,7 +122,10 @@ class SyncognixColors {
 class SyncognixTheme {
   const SyncognixTheme._();
 
-  static ThemeData get darkTheme {
+  static final ThemeData darkTheme = _buildDarkTheme();
+  static final ThemeData lightTheme = _buildLightTheme();
+
+  static ThemeData _buildDarkTheme() {
     final baseTextTheme = GoogleFonts.interTextTheme(ThemeData.dark().textTheme);
 
     return ThemeData(
@@ -236,7 +257,7 @@ class SyncognixTheme {
     );
   }
 
-  static ThemeData get lightTheme {
+  static ThemeData _buildLightTheme() {
     final baseTextTheme = GoogleFonts.interTextTheme(ThemeData.light().textTheme);
 
     return ThemeData(

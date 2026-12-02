@@ -75,7 +75,7 @@ class _ServiceDetailScreenState extends ConsumerState<ServiceDetailScreen> {
               Text(
                 service.description,
                 style: Theme.of(context).textTheme.bodyLarge?.copyWith(
-                      color: SyncognixColors.muted,
+                      color: SyncognixColors.textSecondary(context),
                       fontSize: 15,
                     ),
               ),
@@ -97,8 +97,8 @@ class _ServiceDetailScreenState extends ConsumerState<ServiceDetailScreen> {
                 SyncognixCard(
                   child: Text(
                     service.problem,
-                    style: const TextStyle(
-                      color: SyncognixColors.foreground,
+                    style: TextStyle(
+                      color: SyncognixColors.textPrimary(context),
                       fontSize: 14,
                       height: 1.55,
                     ),
@@ -121,14 +121,14 @@ class _ServiceDetailScreenState extends ConsumerState<ServiceDetailScreen> {
                             child: Row(
                               crossAxisAlignment: CrossAxisAlignment.start,
                               children: [
-                                const Icon(Icons.check_circle_rounded,
-                                    size: 18, color: SyncognixColors.primaryGreen),
+                                Icon(Icons.check_circle_rounded,
+                                    size: 18, color: SyncognixColors.brandAccent(context)),
                                 const SizedBox(width: 10),
                                 Expanded(
                                   child: Text(
                                     d,
-                                    style: const TextStyle(
-                                      color: SyncognixColors.foreground,
+                                    style: TextStyle(
+                                      color: SyncognixColors.textPrimary(context),
                                       fontSize: 13.5,
                                     ),
                                   ),
@@ -155,18 +155,18 @@ class _ServiceDetailScreenState extends ConsumerState<ServiceDetailScreen> {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    const Text(
+                    Text(
                       'Not sure which package fits?',
                       style: TextStyle(
-                        color: SyncognixColors.white,
+                        color: SyncognixColors.textPrimary(context),
                         fontWeight: FontWeight.w700,
                         fontSize: 16,
                       ),
                     ),
                     const SizedBox(height: 6),
-                    const Text(
+                    Text(
                       'Send a guided project brief and our senior team will recommend the right package or strategy session.',
-                      style: TextStyle(color: SyncognixColors.muted, fontSize: 13.5),
+                      style: TextStyle(color: SyncognixColors.textSecondary(context), fontSize: 13.5),
                     ),
                     const SizedBox(height: 14),
                     SyncognixOutlineButton(
@@ -191,12 +191,12 @@ class _ServiceDetailScreenState extends ConsumerState<ServiceDetailScreen> {
                     child: SyncognixCard(
                       padding: EdgeInsets.zero,
                       child: ExpansionTile(
-                        iconColor: SyncognixColors.primaryGreen,
-                        collapsedIconColor: SyncognixColors.muted,
+                        iconColor: SyncognixColors.brandAccent(context),
+                        collapsedIconColor: SyncognixColors.textSecondary(context),
                         title: Text(
                           f.question,
-                          style: const TextStyle(
-                            color: SyncognixColors.white,
+                          style: TextStyle(
+                            color: SyncognixColors.textPrimary(context),
                             fontWeight: FontWeight.w600,
                             fontSize: 14,
                           ),
@@ -205,8 +205,8 @@ class _ServiceDetailScreenState extends ConsumerState<ServiceDetailScreen> {
                         children: [
                           Text(
                             f.answer,
-                            style: const TextStyle(
-                              color: SyncognixColors.muted,
+                            style: TextStyle(
+                              color: SyncognixColors.textSecondary(context),
                               fontSize: 13.5,
                               height: 1.5,
                             ),
@@ -237,8 +237,8 @@ class _ServiceDetailScreenState extends ConsumerState<ServiceDetailScreen> {
                               children: [
                                 Text(
                                   r.title,
-                                  style: const TextStyle(
-                                    color: SyncognixColors.white,
+                                  style: TextStyle(
+                                    color: SyncognixColors.textPrimary(context),
                                     fontWeight: FontWeight.w600,
                                     fontSize: 14.5,
                                   ),
@@ -246,8 +246,8 @@ class _ServiceDetailScreenState extends ConsumerState<ServiceDetailScreen> {
                                 const SizedBox(height: 4),
                                 Text(
                                   r.formattedStartingPrice,
-                                  style: const TextStyle(
-                                    color: SyncognixColors.accentText,
+                                  style: TextStyle(
+                                    color: SyncognixColors.accentLabel(context),
                                     fontSize: 12.5,
                                     fontWeight: FontWeight.w600,
                                   ),
@@ -255,8 +255,8 @@ class _ServiceDetailScreenState extends ConsumerState<ServiceDetailScreen> {
                               ],
                             ),
                           ),
-                          const Icon(Icons.chevron_right_rounded,
-                              color: SyncognixColors.primaryGreen),
+                          Icon(Icons.chevron_right_rounded,
+                              color: SyncognixColors.brandAccent(context)),
                         ],
                       ),
                     ),
@@ -287,8 +287,8 @@ class _ServiceDetailScreenState extends ConsumerState<ServiceDetailScreen> {
                 Expanded(
                   child: Text(
                     pkg.name,
-                    style: const TextStyle(
-                      color: SyncognixColors.white,
+                    style: TextStyle(
+                      color: SyncognixColors.textPrimary(context),
                       fontWeight: FontWeight.w700,
                       fontSize: 18,
                     ),
@@ -300,8 +300,8 @@ class _ServiceDetailScreenState extends ConsumerState<ServiceDetailScreen> {
             const SizedBox(height: 6),
             Text(
               'USD ${pkg.formattedPrice}',
-              style: const TextStyle(
-                color: SyncognixColors.primaryGreen,
+              style: TextStyle(
+                color: SyncognixColors.brandAccent(context),
                 fontWeight: FontWeight.w800,
                 fontSize: 22,
               ),
@@ -310,7 +310,7 @@ class _ServiceDetailScreenState extends ConsumerState<ServiceDetailScreen> {
               const SizedBox(height: 6),
               Text(
                 pkg.description,
-                style: const TextStyle(color: SyncognixColors.muted, fontSize: 13.5),
+                style: TextStyle(color: SyncognixColors.textSecondary(context), fontSize: 13.5),
               ),
             ],
             if (pkg.features.isNotEmpty) ...[
@@ -321,14 +321,14 @@ class _ServiceDetailScreenState extends ConsumerState<ServiceDetailScreen> {
                       child: Row(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          const Icon(Icons.check_rounded,
-                              size: 16, color: SyncognixColors.primaryGreen),
+                          Icon(Icons.check_rounded,
+                              size: 16, color: SyncognixColors.brandAccent(context)),
                           const SizedBox(width: 8),
                           Expanded(
                             child: Text(
                               f,
-                              style: const TextStyle(
-                                color: SyncognixColors.foreground,
+                              style: TextStyle(
+                                color: SyncognixColors.textPrimary(context),
                                 fontSize: 13,
                               ),
                             ),
@@ -346,9 +346,9 @@ class _ServiceDetailScreenState extends ConsumerState<ServiceDetailScreen> {
               onPressed: () => _openCheckoutSheet(context, service, pkg),
             ),
             const SizedBox(height: 8),
-            const Text(
+            Text(
               'Secure USD checkout powered by Whop. Scope confirmed in writing at kickoff.',
-              style: TextStyle(color: SyncognixColors.muted, fontSize: 11.5),
+              style: TextStyle(color: SyncognixColors.textSecondary(context), fontSize: 11.5),
             ),
           ],
         ),
@@ -363,7 +363,7 @@ class _ServiceDetailScreenState extends ConsumerState<ServiceDetailScreen> {
   ) {
     showModalBottomSheet(
       context: context,
-      backgroundColor: SyncognixColors.surface,
+      backgroundColor: SyncognixColors.cardBg(context),
       isScrollControlled: true,
       shape: const RoundedRectangleBorder(
         borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
@@ -381,8 +381,8 @@ class _ServiceDetailScreenState extends ConsumerState<ServiceDetailScreen> {
           children: [
             Text(
               '${service.title} · ${pkg.name}',
-              style: const TextStyle(
-                color: SyncognixColors.white,
+              style: TextStyle(
+                color: SyncognixColors.textPrimary(ctx),
                 fontWeight: FontWeight.w700,
                 fontSize: 17,
               ),
@@ -390,8 +390,8 @@ class _ServiceDetailScreenState extends ConsumerState<ServiceDetailScreen> {
             const SizedBox(height: 6),
             Text(
               'USD ${pkg.formattedPrice} — Secure checkout via Whop',
-              style: const TextStyle(
-                color: SyncognixColors.primaryGreen,
+              style: TextStyle(
+                color: SyncognixColors.brandAccent(ctx),
                 fontWeight: FontWeight.w600,
                 fontSize: 14,
               ),

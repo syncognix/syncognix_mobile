@@ -42,9 +42,9 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
           const SizedBox(height: 12),
           Text('Welcome back.', style: Theme.of(context).textTheme.headlineLarge?.copyWith(fontSize: 28)),
           const SizedBox(height: 6),
-          const Text(
+          Text(
             'Sign in to see delivery progress, weekly briefings, selected services, files, billing, and support.',
-            style: TextStyle(color: SyncognixColors.muted, fontSize: 14),
+            style: TextStyle(color: SyncognixColors.textSecondary(context), fontSize: 14),
           ),
           if (!AppConfig.isSupabaseConfigured) ...[
             const SizedBox(height: 14),
@@ -56,9 +56,9 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                const Text(
+                Text(
                   'Email me a password-free sign-in link',
-                  style: TextStyle(color: SyncognixColors.white, fontWeight: FontWeight.w700, fontSize: 15),
+                  style: TextStyle(color: SyncognixColors.textPrimary(context), fontWeight: FontWeight.w700, fontSize: 15),
                 ),
                 const SizedBox(height: 10),
                 TextField(
@@ -94,16 +94,16 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
               ],
             ),
           ),
-          const Padding(
-            padding: EdgeInsets.symmetric(vertical: 16),
+          Padding(
+            padding: const EdgeInsets.symmetric(vertical: 16),
             child: Row(
               children: [
-                Expanded(child: Divider()),
+                const Expanded(child: Divider()),
                 Padding(
-                  padding: EdgeInsets.symmetric(horizontal: 12),
-                  child: Text('or use email and password', style: TextStyle(color: SyncognixColors.muted, fontSize: 12)),
+                  padding: const EdgeInsets.symmetric(horizontal: 12),
+                  child: Text('or use email and password', style: TextStyle(color: SyncognixColors.textSecondary(context), fontSize: 12)),
                 ),
-                Expanded(child: Divider()),
+                const Expanded(child: Divider()),
               ],
             ),
           ),
@@ -136,7 +136,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                   alignment: Alignment.centerRight,
                   child: TextButton(
                     onPressed: () => context.push('/auth/forgot-password'),
-                    child: const Text('Forgot password?', style: TextStyle(color: SyncognixColors.accentText)),
+                    child: Text('Forgot password?', style: TextStyle(color: SyncognixColors.accentLabel(context))),
                   ),
                 ),
                 SyncognixPrimaryButton(
@@ -177,10 +177,10 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
           Row(
             mainAxisAlignment: MainAxisAlignment.center,
             children: [
-              const Text('New to the portal? ', style: TextStyle(color: SyncognixColors.muted)),
+              Text('New to the portal? ', style: TextStyle(color: SyncognixColors.textSecondary(context))),
               TextButton(
                 onPressed: () => context.push('/auth/sign-up'),
-                child: const Text('Create your account', style: TextStyle(color: SyncognixColors.primaryGreen, fontWeight: FontWeight.w700)),
+                child: Text('Create your account', style: TextStyle(color: SyncognixColors.brandAccent(context), fontWeight: FontWeight.w700)),
               ),
             ],
           ),
@@ -229,9 +229,9 @@ class _SignUpScreenState extends ConsumerState<SignUpScreen> {
           const SizedBox(height: 12),
           Text('Let’s get you connected.', style: Theme.of(context).textTheme.headlineLarge?.copyWith(fontSize: 27)),
           const SizedBox(height: 6),
-          const Text(
+          Text(
             'Create a secure account. Your team can connect your services and active work after you confirm your email.',
-            style: TextStyle(color: SyncognixColors.muted, fontSize: 14),
+            style: TextStyle(color: SyncognixColors.textSecondary(context), fontSize: 14),
           ),
           if (!AppConfig.isSupabaseConfigured) ...[
             const SizedBox(height: 14),
@@ -346,9 +346,9 @@ class _ForgotPasswordScreenState extends ConsumerState<ForgotPasswordScreen> {
           const SizedBox(height: 12),
           Text('Reset your password.', style: Theme.of(context).textTheme.headlineLarge?.copyWith(fontSize: 27)),
           const SizedBox(height: 8),
-          const Text(
+          Text(
             'Enter your account email and we’ll send a secure, time-limited recovery link.',
-            style: TextStyle(color: SyncognixColors.muted, fontSize: 14),
+            style: TextStyle(color: SyncognixColors.textSecondary(context), fontSize: 14),
           ),
           const SizedBox(height: 18),
           SyncognixCard(

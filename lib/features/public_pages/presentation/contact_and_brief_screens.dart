@@ -89,9 +89,9 @@ class _ContactScreenState extends State<ContactScreen> {
           const SizedBox(height: 12),
           Text('Tell us what you need.', style: Theme.of(context).textTheme.headlineLarge?.copyWith(fontSize: 27)),
           const SizedBox(height: 8),
-          const Text(
+          Text(
             'Required fields are marked *. We reply within one business day.',
-            style: TextStyle(color: SyncognixColors.muted, fontSize: 14),
+            style: TextStyle(color: SyncognixColors.textSecondary(context), fontSize: 14),
           ),
           const SizedBox(height: 18),
           if (_submitted)
@@ -100,11 +100,11 @@ class _ContactScreenState extends State<ContactScreen> {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  const Icon(Icons.check_circle_rounded, color: SyncognixColors.primaryGreen, size: 32),
+                  Icon(Icons.check_circle_rounded, color: SyncognixColors.brandAccent(context), size: 32),
                   const SizedBox(height: 10),
-                  const Text('Message received', style: TextStyle(color: SyncognixColors.white, fontSize: 18, fontWeight: FontWeight.w700)),
+                  Text('Message received', style: TextStyle(color: SyncognixColors.textPrimary(context), fontSize: 18, fontWeight: FontWeight.w700)),
                   const SizedBox(height: 6),
-                  const Text('Our team will respond to your email within one business day.', style: TextStyle(color: SyncognixColors.muted)),
+                  Text('Our team will respond to your email within one business day.', style: TextStyle(color: SyncognixColors.textSecondary(context))),
                   const SizedBox(height: 14),
                   SyncognixOutlineButton(
                     label: 'Send another message',
@@ -199,18 +199,18 @@ class _DeptTile extends StatelessWidget {
         onTap: () => AppServices.instance.openExternalUrl(url),
         child: Row(
           children: [
-            Icon(icon, color: SyncognixColors.primaryGreen),
+            Icon(icon, color: SyncognixColors.brandAccent(context)),
             const SizedBox(width: 14),
             Expanded(
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text(title, style: const TextStyle(color: SyncognixColors.white, fontWeight: FontWeight.w600)),
-                  Text(subtitle, style: const TextStyle(color: SyncognixColors.accentText, fontSize: 13)),
+                  Text(title, style: TextStyle(color: SyncognixColors.textPrimary(context), fontWeight: FontWeight.w600)),
+                  Text(subtitle, style: TextStyle(color: SyncognixColors.accentLabel(context), fontSize: 13)),
                 ],
               ),
             ),
-            const Icon(Icons.open_in_new_rounded, size: 16, color: SyncognixColors.muted),
+            Icon(Icons.open_in_new_rounded, size: 16, color: SyncognixColors.textSecondary(context)),
           ],
         ),
       ),
@@ -352,22 +352,22 @@ class _ProjectBriefScreenState extends State<ProjectBriefScreen> {
     return Scaffold(
       appBar: AppBar(title: const Text('Start a Project')),
       body: _submitted
-          ? const Center(
+          ? Center(
               child: Padding(
-                padding: EdgeInsets.all(24),
+                padding: const EdgeInsets.all(24),
                 child: SyncognixCard(
                   highlighted: true,
                   child: Column(
                     mainAxisSize: MainAxisSize.min,
                     children: [
-                      Icon(Icons.check_circle_rounded, color: SyncognixColors.primaryGreen, size: 48),
-                      SizedBox(height: 14),
-                      Text('Project Brief Submitted', style: TextStyle(color: SyncognixColors.white, fontSize: 20, fontWeight: FontWeight.w700)),
-                      SizedBox(height: 8),
+                      Icon(Icons.check_circle_rounded, color: SyncognixColors.brandAccent(context), size: 48),
+                      const SizedBox(height: 14),
+                      Text('Project Brief Submitted', style: TextStyle(color: SyncognixColors.textPrimary(context), fontSize: 20, fontWeight: FontWeight.w700)),
+                      const SizedBox(height: 8),
                       Text(
                         'Our senior team will review your brief and respond with a tailored package recommendation within one business day.',
                         textAlign: TextAlign.center,
-                        style: TextStyle(color: SyncognixColors.muted),
+                        style: TextStyle(color: SyncognixColors.textSecondary(context)),
                       ),
                     ],
                   ),
@@ -383,7 +383,7 @@ class _ProjectBriefScreenState extends State<ProjectBriefScreen> {
                     const Spacer(),
                     Text(
                       'Brief readiness $_readinessPercent%',
-                      style: const TextStyle(color: SyncognixColors.primaryGreen, fontWeight: FontWeight.w700, fontSize: 12.5),
+                      style: TextStyle(color: SyncognixColors.brandAccent(context), fontWeight: FontWeight.w700, fontSize: 12.5),
                     ),
                   ],
                 ),
@@ -393,8 +393,8 @@ class _ProjectBriefScreenState extends State<ProjectBriefScreen> {
                   child: LinearProgressIndicator(
                     value: _readinessPercent / 100,
                     minHeight: 6,
-                    backgroundColor: SyncognixColors.surfaceElevated,
-                    color: SyncognixColors.primaryGreen,
+                    backgroundColor: SyncognixColors.surfaceSoftBg(context),
+                    color: SyncognixColors.brandAccent(context),
                   ),
                 ),
                 const SizedBox(height: 20),
@@ -449,7 +449,7 @@ class _ProjectBriefScreenState extends State<ProjectBriefScreen> {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              const Text('First, where can our team reach you?', style: TextStyle(color: SyncognixColors.white, fontSize: 18, fontWeight: FontWeight.w700)),
+              Text('First, where can our team reach you?', style: TextStyle(color: SyncognixColors.textPrimary(context), fontSize: 18, fontWeight: FontWeight.w700)),
               const SizedBox(height: 14),
               TextField(controller: _nameCtrl, onChanged: (_) => setState(() {}), decoration: const InputDecoration(labelText: 'Your name *', hintText: 'Jane Smith')),
               const SizedBox(height: 12),
@@ -468,7 +468,7 @@ class _ProjectBriefScreenState extends State<ProjectBriefScreen> {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              const Text('What discipline best fits your goal?', style: TextStyle(color: SyncognixColors.white, fontSize: 18, fontWeight: FontWeight.w700)),
+              Text('What discipline best fits your goal?', style: TextStyle(color: SyncognixColors.textPrimary(context), fontSize: 18, fontWeight: FontWeight.w700)),
               const SizedBox(height: 14),
               Wrap(
                 spacing: 8,
@@ -478,10 +478,11 @@ class _ProjectBriefScreenState extends State<ProjectBriefScreen> {
                       (d) => ChoiceChip(
                         label: Text(d),
                         selected: _direction == d,
-                        selectedColor: SyncognixColors.primaryGreen,
-                        backgroundColor: SyncognixColors.surfaceSoft,
+                        selectedColor: SyncognixColors.brandAccent(context),
+                        backgroundColor: SyncognixColors.surfaceSoftBg(context),
+                        side: BorderSide(color: _direction == d ? SyncognixColors.brandAccent(context) : SyncognixColors.border(context)),
                         labelStyle: TextStyle(
-                          color: _direction == d ? SyncognixColors.background : SyncognixColors.mist,
+                          color: _direction == d ? SyncognixColors.onBrand(context) : SyncognixColors.chipText(context),
                           fontWeight: FontWeight.w600,
                         ),
                         onSelected: (_) => setState(() => _direction = d),
@@ -497,7 +498,7 @@ class _ProjectBriefScreenState extends State<ProjectBriefScreen> {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              const Text('Where are you right now?', style: TextStyle(color: SyncognixColors.white, fontSize: 18, fontWeight: FontWeight.w700)),
+              Text('Where are you right now?', style: TextStyle(color: SyncognixColors.textPrimary(context), fontSize: 18, fontWeight: FontWeight.w700)),
               const SizedBox(height: 14),
               RadioGroup<String>(
                 groupValue: _stage,
@@ -507,8 +508,8 @@ class _ProjectBriefScreenState extends State<ProjectBriefScreen> {
                       .map(
                         (s) => RadioListTile<String>(
                           value: s,
-                          activeColor: SyncognixColors.primaryGreen,
-                          title: Text(s, style: const TextStyle(color: SyncognixColors.foreground, fontSize: 14)),
+                          activeColor: SyncognixColors.brandAccent(context),
+                          title: Text(s, style: TextStyle(color: SyncognixColors.textPrimary(context), fontSize: 14)),
                         ),
                       )
                       .toList(),
@@ -531,9 +532,9 @@ class _ProjectBriefScreenState extends State<ProjectBriefScreen> {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              const Text('Timeline & Investment Range', style: TextStyle(color: SyncognixColors.white, fontSize: 18, fontWeight: FontWeight.w700)),
+              Text('Timeline & Investment Range', style: TextStyle(color: SyncognixColors.textPrimary(context), fontSize: 18, fontWeight: FontWeight.w700)),
               const SizedBox(height: 12),
-              const Text('Target timeline', style: TextStyle(color: SyncognixColors.accentText, fontWeight: FontWeight.w600)),
+              Text('Target timeline', style: TextStyle(color: SyncognixColors.accentLabel(context), fontWeight: FontWeight.w600)),
               const SizedBox(height: 8),
               Wrap(
                 spacing: 8,
@@ -542,15 +543,16 @@ class _ProjectBriefScreenState extends State<ProjectBriefScreen> {
                     .map((t) => ChoiceChip(
                           label: Text(t),
                           selected: _timeline == t,
-                          selectedColor: SyncognixColors.primaryGreen,
-                          backgroundColor: SyncognixColors.surfaceSoft,
-                          labelStyle: TextStyle(color: _timeline == t ? SyncognixColors.background : SyncognixColors.mist, fontSize: 12.5),
+                          selectedColor: SyncognixColors.brandAccent(context),
+                          backgroundColor: SyncognixColors.surfaceSoftBg(context),
+                          side: BorderSide(color: _timeline == t ? SyncognixColors.brandAccent(context) : SyncognixColors.border(context)),
+                          labelStyle: TextStyle(color: _timeline == t ? SyncognixColors.onBrand(context) : SyncognixColors.chipText(context), fontSize: 12.5),
                           onSelected: (_) => setState(() => _timeline = t),
                         ))
                     .toList(),
               ),
               const SizedBox(height: 18),
-              const Text('Estimated investment', style: TextStyle(color: SyncognixColors.accentText, fontWeight: FontWeight.w600)),
+              Text('Estimated investment', style: TextStyle(color: SyncognixColors.accentLabel(context), fontWeight: FontWeight.w600)),
               const SizedBox(height: 8),
               Wrap(
                 spacing: 8,
@@ -559,9 +561,10 @@ class _ProjectBriefScreenState extends State<ProjectBriefScreen> {
                     .map((b) => ChoiceChip(
                           label: Text(b),
                           selected: _budget == b,
-                          selectedColor: SyncognixColors.primaryGreen,
-                          backgroundColor: SyncognixColors.surfaceSoft,
-                          labelStyle: TextStyle(color: _budget == b ? SyncognixColors.background : SyncognixColors.mist, fontSize: 12.5),
+                          selectedColor: SyncognixColors.brandAccent(context),
+                          backgroundColor: SyncognixColors.surfaceSoftBg(context),
+                          side: BorderSide(color: _budget == b ? SyncognixColors.brandAccent(context) : SyncognixColors.border(context)),
+                          labelStyle: TextStyle(color: _budget == b ? SyncognixColors.onBrand(context) : SyncognixColors.chipText(context), fontSize: 12.5),
                           onSelected: (_) => setState(() => _budget = b),
                         ))
                     .toList(),
@@ -574,7 +577,7 @@ class _ProjectBriefScreenState extends State<ProjectBriefScreen> {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              const Text('Review your project brief', style: TextStyle(color: SyncognixColors.white, fontSize: 18, fontWeight: FontWeight.w700)),
+              Text('Review your project brief', style: TextStyle(color: SyncognixColors.textPrimary(context), fontSize: 18, fontWeight: FontWeight.w700)),
               const SizedBox(height: 14),
               _SummaryRow('Contact', '${_nameCtrl.text} (${_emailCtrl.text})'),
               _SummaryRow('Direction', _direction ?? 'Not set'),
@@ -611,10 +614,10 @@ class _SummaryRow extends StatelessWidget {
         children: [
           SizedBox(
             width: 96,
-            child: Text(label, style: const TextStyle(color: SyncognixColors.muted, fontSize: 13)),
+            child: Text(label, style: TextStyle(color: SyncognixColors.textSecondary(context), fontSize: 13)),
           ),
           Expanded(
-            child: Text(value, style: const TextStyle(color: SyncognixColors.white, fontWeight: FontWeight.w600, fontSize: 13.5)),
+            child: Text(value, style: TextStyle(color: SyncognixColors.textPrimary(context), fontWeight: FontWeight.w600, fontSize: 13.5)),
           ),
         ],
       ),

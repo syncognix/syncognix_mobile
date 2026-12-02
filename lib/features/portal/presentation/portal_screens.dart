@@ -33,9 +33,9 @@ class ProjectsTabScreen extends ConsumerWidget {
                 style: Theme.of(context).textTheme.headlineMedium?.copyWith(fontSize: 24),
               ),
               const SizedBox(height: 10),
-              const Text(
+              Text(
                 'Sign in to track live project progress, milestones, tasks, weekly briefings, shared documents, invoices, subscriptions, and support tickets.',
-                style: TextStyle(color: SyncognixColors.muted, fontSize: 14.5),
+                style: TextStyle(color: SyncognixColors.textSecondary(context), fontSize: 14.5),
               ),
               if (!AppConfig.isSupabaseConfigured) ...[
                 const SizedBox(height: 14),
@@ -137,9 +137,9 @@ class ProjectsTabScreen extends ConsumerWidget {
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          const Text('No active projects yet', style: TextStyle(color: SyncognixColors.white, fontWeight: FontWeight.w700, fontSize: 16)),
+                          Text('No active projects yet', style: TextStyle(color: SyncognixColors.textPrimary(context), fontWeight: FontWeight.w700, fontSize: 16)),
                           const SizedBox(height: 6),
-                          const Text('Once your project scope is confirmed, your milestones, tasks, and weekly briefings will appear here.', style: TextStyle(color: SyncognixColors.muted)),
+                          Text('Once your project scope is confirmed, your milestones, tasks, and weekly briefings will appear here.', style: TextStyle(color: SyncognixColors.textSecondary(context))),
                           const SizedBox(height: 14),
                           SyncognixPrimaryButton(
                             label: 'Start a Project Brief',
@@ -163,7 +163,7 @@ class ProjectsTabScreen extends ConsumerWidget {
                                   Row(
                                     children: [
                                       Expanded(
-                                        child: Text(p.name, style: const TextStyle(color: SyncognixColors.white, fontWeight: FontWeight.w700, fontSize: 16)),
+                                        child: Text(p.name, style: TextStyle(color: SyncognixColors.textPrimary(context), fontWeight: FontWeight.w700, fontSize: 16)),
                                       ),
                                       SyncognixBadge(label: p.phase),
                                     ],
@@ -174,14 +174,14 @@ class ProjectsTabScreen extends ConsumerWidget {
                                     child: LinearProgressIndicator(
                                       value: (p.progress.clamp(0, 100)) / 100,
                                       minHeight: 6,
-                                      backgroundColor: SyncognixColors.surfaceSoft,
-                                      color: SyncognixColors.primaryGreen,
+                                      backgroundColor: SyncognixColors.surfaceSoftBg(context),
+                                      color: SyncognixColors.brandAccent(context),
                                     ),
                                   ),
                                   const SizedBox(height: 8),
                                   Text(
                                     '${p.progress}% complete · Status: ${p.status}${p.leadName != null ? ' · Lead: ${p.leadName}' : ''}',
-                                    style: const TextStyle(color: SyncognixColors.muted, fontSize: 12.5),
+                                    style: TextStyle(color: SyncognixColors.textSecondary(context), fontSize: 12.5),
                                   ),
                                 ],
                               ),
@@ -213,11 +213,11 @@ class _QuickPortalTile extends StatelessWidget {
       onTap: onTap,
       child: Column(
         children: [
-          Icon(icon, color: SyncognixColors.primaryGreen, size: 22),
+          Icon(icon, color: SyncognixColors.brandAccent(context), size: 22),
           const SizedBox(height: 6),
           Text(
             label,
-            style: const TextStyle(color: SyncognixColors.white, fontSize: 12, fontWeight: FontWeight.w600),
+            style: TextStyle(color: SyncognixColors.textPrimary(context), fontSize: 12, fontWeight: FontWeight.w600),
             overflow: TextOverflow.ellipsis,
           ),
         ],
@@ -249,15 +249,15 @@ class ProjectDetailScreen extends ConsumerWidget {
                   children: [
                     SyncognixBadge(label: project!.phase),
                     const SizedBox(height: 10),
-                    Text(project!.name, style: const TextStyle(color: SyncognixColors.white, fontSize: 20, fontWeight: FontWeight.w700)),
+                    Text(project!.name, style: TextStyle(color: SyncognixColors.textPrimary(context), fontSize: 20, fontWeight: FontWeight.w700)),
                     const SizedBox(height: 10),
                     LinearProgressIndicator(
                       value: (project!.progress.clamp(0, 100)) / 100,
-                      backgroundColor: SyncognixColors.surfaceSoft,
-                      color: SyncognixColors.primaryGreen,
+                      backgroundColor: SyncognixColors.surfaceSoftBg(context),
+                      color: SyncognixColors.brandAccent(context),
                     ),
                     const SizedBox(height: 8),
-                    Text('${project!.progress}% complete', style: const TextStyle(color: SyncognixColors.accentText, fontWeight: FontWeight.w600)),
+                    Text('${project!.progress}% complete', style: TextStyle(color: SyncognixColors.accentLabel(context), fontWeight: FontWeight.w600)),
                   ],
                 ),
               ),
@@ -272,7 +272,7 @@ class ProjectDetailScreen extends ConsumerWidget {
                   return const Center(child: CircularProgressIndicator());
                 }
                 if (list.isEmpty) {
-                  return const SyncognixCard(child: Text('No milestones published yet.', style: TextStyle(color: SyncognixColors.muted)));
+                  return SyncognixCard(child: Text('No milestones published yet.', style: TextStyle(color: SyncognixColors.textSecondary(context))));
                 }
                 return Column(
                   children: list
@@ -283,10 +283,10 @@ class ProjectDetailScreen extends ConsumerWidget {
                                 children: [
                                   Icon(
                                     m.status == 'completed' ? Icons.check_circle_rounded : Icons.radio_button_unchecked,
-                                    color: SyncognixColors.primaryGreen,
+                                    color: SyncognixColors.brandAccent(context),
                                   ),
                                   const SizedBox(width: 12),
-                                  Expanded(child: Text(m.title, style: const TextStyle(color: SyncognixColors.white, fontWeight: FontWeight.w600))),
+                                  Expanded(child: Text(m.title, style: TextStyle(color: SyncognixColors.textPrimary(context), fontWeight: FontWeight.w600))),
                                   SyncognixBadge(label: m.status),
                                 ],
                               ),
@@ -307,7 +307,7 @@ class ProjectDetailScreen extends ConsumerWidget {
                   return const Center(child: CircularProgressIndicator());
                 }
                 if (list.isEmpty) {
-                  return const SyncognixCard(child: Text('No active tasks listed yet.', style: TextStyle(color: SyncognixColors.muted)));
+                  return SyncognixCard(child: Text('No active tasks listed yet.', style: TextStyle(color: SyncognixColors.textSecondary(context))));
                 }
                 return Column(
                   children: list
@@ -318,7 +318,7 @@ class ProjectDetailScreen extends ConsumerWidget {
                                 children: [
                                   Icon(
                                     t.status == 'done' ? Icons.task_alt_rounded : Icons.pending_actions_rounded,
-                                    color: SyncognixColors.primaryGreen,
+                                    color: SyncognixColors.brandAccent(context),
                                     size: 20,
                                   ),
                                   const SizedBox(width: 12),
@@ -326,9 +326,9 @@ class ProjectDetailScreen extends ConsumerWidget {
                                     child: Column(
                                       crossAxisAlignment: CrossAxisAlignment.start,
                                       children: [
-                                        Text(t.title, style: const TextStyle(color: SyncognixColors.white, fontWeight: FontWeight.w600)),
+                                        Text(t.title, style: TextStyle(color: SyncognixColors.textPrimary(context), fontWeight: FontWeight.w600)),
                                         if (t.assignee != null)
-                                          Text('Owner: ${t.assignee}', style: const TextStyle(color: SyncognixColors.muted, fontSize: 12)),
+                                          Text('Owner: ${t.assignee}', style: TextStyle(color: SyncognixColors.textSecondary(context), fontSize: 12)),
                                       ],
                                     ),
                                   ),
@@ -352,7 +352,7 @@ class ProjectDetailScreen extends ConsumerWidget {
                   return const Center(child: CircularProgressIndicator());
                 }
                 if (list.isEmpty) {
-                  return const SyncognixCard(child: Text('No weekly briefings yet.', style: TextStyle(color: SyncognixColors.muted)));
+                  return SyncognixCard(child: Text('No weekly briefings yet.', style: TextStyle(color: SyncognixColors.textSecondary(context))));
                 }
                 return Column(
                   children: list
@@ -362,9 +362,9 @@ class ProjectDetailScreen extends ConsumerWidget {
                               child: Column(
                                 crossAxisAlignment: CrossAxisAlignment.start,
                                 children: [
-                                  Text(b.title, style: const TextStyle(color: SyncognixColors.white, fontWeight: FontWeight.w700)),
+                                  Text(b.title, style: TextStyle(color: SyncognixColors.textPrimary(context), fontWeight: FontWeight.w700)),
                                   const SizedBox(height: 6),
-                                  Text(b.summary, style: const TextStyle(color: SyncognixColors.muted, fontSize: 13.5)),
+                                  Text(b.summary, style: TextStyle(color: SyncognixColors.textSecondary(context), fontSize: 13.5)),
                                 ],
                               ),
                             ),
@@ -437,8 +437,8 @@ class _DocumentsScreenState extends ConsumerState<DocumentsScreen> {
     return Scaffold(
       appBar: AppBar(title: const Text('Documents')),
       floatingActionButton: FloatingActionButton.extended(
-        backgroundColor: SyncognixColors.primaryGreen,
-        foregroundColor: SyncognixColors.background,
+        backgroundColor: SyncognixColors.brandAccent(context),
+        foregroundColor: SyncognixColors.onBrand(context),
         onPressed: _uploading ? null : _pickAndUpload,
         icon: const Icon(Icons.upload_file_rounded),
         label: Text(_uploading ? 'Uploading...' : 'Upload File'),
@@ -448,7 +448,7 @@ class _DocumentsScreenState extends ConsumerState<DocumentsScreen> {
           loading: () => const Center(child: CircularProgressIndicator()),
           error: (e, _) => Center(child: Text('Error: $e')),
           data: (docs) => docs.isEmpty
-              ? const Center(child: Text('No documents shared yet.', style: TextStyle(color: SyncognixColors.muted)))
+              ? Center(child: Text('No documents shared yet.', style: TextStyle(color: SyncognixColors.textSecondary(context))))
               : ListView.separated(
                   padding: const EdgeInsets.all(20),
                   itemCount: docs.length,
@@ -459,19 +459,19 @@ class _DocumentsScreenState extends ConsumerState<DocumentsScreen> {
                       onTap: () => _downloadDocument(d),
                       child: Row(
                         children: [
-                          const Icon(Icons.description_outlined, color: SyncognixColors.primaryGreen),
+                          Icon(Icons.description_outlined, color: SyncognixColors.brandAccent(context)),
                           const SizedBox(width: 12),
                           Expanded(
                             child: Column(
                               crossAxisAlignment: CrossAxisAlignment.start,
                               children: [
-                                Text(d.name, style: const TextStyle(color: SyncognixColors.white, fontWeight: FontWeight.w600)),
+                                Text(d.name, style: TextStyle(color: SyncognixColors.textPrimary(context), fontWeight: FontWeight.w600)),
                                 if (d.category != null)
-                                  Text(d.category!, style: const TextStyle(color: SyncognixColors.muted, fontSize: 12)),
+                                  Text(d.category!, style: TextStyle(color: SyncognixColors.textSecondary(context), fontSize: 12)),
                               ],
                             ),
                           ),
-                          const Icon(Icons.download_rounded, color: SyncognixColors.accentText, size: 20),
+                          Icon(Icons.download_rounded, color: SyncognixColors.accentLabel(context), size: 20),
                         ],
                       ),
                     );
@@ -501,9 +501,9 @@ class BillingScreen extends ConsumerWidget {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  const Text('Subscriptions & Payment Methods', style: TextStyle(color: SyncognixColors.white, fontWeight: FontWeight.w700, fontSize: 16)),
+                  Text('Subscriptions & Payment Methods', style: TextStyle(color: SyncognixColors.textPrimary(context), fontWeight: FontWeight.w700, fontSize: 16)),
                   const SizedBox(height: 6),
-                  const Text('Manage active renewals and payment cards securely via Whop.', style: TextStyle(color: SyncognixColors.muted, fontSize: 13.5)),
+                  Text('Manage active renewals and payment cards securely via Whop.', style: TextStyle(color: SyncognixColors.textSecondary(context), fontSize: 13.5)),
                   const SizedBox(height: 12),
                   SyncognixOutlineButton(
                     label: 'Manage Billing on Whop',
@@ -521,7 +521,7 @@ class BillingScreen extends ConsumerWidget {
               loading: () => const Center(child: CircularProgressIndicator()),
               error: (e, _) => Text('Error: $e'),
               data: (subs) => subs.isEmpty
-                  ? const SyncognixCard(child: Text('No active recurring subscriptions on this account.', style: TextStyle(color: SyncognixColors.muted)))
+                  ? SyncognixCard(child: Text('No active recurring subscriptions on this account.', style: TextStyle(color: SyncognixColors.textSecondary(context))))
                   : Column(
                       children: subs
                           .map((s) => Padding(
@@ -533,8 +533,8 @@ class BillingScreen extends ConsumerWidget {
                                         child: Column(
                                           crossAxisAlignment: CrossAxisAlignment.start,
                                           children: [
-                                            Text(s.planName, style: const TextStyle(color: SyncognixColors.white, fontWeight: FontWeight.w700)),
-                                            Text('\$${s.amountUsd.toStringAsFixed(0)}/${s.interval}', style: const TextStyle(color: SyncognixColors.primaryGreen, fontWeight: FontWeight.w700)),
+                                            Text(s.planName, style: TextStyle(color: SyncognixColors.textPrimary(context), fontWeight: FontWeight.w700)),
+                                            Text('\$${s.amountUsd.toStringAsFixed(0)}/${s.interval}', style: TextStyle(color: SyncognixColors.brandAccent(context), fontWeight: FontWeight.w700)),
                                           ],
                                         ),
                                       ),
@@ -553,7 +553,7 @@ class BillingScreen extends ConsumerWidget {
               loading: () => const Center(child: CircularProgressIndicator()),
               error: (e, _) => Text('Error: $e'),
               data: (invoices) => invoices.isEmpty
-                  ? const SyncognixCard(child: Text('No invoices found on this account.', style: TextStyle(color: SyncognixColors.muted)))
+                  ? SyncognixCard(child: Text('No invoices found on this account.', style: TextStyle(color: SyncognixColors.textSecondary(context))))
                   : Column(
                       children: invoices
                           .map((inv) => Padding(
@@ -565,15 +565,15 @@ class BillingScreen extends ConsumerWidget {
                                         child: Column(
                                           crossAxisAlignment: CrossAxisAlignment.start,
                                           children: [
-                                            Text('Invoice #${inv.invoiceNumber}', style: const TextStyle(color: SyncognixColors.white, fontWeight: FontWeight.w700)),
-                                            Text('\$${inv.amountUsd.toStringAsFixed(2)} USD', style: const TextStyle(color: SyncognixColors.primaryGreen, fontWeight: FontWeight.w700)),
+                                            Text('Invoice #${inv.invoiceNumber}', style: TextStyle(color: SyncognixColors.textPrimary(context), fontWeight: FontWeight.w700)),
+                                            Text('\$${inv.amountUsd.toStringAsFixed(2)} USD', style: TextStyle(color: SyncognixColors.brandAccent(context), fontWeight: FontWeight.w700)),
                                           ],
                                         ),
                                       ),
                                       if (inv.status != 'paid' && inv.paymentUrl != null && inv.paymentUrl!.isNotEmpty)
                                         TextButton(
                                           onPressed: () => AppServices.instance.openExternalUrl(inv.paymentUrl!),
-                                          child: const Text('Pay now', style: TextStyle(color: SyncognixColors.primaryGreen, fontWeight: FontWeight.w700)),
+                                          child: Text('Pay now', style: TextStyle(color: SyncognixColors.brandAccent(context), fontWeight: FontWeight.w700)),
                                         )
                                       else
                                         SyncognixBadge(label: inv.status.toUpperCase()),
@@ -605,7 +605,7 @@ class NotificationsScreen extends ConsumerWidget {
           loading: () => const Center(child: CircularProgressIndicator()),
           error: (e, _) => Center(child: Text('Error: $e')),
           data: (list) => list.isEmpty
-              ? const Center(child: Text('You are all caught up — no new notifications.', style: TextStyle(color: SyncognixColors.muted)))
+              ? Center(child: Text('You are all caught up — no new notifications.', style: TextStyle(color: SyncognixColors.textSecondary(context))))
               : ListView.separated(
                   padding: const EdgeInsets.all(20),
                   itemCount: list.length,
@@ -625,12 +625,12 @@ class NotificationsScreen extends ConsumerWidget {
                         children: [
                           Row(
                             children: [
-                              Expanded(child: Text(n.title, style: const TextStyle(color: SyncognixColors.white, fontWeight: FontWeight.w700))),
+                              Expanded(child: Text(n.title, style: TextStyle(color: SyncognixColors.textPrimary(context), fontWeight: FontWeight.w700))),
                               SyncognixBadge(label: n.category),
                             ],
                           ),
                           const SizedBox(height: 6),
-                          Text(n.body, style: const TextStyle(color: SyncognixColors.muted, fontSize: 13.5)),
+                          Text(n.body, style: TextStyle(color: SyncognixColors.textSecondary(context), fontSize: 13.5)),
                         ],
                       ),
                     );
@@ -677,9 +677,9 @@ class _SupportTabScreenState extends ConsumerState<SupportTabScreen> {
               style: Theme.of(context).textTheme.headlineMedium?.copyWith(fontSize: 24),
             ),
             const SizedBox(height: 8),
-            const Text(
+            Text(
               'Get help signing in, finding invoices, managing renewals, and tracking projects.',
-              style: TextStyle(color: SyncognixColors.muted, fontSize: 14),
+              style: TextStyle(color: SyncognixColors.textSecondary(context), fontSize: 14),
             ),
             const SizedBox(height: 18),
             if (auth.isAuthenticated) ...[
@@ -687,7 +687,7 @@ class _SupportTabScreenState extends ConsumerState<SupportTabScreen> {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    const Text('Open a Support Ticket', style: TextStyle(color: SyncognixColors.white, fontWeight: FontWeight.w700, fontSize: 16)),
+                    Text('Open a Support Ticket', style: TextStyle(color: SyncognixColors.textPrimary(context), fontWeight: FontWeight.w700, fontSize: 16)),
                     const SizedBox(height: 12),
                     TextField(controller: _subjectCtrl, decoration: const InputDecoration(labelText: 'Subject', hintText: 'Project or invoice reference')),
                     const SizedBox(height: 10),
@@ -733,12 +733,12 @@ class _SupportTabScreenState extends ConsumerState<SupportTabScreen> {
                                     children: [
                                       Row(
                                         children: [
-                                          Expanded(child: Text(t.subject, style: const TextStyle(color: SyncognixColors.white, fontWeight: FontWeight.w700))),
+                                          Expanded(child: Text(t.subject, style: TextStyle(color: SyncognixColors.textPrimary(context), fontWeight: FontWeight.w700))),
                                           SyncognixBadge(label: t.status),
                                         ],
                                       ),
                                       const SizedBox(height: 6),
-                                      Text(t.message, style: const TextStyle(color: SyncognixColors.muted, fontSize: 13)),
+                                      Text(t.message, style: TextStyle(color: SyncognixColors.textSecondary(context), fontSize: 13)),
                                     ],
                                   ),
                                 ),
@@ -764,16 +764,16 @@ class _SupportTabScreenState extends ConsumerState<SupportTabScreen> {
             const SizedBox(height: 20),
             SyncognixCard(
               onTap: () => AppServices.instance.openExternalUrl('mailto:${AppConfig.supportEmail}'),
-              child: const Row(
+              child: Row(
                 children: [
-                  Icon(Icons.email_outlined, color: SyncognixColors.primaryGreen),
-                  SizedBox(width: 12),
+                  Icon(Icons.email_outlined, color: SyncognixColors.brandAccent(context)),
+                  const SizedBox(width: 12),
                   Expanded(
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        Text('Direct Support Email', style: TextStyle(color: SyncognixColors.white, fontWeight: FontWeight.w600)),
-                        Text(AppConfig.supportEmail, style: TextStyle(color: SyncognixColors.accentText, fontSize: 13)),
+                        Text('Direct Support Email', style: TextStyle(color: SyncognixColors.textPrimary(context), fontWeight: FontWeight.w600)),
+                        Text(AppConfig.supportEmail, style: TextStyle(color: SyncognixColors.accentLabel(context), fontSize: 13)),
                       ],
                     ),
                   ),
@@ -809,10 +809,10 @@ class AccountTabScreen extends ConsumerWidget {
             SyncognixCard(
               padding: EdgeInsets.zero,
               child: SwitchListTile(
-                activeThumbColor: SyncognixColors.primaryGreen,
+                activeThumbColor: SyncognixColors.brandAccent(context),
                 secondary: Icon(
                   isDark ? Icons.dark_mode_outlined : Icons.light_mode_outlined,
-                  color: SyncognixColors.primaryGreen,
+                  color: SyncognixColors.brandAccent(context),
                 ),
                 title: Text(
                   isDark ? 'Dark Theme' : 'Light Theme',
@@ -834,10 +834,10 @@ class AccountTabScreen extends ConsumerWidget {
               highlighted: auth.isAuthenticated,
               child: Row(
                 children: [
-                  const CircleAvatar(
+                  CircleAvatar(
                     radius: 26,
-                    backgroundColor: SyncognixColors.accentSoft,
-                    child: Icon(Icons.person_outline_rounded, color: SyncognixColors.primaryGreen, size: 28),
+                    backgroundColor: SyncognixColors.accentSoftBg(context),
+                    child: Icon(Icons.person_outline_rounded, color: SyncognixColors.brandAccent(context), size: 28),
                   ),
                   const SizedBox(width: 14),
                   Expanded(
@@ -848,14 +848,14 @@ class AccountTabScreen extends ConsumerWidget {
                           auth.isAuthenticated
                               ? (auth.user?.email ?? 'Authenticated Client')
                               : 'Public Visitor',
-                          style: const TextStyle(color: SyncognixColors.white, fontWeight: FontWeight.w700, fontSize: 16),
+                          style: TextStyle(color: SyncognixColors.textPrimary(context), fontWeight: FontWeight.w700, fontSize: 16),
                         ),
                         const SizedBox(height: 2),
                         Text(
                           auth.isAuthenticated
                               ? 'Syncognix Client Portal'
                               : 'Sign in to access your projects & invoices',
-                          style: const TextStyle(color: SyncognixColors.muted, fontSize: 12.5),
+                          style: TextStyle(color: SyncognixColors.textSecondary(context), fontSize: 12.5),
                         ),
                       ],
                     ),
@@ -884,9 +884,9 @@ class AccountTabScreen extends ConsumerWidget {
                 SyncognixCard(
                   padding: EdgeInsets.zero,
                   child: SwitchListTile(
-                    activeThumbColor: SyncognixColors.primaryGreen,
-                    title: const Text('Biometric Login Lock', style: TextStyle(color: SyncognixColors.white, fontWeight: FontWeight.w600)),
-                    subtitle: const Text('Use Face ID / Fingerprint to unlock portal', style: TextStyle(color: SyncognixColors.muted, fontSize: 12.5)),
+                    activeThumbColor: SyncognixColors.brandAccent(context),
+                    title: Text('Biometric Login Lock', style: TextStyle(color: SyncognixColors.textPrimary(context), fontWeight: FontWeight.w600)),
+                    subtitle: Text('Use Face ID / Fingerprint to unlock portal', style: TextStyle(color: SyncognixColors.textSecondary(context), fontSize: 12.5)),
                     value: auth.biometricEnabled,
                     onChanged: (v) => ref.read(authProvider.notifier).setBiometricEnabled(v),
                   ),
@@ -901,7 +901,7 @@ class AccountTabScreen extends ConsumerWidget {
               ),
             ],
             const SizedBox(height: 22),
-            const Text('COMPANY & LEGAL', style: TextStyle(color: SyncognixColors.primaryGreen, fontSize: 11.5, fontWeight: FontWeight.w700, letterSpacing: 1.1)),
+            Text('COMPANY & LEGAL', style: TextStyle(color: SyncognixColors.brandAccent(context), fontSize: 11.5, fontWeight: FontWeight.w700, letterSpacing: 1.1)),
             const SizedBox(height: 10),
             _SettingsLink('About Syncognix', Icons.groups_outlined, () => context.push('/about')),
             _SettingsLink('How We Work', Icons.route_outlined, () => context.push('/how-we-work')),
@@ -927,8 +927,8 @@ class AccountTabScreen extends ConsumerWidget {
     showDialog(
       context: context,
       builder: (ctx) => AlertDialog(
-        backgroundColor: SyncognixColors.surface,
-        title: const Text('Update Profile', style: TextStyle(color: SyncognixColors.white)),
+        backgroundColor: SyncognixColors.cardBg(ctx),
+        title: Text('Update Profile', style: TextStyle(color: SyncognixColors.textPrimary(ctx))),
         content: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
@@ -959,7 +959,7 @@ class AccountTabScreen extends ConsumerWidget {
                 }
               }
             },
-            child: const Text('Save', style: TextStyle(color: SyncognixColors.primaryGreen, fontWeight: FontWeight.w700)),
+            child: Text('Save', style: TextStyle(color: SyncognixColors.brandAccent(ctx), fontWeight: FontWeight.w700)),
           ),
         ],
       ),
@@ -982,10 +982,10 @@ class _SettingsLink extends StatelessWidget {
         onTap: onTap,
         child: Row(
           children: [
-            Icon(icon, color: SyncognixColors.primaryGreen, size: 20),
+            Icon(icon, color: SyncognixColors.brandAccent(context), size: 20),
             const SizedBox(width: 12),
-            Expanded(child: Text(title, style: const TextStyle(color: SyncognixColors.white, fontWeight: FontWeight.w500))),
-            const Icon(Icons.chevron_right_rounded, color: SyncognixColors.muted, size: 18),
+            Expanded(child: Text(title, style: TextStyle(color: SyncognixColors.textPrimary(context), fontWeight: FontWeight.w500))),
+            Icon(Icons.chevron_right_rounded, color: SyncognixColors.textSecondary(context), size: 18),
           ],
         ),
       ),

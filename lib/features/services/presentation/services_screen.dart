@@ -27,9 +27,9 @@ class _ServicesScreenState extends ConsumerState<ServicesScreen> {
         actions: [
           TextButton(
             onPressed: () => context.push('/start'),
-            child: const Text(
+            child: Text(
               'Start Brief',
-              style: TextStyle(color: SyncognixColors.primaryGreen, fontWeight: FontWeight.w700),
+              style: TextStyle(color: SyncognixColors.brandAccent(context), fontWeight: FontWeight.w700),
             ),
           ),
         ],
@@ -64,7 +64,7 @@ class _ServicesScreenState extends ConsumerState<ServicesScreen> {
                         onChanged: (v) => setState(() => _query = v),
                         decoration: InputDecoration(
                           hintText: 'Search all 146 services (e.g. Shopify, AI, SEO, AWS)...',
-                          prefixIcon: const Icon(Icons.search_rounded, color: SyncognixColors.muted),
+                          prefixIcon: Icon(Icons.search_rounded, color: SyncognixColors.textSecondary(context)),
                           suffixIcon: _query.isNotEmpty
                               ? IconButton(
                                   icon: const Icon(Icons.clear_rounded),
@@ -99,13 +99,13 @@ class _ServicesScreenState extends ConsumerState<ServicesScreen> {
                 ),
               ),
               if (_query.isEmpty && _selectedCategory == null) ...[
-                const SliverToBoxAdapter(
+                SliverToBoxAdapter(
                   child: Padding(
-                    padding: EdgeInsets.fromLTRB(20, 8, 20, 10),
+                    padding: const EdgeInsets.fromLTRB(20, 8, 20, 10),
                     child: Text(
                       '11 CONNECTED DISCIPLINES',
                       style: TextStyle(
-                        color: SyncognixColors.primaryGreen,
+                        color: SyncognixColors.brandAccent(context),
                         fontSize: 11.5,
                         fontWeight: FontWeight.w700,
                         letterSpacing: 1.1,
@@ -130,22 +130,22 @@ class _ServicesScreenState extends ConsumerState<ServicesScreen> {
                                 Expanded(
                                   child: Text(
                                     cat.title,
-                                    style: const TextStyle(
-                                      color: SyncognixColors.white,
+                                    style: TextStyle(
+                                      color: SyncognixColors.textPrimary(context),
                                       fontWeight: FontWeight.w700,
                                       fontSize: 16.5,
                                     ),
                                   ),
                                 ),
-                                const Icon(Icons.arrow_forward_ios_rounded,
-                                    size: 15, color: SyncognixColors.primaryGreen),
+                                Icon(Icons.arrow_forward_ios_rounded,
+                                    size: 15, color: SyncognixColors.brandAccent(context)),
                               ],
                             ),
                             const SizedBox(height: 6),
                             Text(
                               cat.description,
-                              style: const TextStyle(
-                                color: SyncognixColors.muted,
+                              style: TextStyle(
+                                color: SyncognixColors.textSecondary(context),
                                 fontSize: 13.5,
                               ),
                               maxLines: 2,
@@ -159,8 +159,8 @@ class _ServicesScreenState extends ConsumerState<ServicesScreen> {
                                 if (cat.minPrice > 0)
                                   Text(
                                     'From \$${cat.minPrice}',
-                                    style: const TextStyle(
-                                      color: SyncognixColors.accentText,
+                                    style: TextStyle(
+                                      color: SyncognixColors.accentLabel(context),
                                       fontWeight: FontWeight.w600,
                                       fontSize: 12.5,
                                     ),
@@ -180,8 +180,8 @@ class _ServicesScreenState extends ConsumerState<ServicesScreen> {
                     padding: const EdgeInsets.fromLTRB(20, 4, 20, 10),
                     child: Text(
                       'Showing ${filtered.length} service${filtered.length == 1 ? '' : 's'}',
-                      style: const TextStyle(
-                        color: SyncognixColors.muted,
+                      style: TextStyle(
+                        color: SyncognixColors.textSecondary(context),
                         fontSize: 12.5,
                         fontWeight: FontWeight.w600,
                       ),
@@ -219,13 +219,13 @@ class _CategoryChip extends StatelessWidget {
         label: Text(label),
         selected: selected,
         onSelected: (_) => onTap(),
-        selectedColor: SyncognixColors.primaryGreen,
-        backgroundColor: SyncognixColors.surface,
+        selectedColor: SyncognixColors.brandAccent(context),
+        backgroundColor: SyncognixColors.cardBg(context),
         side: BorderSide(
-          color: selected ? SyncognixColors.primaryGreen : SyncognixColors.line,
+          color: selected ? SyncognixColors.brandAccent(context) : SyncognixColors.border(context),
         ),
         labelStyle: TextStyle(
-          color: selected ? SyncognixColors.background : SyncognixColors.mist,
+          color: selected ? SyncognixColors.onBrand(context) : SyncognixColors.chipText(context),
           fontWeight: FontWeight.w600,
           fontSize: 12,
         ),
@@ -250,22 +250,22 @@ class _ServiceListTile extends StatelessWidget {
               Expanded(
                 child: Text(
                   service.title,
-                  style: const TextStyle(
-                    color: SyncognixColors.white,
+                  style: TextStyle(
+                    color: SyncognixColors.textPrimary(context),
                     fontWeight: FontWeight.w700,
                     fontSize: 15.5,
                   ),
                 ),
               ),
-              const Icon(Icons.chevron_right_rounded,
-                  color: SyncognixColors.primaryGreen, size: 20),
+              Icon(Icons.chevron_right_rounded,
+                  color: SyncognixColors.brandAccent(context), size: 20),
             ],
           ),
           if (service.description.isNotEmpty) ...[
             const SizedBox(height: 6),
             Text(
               service.description,
-              style: const TextStyle(color: SyncognixColors.muted, fontSize: 13),
+              style: TextStyle(color: SyncognixColors.textSecondary(context), fontSize: 13),
               maxLines: 2,
               overflow: TextOverflow.ellipsis,
             ),
@@ -277,7 +277,7 @@ class _ServiceListTile extends StatelessWidget {
               const SizedBox(width: 8),
               Text(
                 '${service.packages.length} packages',
-                style: const TextStyle(color: SyncognixColors.muted, fontSize: 12),
+                style: TextStyle(color: SyncognixColors.textSecondary(context), fontSize: 12),
               ),
             ],
           ),

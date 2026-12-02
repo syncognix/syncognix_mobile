@@ -1,7 +1,7 @@
 import 'dart:async';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
-import '../../../core/config/app_config.dart';
 import '../../../core/services/app_services.dart';
 
 class AuthStateData {
@@ -44,12 +44,14 @@ class AuthNotifier extends StateNotifier<AuthStateData> {
   }
 
   Future<void> _init() async {
-    final bio = await AppServices.instance.secureStorage.read(key: 'biometric_enabled');
+    await AppServices.instance.initialize();
+    final prefs = await SharedPreferences.getInstance();
+    final bioEnabled = prefs.getBool('biometric_enabled') ?? false;
     final client = AppServices.instance.supabase;
     if (client != null) {
       state = state.copyWith(
         user: client.auth.currentUser,
-        biometricEnabled: bio == 'true',
+        biometricEnabled: bioEnabled,
       );
       _sub = client.auth.onAuthStateChange.listen((data) {
         state = state.copyWith(
@@ -58,8 +60,27 @@ class AuthNotifier extends StateNotifier<AuthStateData> {
         );
       });
     } else {
-      state = state.copyWith(biometricEnabled: bio == 'true');
+      state = state.copyWith(biometricEnabled: bioEnabled);
     }
+  }
+
+  String _friendlyAuthError(AuthException e) {
+    final msg = e.message;
+    if (msg.toLowerCase().contains('error sending confirmation email') ||
+        msg.toLowerCase().contains('error sending magic link') ||
+        msg.toLowerCase().contains('error sending recovery email')) {
+      return 'Supabase could not send the verification email. Check your SMTP settings or disable "Confirm email" in Supabase Dashboard → Authentication → Providers → Email.';
+    }
+    if (msg.toLowerCase().contains('invalid login credentials')) {
+      return 'Incorrect email or password. Please check your credentials and try again.';
+    }
+    if (msg.toLowerCase().contains('email not confirmed')) {
+      return 'Please confirm your email address before signing in.';
+    }
+    if (msg.toLowerCase().contains('user already registered')) {
+      return 'An account with this email already exists. Try signing in instead.';
+    }
+    return msg;
   }
 
   Future<String?> signInWithPassword(String email, String password) async {
@@ -76,8 +97,9 @@ class AuthNotifier extends StateNotifier<AuthStateData> {
       state = state.copyWith(user: res.user, loading: false);
       return null;
     } on AuthException catch (e) {
-      state = state.copyWith(loading: false, error: e.message);
-      return e.message;
+      final msg = _friendlyAuthError(e);
+      state = state.copyWith(loading: false, error: msg);
+      return msg;
     } catch (e) {
       state = state.copyWith(loading: false, error: e.toString());
       return 'Unable to sign in. Please check your connection and try again.';
@@ -94,13 +116,13 @@ class AuthNotifier extends StateNotifier<AuthStateData> {
       await client.auth.signInWithOtp(
         email: email.trim(),
         shouldCreateUser: false,
-        emailRedirectTo: '${AppConfig.deepLinkScheme}://login-callback',
       );
       state = state.copyWith(loading: false);
       return null;
     } on AuthException catch (e) {
-      state = state.copyWith(loading: false, error: e.message);
-      return e.message;
+      final msg = _friendlyAuthError(e);
+      state = state.copyWith(loading: false, error: msg);
+      return msg;
     } catch (_) {
       state = state.copyWith(loading: false);
       return 'Unable to send sign-in link right now.';
@@ -128,13 +150,13 @@ class AuthNotifier extends StateNotifier<AuthStateData> {
           'last_name': lastName.trim(),
           'company_name': company.trim(),
         },
-        emailRedirectTo: '${AppConfig.deepLinkScheme}://login-callback',
       );
       state = state.copyWith(user: res.user, loading: false);
       return null;
     } on AuthException catch (e) {
-      state = state.copyWith(loading: false, error: e.message);
-      return e.message;
+      final msg = _friendlyAuthError(e);
+      state = state.copyWith(loading: false, error: msg);
+      return msg;
     } catch (_) {
       state = state.copyWith(loading: false);
       return 'Unable to create account right now.';
@@ -148,15 +170,13 @@ class AuthNotifier extends StateNotifier<AuthStateData> {
     }
     state = state.copyWith(loading: true, clearError: true);
     try {
-      await client.auth.resetPasswordForEmail(
-        email.trim(),
-        redirectTo: '${AppConfig.deepLinkScheme}://reset-callback',
-      );
+      await client.auth.resetPasswordForEmail(email.trim());
       state = state.copyWith(loading: false);
       return null;
     } on AuthException catch (e) {
-      state = state.copyWith(loading: false, error: e.message);
-      return e.message;
+      final msg = _friendlyAuthError(e);
+      state = state.copyWith(loading: false, error: msg);
+      return msg;
     } catch (_) {
       state = state.copyWith(loading: false);
       return 'Unable to send reset email right now.';
@@ -164,10 +184,8 @@ class AuthNotifier extends StateNotifier<AuthStateData> {
   }
 
   Future<void> setBiometricEnabled(bool enabled) async {
-    await AppServices.instance.secureStorage.write(
-      key: 'biometric_enabled',
-      value: enabled ? 'true' : 'false',
-    );
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setBool('biometric_enabled', enabled);
     state = state.copyWith(biometricEnabled: enabled);
   }
 

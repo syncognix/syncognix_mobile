@@ -1,6 +1,6 @@
-import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
+import '../../../core/services/app_services.dart';
 import '../../../core/theme/syncognix_theme.dart';
 
 class SplashScreen extends StatefulWidget {
@@ -15,7 +15,6 @@ class _SplashScreenState extends State<SplashScreen>
   late final AnimationController _controller;
   late final Animation<double> _fade;
   late final Animation<double> _scale;
-  Timer? _navTimer;
 
   @override
   void initState() {
@@ -30,16 +29,28 @@ class _SplashScreenState extends State<SplashScreen>
     );
     _controller.forward();
 
-    _navTimer = Timer(const Duration(milliseconds: 1700), () {
-      if (mounted) {
-        context.go('/');
-      }
+    // Initialize backend services after the first frame paints so startup never drops frames.
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      _bootstrap();
     });
+  }
+
+  Future<void> _bootstrap() async {
+    try {
+      await Future.wait([
+        AppServices.instance.initialize(),
+        Future<void>.delayed(const Duration(milliseconds: 900)),
+      ]);
+    } catch (_) {
+      await Future<void>.delayed(const Duration(milliseconds: 900));
+    }
+    if (mounted) {
+      context.go('/');
+    }
   }
 
   @override
   void dispose() {
-    _navTimer?.cancel();
     _controller.dispose();
     super.dispose();
   }

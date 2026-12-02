@@ -54,10 +54,10 @@ class CategoryServicesScreen extends ConsumerWidget {
                 ],
               ),
               const SizedBox(height: 22),
-              const Text(
+              Text(
                 'AVAILABLE SERVICES',
                 style: TextStyle(
-                  color: SyncognixColors.primaryGreen,
+                  color: SyncognixColors.brandAccent(context),
                   fontSize: 11.5,
                   fontWeight: FontWeight.w700,
                   letterSpacing: 1.1,
@@ -77,23 +77,23 @@ class CategoryServicesScreen extends ConsumerWidget {
                             Expanded(
                               child: Text(
                                 s.title,
-                                style: const TextStyle(
-                                  color: SyncognixColors.white,
+                                style: TextStyle(
+                                  color: SyncognixColors.textPrimary(context),
                                   fontWeight: FontWeight.w700,
                                   fontSize: 15.5,
                                 ),
                               ),
                             ),
-                            const Icon(Icons.chevron_right_rounded,
-                                color: SyncognixColors.primaryGreen),
+                            Icon(Icons.chevron_right_rounded,
+                                color: SyncognixColors.brandAccent(context)),
                           ],
                         ),
                         if (s.description.isNotEmpty) ...[
                           const SizedBox(height: 6),
                           Text(
                             s.description,
-                            style: const TextStyle(
-                              color: SyncognixColors.muted,
+                            style: TextStyle(
+                              color: SyncognixColors.textSecondary(context),
                               fontSize: 13.5,
                             ),
                             maxLines: 2,
@@ -107,8 +107,8 @@ class CategoryServicesScreen extends ConsumerWidget {
                             const SizedBox(width: 10),
                             Text(
                               '${s.packages.length} packages',
-                              style: const TextStyle(
-                                color: SyncognixColors.muted,
+                              style: TextStyle(
+                                color: SyncognixColors.textSecondary(context),
                                 fontSize: 12,
                               ),
                             ),
@@ -120,10 +120,10 @@ class CategoryServicesScreen extends ConsumerWidget {
                 ),
               ),
               const SizedBox(height: 20),
-              const Text(
+              Text(
                 'EXPLORE OTHER DISCIPLINES',
                 style: TextStyle(
-                  color: SyncognixColors.primaryGreen,
+                  color: SyncognixColors.brandAccent(context),
                   fontSize: 11.5,
                   fontWeight: FontWeight.w700,
                   letterSpacing: 1.1,
@@ -136,11 +136,11 @@ class CategoryServicesScreen extends ConsumerWidget {
                 children: otherCategories
                     .map(
                       (c) => ActionChip(
-                        backgroundColor: SyncognixColors.surface,
-                        side: const BorderSide(color: SyncognixColors.line),
+                        backgroundColor: SyncognixColors.cardBg(context),
+                        side: BorderSide(color: SyncognixColors.border(context)),
                         label: Text(
                           c.shortTitle,
-                          style: const TextStyle(color: SyncognixColors.mist, fontSize: 12.5),
+                          style: TextStyle(color: SyncognixColors.chipText(context), fontSize: 12.5),
                         ),
                         onPressed: () => context.push('/services/${c.slug}'),
                       ),

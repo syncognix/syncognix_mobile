@@ -65,9 +65,9 @@ class EngagementPlansScreen extends StatelessWidget {
             style: Theme.of(context).textTheme.headlineLarge?.copyWith(fontSize: 27),
           ),
           const SizedBox(height: 10),
-          const Text(
+          Text(
             'Compare the Launch project package, Growth partnership, and Continuity support plan.',
-            style: TextStyle(color: SyncognixColors.muted, fontSize: 14.5),
+            style: TextStyle(color: SyncognixColors.textSecondary(context), fontSize: 14.5),
           ),
           const SizedBox(height: 20),
           ...plans.map(
@@ -80,26 +80,26 @@ class EngagementPlansScreen extends StatelessWidget {
                   children: [
                     Row(
                       children: [
-                        Text(p.$1.toUpperCase(), style: const TextStyle(color: SyncognixColors.accentText, fontSize: 11, fontWeight: FontWeight.w700)),
+                        Text(p.$1.toUpperCase(), style: TextStyle(color: SyncognixColors.accentLabel(context), fontSize: 11, fontWeight: FontWeight.w700)),
                         const Spacer(),
                         if (p.$5) const SyncognixBadge(label: 'Most popular'),
                       ],
                     ),
                     const SizedBox(height: 6),
-                    Text(p.$2, style: const TextStyle(color: SyncognixColors.white, fontSize: 22, fontWeight: FontWeight.w700)),
+                    Text(p.$2, style: TextStyle(color: SyncognixColors.textPrimary(context), fontSize: 22, fontWeight: FontWeight.w700)),
                     const SizedBox(height: 4),
-                    Text(p.$3, style: const TextStyle(color: SyncognixColors.primaryGreen, fontSize: 20, fontWeight: FontWeight.w800)),
+                    Text(p.$3, style: TextStyle(color: SyncognixColors.brandAccent(context), fontSize: 20, fontWeight: FontWeight.w800)),
                     const SizedBox(height: 8),
-                    Text(p.$4, style: const TextStyle(color: SyncognixColors.muted, fontSize: 13.5)),
+                    Text(p.$4, style: TextStyle(color: SyncognixColors.textSecondary(context), fontSize: 13.5)),
                     const SizedBox(height: 14),
                     ...p.$6.map(
                       (f) => Padding(
                         padding: const EdgeInsets.only(bottom: 6),
                         child: Row(
                           children: [
-                            const Icon(Icons.check_circle_rounded, size: 16, color: SyncognixColors.primaryGreen),
+                            Icon(Icons.check_circle_rounded, size: 16, color: SyncognixColors.brandAccent(context)),
                             const SizedBox(width: 8),
-                            Expanded(child: Text(f, style: const TextStyle(color: SyncognixColors.foreground, fontSize: 13.5))),
+                            Expanded(child: Text(f, style: TextStyle(color: SyncognixColors.textPrimary(context), fontSize: 13.5))),
                           ],
                         ),
                       ),
@@ -155,9 +155,9 @@ class _ExclusiveOffersScreenState extends State<ExclusiveOffersScreen> {
             style: Theme.of(context).textTheme.headlineLarge?.copyWith(fontSize: 28),
           ),
           const SizedBox(height: 8),
-          const Text(
+          Text(
             'Compare prices and inclusions for Google Business Profile, Business Websites, Social Media, and flagship bundles.',
-            style: TextStyle(color: SyncognixColors.muted, fontSize: 14),
+            style: TextStyle(color: SyncognixColors.textSecondary(context), fontSize: 14),
           ),
           const SizedBox(height: 16),
           SizedBox(
@@ -170,10 +170,11 @@ class _ExclusiveOffersScreenState extends State<ExclusiveOffersScreen> {
                 label: Text(tabs[i]),
                 selected: _tab == i,
                 onSelected: (_) => setState(() => _tab = i),
-                selectedColor: SyncognixColors.primaryGreen,
-                backgroundColor: SyncognixColors.surface,
+                selectedColor: SyncognixColors.brandAccent(context),
+                backgroundColor: SyncognixColors.cardBg(context),
+                side: BorderSide(color: _tab == i ? SyncognixColors.brandAccent(context) : SyncognixColors.border(context)),
                 labelStyle: TextStyle(
-                  color: _tab == i ? SyncognixColors.background : SyncognixColors.mist,
+                  color: _tab == i ? SyncognixColors.onBrand(context) : SyncognixColors.chipText(context),
                   fontWeight: FontWeight.w600,
                 ),
               ),
@@ -228,22 +229,22 @@ class _ExclusiveOffersScreenState extends State<ExclusiveOffersScreen> {
                   Row(
                     children: [
                       Expanded(
-                        child: Text(item.$1, style: const TextStyle(color: SyncognixColors.white, fontSize: 18, fontWeight: FontWeight.w700)),
+                        child: Text(item.$1, style: TextStyle(color: SyncognixColors.textPrimary(context), fontSize: 18, fontWeight: FontWeight.w700)),
                       ),
                       if (item.$3) const SyncognixBadge(label: 'Most popular'),
                     ],
                   ),
                   const SizedBox(height: 6),
-                  Text(item.$2, style: const TextStyle(color: SyncognixColors.primaryGreen, fontSize: 20, fontWeight: FontWeight.w800)),
+                  Text(item.$2, style: TextStyle(color: SyncognixColors.brandAccent(context), fontSize: 20, fontWeight: FontWeight.w800)),
                   const SizedBox(height: 12),
                   ...item.$4.map(
                     (f) => Padding(
                       padding: const EdgeInsets.only(bottom: 6),
                       child: Row(
                         children: [
-                          const Icon(Icons.check_rounded, size: 16, color: SyncognixColors.primaryGreen),
+                          Icon(Icons.check_rounded, size: 16, color: SyncognixColors.brandAccent(context)),
                           const SizedBox(width: 8),
-                          Expanded(child: Text(f, style: const TextStyle(color: SyncognixColors.foreground, fontSize: 13.5))),
+                          Expanded(child: Text(f, style: TextStyle(color: SyncognixColors.textPrimary(context), fontSize: 13.5))),
                         ],
                       ),
                     ),
