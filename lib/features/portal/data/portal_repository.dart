@@ -2,6 +2,7 @@ import 'dart:typed_data';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import '../../../core/services/app_services.dart';
+import '../../auth/providers/auth_provider.dart';
 
 class PortalProject {
   final String id;
@@ -290,12 +291,18 @@ class PortalRepository {
     return (rows as List).map((e) => PortalDocument.fromMap(e)).toList();
   }
 
+  /// Maximum upload size (25 MB) to protect devices with limited RAM.
+  static const int maxUploadBytes = 25 * 1024 * 1024;
+
   /// Cross-platform (Web, Android, iOS) file upload using binary bytes.
   Future<void> uploadDocumentBytes(Uint8List bytes, String fileName) async {
     final c = _client;
     final uid = c?.auth.currentUser?.id;
     if (c == null || uid == null) {
-      throw StateError('Sign in with Supabase configured to upload documents.');
+      throw StateError('Please sign in to upload documents.');
+    }
+    if (bytes.lengthInBytes > maxUploadBytes) {
+      throw StateError('File exceeds the 25 MB upload limit.');
     }
     final safeName = fileName.replaceAll(RegExp(r'[^a-zA-Z0-9._-]'), '_');
     final path = '$uid/${DateTime.now().millisecondsSinceEpoch}_$safeName';
@@ -304,6 +311,7 @@ class PortalRepository {
       'user_id': uid,
       'name': fileName,
       'storage_path': path,
+      'size_bytes': bytes.lengthInBytes,
       'category': 'Client Upload',
     });
   }
@@ -311,7 +319,7 @@ class PortalRepository {
   Future<String> getDocumentDownloadUrl(String storagePath) async {
     final c = _client;
     if (c == null || c.auth.currentUser == null) {
-      throw StateError('Sign in with Supabase configured to download documents.');
+      throw StateError('Please sign in to download documents.');
     }
     return c.storage.from('client-documents').createSignedUrl(storagePath, 300);
   }
@@ -370,7 +378,7 @@ class PortalRepository {
     final c = _client;
     final uid = c?.auth.currentUser?.id;
     if (c == null || uid == null) {
-      throw StateError('Sign in with Supabase configured to open a support ticket.');
+      throw StateError('Please sign in to open a support ticket.');
     }
     await c.from('support_tickets').insert({
       'user_id': uid,
@@ -389,7 +397,7 @@ class PortalRepository {
     final c = _client;
     final user = c?.auth.currentUser;
     if (c == null || user == null) {
-      throw StateError('Sign in with Supabase configured to update profile.');
+      throw StateError('Please sign in to update your profile.');
     }
     await c.auth.updateUser(
       UserAttributes(
@@ -416,25 +424,58 @@ final portalRepositoryProvider = Provider<PortalRepository>((ref) {
 });
 
 final portalProjectsProvider = FutureProvider<List<PortalProject>>((ref) {
+  final userId = ref.watch(authProvider.select((s) => s.user?.id));
+  if (userId == null) return Future.value(const []);
   return ref.read(portalRepositoryProvider).fetchProjects();
 });
 
 final portalDocumentsProvider = FutureProvider<List<PortalDocument>>((ref) {
+  final userId = ref.watch(authProvider.select((s) => s.user?.id));
+  if (userId == null) return Future.value(const []);
   return ref.read(portalRepositoryProvider).fetchDocuments();
 });
 
 final portalInvoicesProvider = FutureProvider<List<PortalInvoice>>((ref) {
+  final userId = ref.watch(authProvider.select((s) => s.user?.id));
+  if (userId == null) return Future.value(const []);
   return ref.read(portalRepositoryProvider).fetchInvoices();
 });
 
 final portalSubscriptionsProvider = FutureProvider<List<PortalSubscription>>((ref) {
+  final userId = ref.watch(authProvider.select((s) => s.user?.id));
+  if (userId == null) return Future.value(const []);
   return ref.read(portalRepositoryProvider).fetchSubscriptions();
 });
 
 final portalNotificationsProvider = FutureProvider<List<PortalNotification>>((ref) {
+  final userId = ref.watch(authProvider.select((s) => s.user?.id));
+  if (userId == null) return Future.value(const []);
   return ref.read(portalRepositoryProvider).fetchNotifications();
 });
 
 final portalTicketsProvider = FutureProvider<List<PortalTicket>>((ref) {
+  final userId = ref.watch(authProvider.select((s) => s.user?.id));
+  if (userId == null) return Future.value(const []);
   return ref.read(portalRepositoryProvider).fetchTickets();
+});
+
+final portalMilestonesProvider =
+    FutureProvider.family<List<PortalMilestone>, String>((ref, projectId) {
+  final userId = ref.watch(authProvider.select((s) => s.user?.id));
+  if (userId == null) return Future.value(const []);
+  return ref.read(portalRepositoryProvider).fetchMilestones(projectId);
+});
+
+final portalTasksProvider =
+    FutureProvider.family<List<PortalTask>, String>((ref, projectId) {
+  final userId = ref.watch(authProvider.select((s) => s.user?.id));
+  if (userId == null) return Future.value(const []);
+  return ref.read(portalRepositoryProvider).fetchTasks(projectId);
+});
+
+final portalBriefingsProvider =
+    FutureProvider.family<List<PortalBriefing>, String>((ref, projectId) {
+  final userId = ref.watch(authProvider.select((s) => s.user?.id));
+  if (userId == null) return Future.value(const []);
+  return ref.read(portalRepositoryProvider).fetchBriefings(projectId);
 });

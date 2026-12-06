@@ -10,9 +10,12 @@ class SyncognixWordmark extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final isDark = SyncognixColors.isDark(context);
+    final dpr = MediaQuery.devicePixelRatioOf(context);
     final img = Image.asset(
       'assets/brand/Syncognix-Logo.jpeg',
       height: height,
+      cacheHeight: (height * dpr).round().clamp(32, 512),
+      filterQuality: FilterQuality.medium,
       fit: BoxFit.contain,
       semanticLabel: 'Syncognix',
     );
@@ -388,7 +391,7 @@ class BackendConfigBanner extends StatelessWidget {
           const SizedBox(width: 10),
           Expanded(
             child: Text(
-              '$featureName requires Supabase backend configuration. Launch the app with --dart-define=SUPABASE_URL=... and --dart-define=SUPABASE_ANON_KEY=... to connect to your live Syncognix Supabase project.',
+              '$featureName is currently unavailable. Please verify your internet connection or contact support@syncognix.com.',
               style: TextStyle(
                 color: SyncognixColors.textPrimary(context),
                 fontSize: 12.5,
@@ -396,6 +399,52 @@ class BackendConfigBanner extends StatelessWidget {
               ),
             ),
           ),
+        ],
+      ),
+    );
+  }
+}
+
+class SyncognixErrorCard extends StatelessWidget {
+  final String message;
+  final VoidCallback? onRetry;
+  const SyncognixErrorCard({
+    super.key,
+    required this.message,
+    this.onRetry,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return SyncognixCard(
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              const Icon(Icons.wifi_off_rounded, color: SyncognixColors.warning, size: 20),
+              const SizedBox(width: 10),
+              Expanded(
+                child: Text(
+                  message,
+                  style: TextStyle(
+                    color: SyncognixColors.textPrimary(context),
+                    fontSize: 13.5,
+                    height: 1.45,
+                  ),
+                ),
+              ),
+            ],
+          ),
+          if (onRetry != null) ...[
+            const SizedBox(height: 12),
+            SyncognixOutlineButton(
+              label: 'Try Again',
+              icon: Icons.refresh_rounded,
+              onPressed: onRetry,
+            ),
+          ],
         ],
       ),
     );

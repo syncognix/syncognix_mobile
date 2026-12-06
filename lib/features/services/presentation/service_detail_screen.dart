@@ -49,7 +49,15 @@ class _ServiceDetailScreenState extends ConsumerState<ServiceDetailScreen> {
       ),
       body: catalogAsync.when(
         loading: () => const Center(child: CircularProgressIndicator()),
-        error: (e, _) => Center(child: Text('Error: $e')),
+        error: (_, __) => Padding(
+          padding: const EdgeInsets.all(20),
+          child: Center(
+            child: SyncognixErrorCard(
+              message: 'Could not load service details.',
+              onRetry: () => ref.invalidate(servicesCatalogProvider),
+            ),
+          ),
+        ),
         data: (catalog) {
           final service = catalog.serviceBySlug(widget.categorySlug, widget.serviceSlug);
           final category = catalog.categoryBySlug(widget.categorySlug);
@@ -80,10 +88,11 @@ class _ServiceDetailScreenState extends ConsumerState<ServiceDetailScreen> {
                     ),
               ),
               const SizedBox(height: 16),
-              Row(
+              Wrap(
+                spacing: 8,
+                runSpacing: 8,
                 children: [
                   SyncognixBadge(label: service.formattedStartingPrice, icon: Icons.sell_outlined),
-                  const SizedBox(width: 8),
                   const SyncognixBadge(label: 'Outcome-led scope', icon: Icons.verified_outlined),
                 ],
               ),
@@ -368,62 +377,65 @@ class _ServiceDetailScreenState extends ConsumerState<ServiceDetailScreen> {
       shape: const RoundedRectangleBorder(
         borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
       ),
-      builder: (ctx) => Padding(
-        padding: EdgeInsets.fromLTRB(
-          20,
-          20,
-          20,
-          MediaQuery.of(ctx).viewInsets.bottom + 24,
-        ),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text(
-              '${service.title} · ${pkg.name}',
-              style: TextStyle(
-                color: SyncognixColors.textPrimary(ctx),
-                fontWeight: FontWeight.w700,
-                fontSize: 17,
+      builder: (ctx) => SafeArea(
+        top: false,
+        child: Padding(
+          padding: EdgeInsets.fromLTRB(
+            20,
+            20,
+            20,
+            MediaQuery.viewInsetsOf(ctx).bottom + 24,
+          ),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                '${service.title} · ${pkg.name}',
+                style: TextStyle(
+                  color: SyncognixColors.textPrimary(ctx),
+                  fontWeight: FontWeight.w700,
+                  fontSize: 17,
+                ),
               ),
-            ),
-            const SizedBox(height: 6),
-            Text(
-              'USD ${pkg.formattedPrice} — Secure checkout via Whop',
-              style: TextStyle(
-                color: SyncognixColors.brandAccent(ctx),
-                fontWeight: FontWeight.w600,
-                fontSize: 14,
+              const SizedBox(height: 6),
+              Text(
+                'USD ${pkg.formattedPrice} — Secure checkout via Whop',
+                style: TextStyle(
+                  color: SyncognixColors.brandAccent(ctx),
+                  fontWeight: FontWeight.w600,
+                  fontSize: 14,
+                ),
               ),
-            ),
-            const SizedBox(height: 16),
-            TextField(
-              controller: _discountController,
-              decoration: const InputDecoration(
-                labelText: 'Discount code (optional)',
-                hintText: 'Enter your code',
+              const SizedBox(height: 16),
+              TextField(
+                controller: _discountController,
+                decoration: const InputDecoration(
+                  labelText: 'Discount code (optional)',
+                  hintText: 'Enter your code',
+                ),
               ),
-            ),
-            const SizedBox(height: 16),
-            SyncognixPrimaryButton(
-              label: 'Continue to Whop Checkout',
-              icon: Icons.open_in_new_rounded,
-              fullWidth: true,
-              onPressed: () {
-                Navigator.pop(ctx);
-                AppServices.instance.openExternalUrl('${service.url}#pricing');
-              },
-            ),
-            const SizedBox(height: 10),
-            SyncognixOutlineButton(
-              label: 'Inquire via Project Brief Instead',
-              fullWidth: true,
-              onPressed: () {
-                Navigator.pop(ctx);
-                context.push('/start');
-              },
-            ),
-          ],
+              const SizedBox(height: 16),
+              SyncognixPrimaryButton(
+                label: 'Continue to Whop Checkout',
+                icon: Icons.open_in_new_rounded,
+                fullWidth: true,
+                onPressed: () {
+                  Navigator.pop(ctx);
+                  AppServices.instance.openExternalUrl('${service.url}#pricing');
+                },
+              ),
+              const SizedBox(height: 10),
+              SyncognixOutlineButton(
+                label: 'Inquire via Project Brief Instead',
+                fullWidth: true,
+                onPressed: () {
+                  Navigator.pop(ctx);
+                  context.push('/start');
+                },
+              ),
+            ],
+          ),
         ),
       ),
     );

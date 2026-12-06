@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
+import '../../../core/config/app_config.dart';
+import '../../../core/services/app_services.dart';
 import '../../../core/theme/syncognix_theme.dart';
 import '../../../core/widgets/syncognix_widgets.dart';
 
@@ -298,45 +300,60 @@ class LegalScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final (title, summary) = switch (docType) {
+    final (title, summary, externalUrl) = switch (docType) {
       'privacy' => (
           'Privacy Policy',
-          'Syncognix collects only the information needed to scope, deliver, bill, and support your engagements. Project briefs, portal documents, and communications are encrypted in transit and restricted to authorized staff. Payment card processing is handled by Whop; Syncognix does not store full card numbers.'
+          'Syncognix collects only the information needed to scope, deliver, bill, and support your engagements—including your name, work email, optional phone/company details, project briefs, portal files, and support messages. Data is encrypted in transit over HTTPS and restricted to authorized staff via row-level access controls. Payment card processing is handled externally by Whop; Syncognix does not store full card numbers.\n\nYou may request permanent deletion of your Client Portal account and personal data directly from Account & Settings → Delete Account & Data, or by emailing ${AppConfig.supportEmail}.',
+          AppConfig.privacyPolicyUrl,
         ),
       'terms' => (
           'Terms of Service',
-          'All engagements are governed by a written scope confirming deliverables, milestones, exclusions, and pricing before production begins. Published prices are in USD. Client owns delivered code, design files, and accounts upon full payment unless otherwise licensed.'
+          'All engagements are governed by a written scope confirming deliverables, milestones, exclusions, and pricing before production begins. Published prices are in USD. Client owns delivered code, design files, and accounts upon full payment unless otherwise licensed.',
+          AppConfig.termsOfServiceUrl,
         ),
       'refunds' => (
           'Refunds & Cancellations',
-          'Monthly subscriptions can be cancelled before the next billing date through the Client Portal or Whop. The USD \$150 strategy consultation fee is credited toward any package started within 30 days. Refund eligibility for fixed-scope packages follows the milestone terms in your written scope.'
+          'Monthly subscriptions can be cancelled before the next billing date through the Client Portal or Whop. The USD \$150 strategy consultation fee is credited toward any package started within 30 days. Refund eligibility for fixed-scope packages follows the milestone terms in your written scope.',
+          AppConfig.termsOfServiceUrl,
         ),
       'eula' => (
           'End User License Agreement (EULA)',
-          'Applies to proprietary tools, templates, and licensed software components provided by Syncognix as part of a client engagement.'
+          'Applies to proprietary tools, templates, and licensed software components provided by Syncognix as part of a client engagement.',
+          AppConfig.termsOfServiceUrl,
         ),
       _ => (
           'Service Delivery Policy',
-          'Every project begins with a written scope, named owners, and milestone schedule. Working demos and decisions are tracked in the Client Portal, followed by formal handover of credentials, documentation, and post-launch support.'
+          'Every project begins with a written scope, named owners, and milestone schedule. Working demos and decisions are tracked in the Client Portal, followed by formal handover of credentials, documentation, and post-launch support.',
+          AppConfig.siteBaseUrl,
         ),
     };
 
     return Scaffold(
       appBar: AppBar(title: Text(title)),
-      body: ListView(
-        padding: const EdgeInsets.all(20),
-        children: [
-          const SyncognixBadge(label: 'Legal & Policies'),
-          const SizedBox(height: 12),
-          Text(title, style: Theme.of(context).textTheme.headlineMedium),
-          const SizedBox(height: 14),
-          SyncognixCard(
-            child: Text(
-              summary,
-              style: TextStyle(color: SyncognixColors.textPrimary(context), fontSize: 14.5, height: 1.6),
+      body: ResponsiveContent(
+        maxWidth: 760,
+        child: ListView(
+          padding: const EdgeInsets.all(20),
+          children: [
+            const SyncognixBadge(label: 'Legal & Policies'),
+            const SizedBox(height: 12),
+            Text(title, style: Theme.of(context).textTheme.headlineMedium),
+            const SizedBox(height: 14),
+            SyncognixCard(
+              child: Text(
+                summary,
+                style: TextStyle(color: SyncognixColors.textPrimary(context), fontSize: 14.5, height: 1.6),
+              ),
             ),
-          ),
-        ],
+            const SizedBox(height: 16),
+            SyncognixOutlineButton(
+              label: 'View full policy on syncognix.com',
+              icon: Icons.open_in_new_rounded,
+              fullWidth: true,
+              onPressed: () => AppServices.instance.openExternalUrl(externalUrl),
+            ),
+          ],
+        ),
       ),
     );
   }

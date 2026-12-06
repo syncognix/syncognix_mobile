@@ -42,10 +42,11 @@ class CategoryServicesScreen extends ConsumerWidget {
                 style: Theme.of(context).textTheme.bodyMedium?.copyWith(fontSize: 14.5),
               ),
               const SizedBox(height: 16),
-              Row(
+              Wrap(
+                spacing: 10,
+                runSpacing: 8,
                 children: [
                   SyncognixBadge(label: '${services.length} services'),
-                  const SizedBox(width: 10),
                   if (category.minPrice > 0)
                     SyncognixBadge(
                       label: 'Starting at \$${category.minPrice}',

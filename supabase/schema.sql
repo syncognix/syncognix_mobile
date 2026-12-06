@@ -353,3 +353,40 @@ create policy "Users delete own folder" on storage.objects
     bucket_id = 'client-documents'
     and (storage.foldername(name))[1] = auth.uid()::text
   );
+
+-- ============================================================================
+-- GOOGLE PLAY ACCOUNT DELETION RPC (SELF-SERVICE, AUTHENTICATED USER ONLY)
+-- ============================================================================
+create or replace function public.delete_own_account()
+returns void
+language plpgsql
+security definer
+set search_path = public, auth, storage
+as $$
+declare
+  v_uid uuid := auth.uid();
+begin
+  if v_uid is null then
+    raise exception 'Not authenticated';
+  end if;
+
+  -- Attempt to remove user-owned storage files in client-documents bucket.
+  -- Guarded against hosted Supabase's `storage.protect_delete()` trigger so
+  -- account deletion never rolls back if the user previously uploaded files.
+  begin
+    delete from storage.objects
+    where bucket_id = 'client-documents'
+      and (storage.foldername(name))[1] = v_uid::text;
+  exception when others then
+    null;
+  end;
+
+  -- Delete auth user (cascades to profiles, projects, milestones, tasks,
+  -- briefings, documents, invoices, subscriptions, notifications, tickets)
+  delete from auth.users where id = v_uid;
+end;
+$$;
+
+revoke all on function public.delete_own_account() from public;
+revoke all on function public.delete_own_account() from anon;
+grant execute on function public.delete_own_account() to authenticated;

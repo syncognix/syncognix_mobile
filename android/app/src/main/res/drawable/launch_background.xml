@@ -3,4 +3,9 @@
     <item>
         <color android:color="#07110D" />
     </item>
+    <item
+        android:width="144dp"
+        android:height="144dp"
+        android:drawable="@drawable/splash_icon"
+        android:gravity="center" />
 </layer-list>

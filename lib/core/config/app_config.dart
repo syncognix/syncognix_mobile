@@ -21,9 +21,13 @@ class AppConfig {
   );
   static const String deepLinkScheme = 'syncognix';
   static const String deepLinkHost = 'syncognix.com';
+  static const String authCallbackUrl = '$deepLinkScheme://login-callback/';
 
   static bool get isSupabaseConfigured =>
       supabaseUrl.isNotEmpty && supabaseAnonKey.isNotEmpty;
+
+  static const String privacyPolicyUrl = '$siteBaseUrl/privacy';
+  static const String termsOfServiceUrl = '$siteBaseUrl/terms';
 
   static const String contactEmail = 'contact@syncognix.com';
   static const String supportEmail = 'support@syncognix.com';

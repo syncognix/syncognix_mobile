@@ -14,8 +14,15 @@ class ServicesScreen extends ConsumerStatefulWidget {
 }
 
 class _ServicesScreenState extends ConsumerState<ServicesScreen> {
+  final _searchCtrl = TextEditingController();
   String _query = '';
   String? _selectedCategory;
+
+  @override
+  void dispose() {
+    _searchCtrl.dispose();
+    super.dispose();
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -36,7 +43,15 @@ class _ServicesScreenState extends ConsumerState<ServicesScreen> {
       ),
       body: catalogAsync.when(
         loading: () => const Center(child: CircularProgressIndicator()),
-        error: (err, _) => Center(child: Text('Error loading catalog: $err')),
+        error: (_, __) => Padding(
+          padding: const EdgeInsets.all(20),
+          child: Center(
+            child: SyncognixErrorCard(
+              message: 'Could not load the Syncognix services catalog.',
+              onRetry: () => ref.invalidate(servicesCatalogProvider),
+            ),
+          ),
+        ),
         data: (catalog) {
           final filtered = catalog.services.where((s) {
             final matchesCat = _selectedCategory == null || s.categorySlug == _selectedCategory;
@@ -61,6 +76,7 @@ class _ServicesScreenState extends ConsumerState<ServicesScreen> {
                       ),
                       const SizedBox(height: 12),
                       TextField(
+                        controller: _searchCtrl,
                         onChanged: (v) => setState(() => _query = v),
                         decoration: InputDecoration(
                           hintText: 'Search all 146 services (e.g. Shopify, AI, SEO, AWS)...',
@@ -68,7 +84,10 @@ class _ServicesScreenState extends ConsumerState<ServicesScreen> {
                           suffixIcon: _query.isNotEmpty
                               ? IconButton(
                                   icon: const Icon(Icons.clear_rounded),
-                                  onPressed: () => setState(() => _query = ''),
+                                  onPressed: () {
+                                    _searchCtrl.clear();
+                                    setState(() => _query = '');
+                                  },
                                 )
                               : null,
                         ),

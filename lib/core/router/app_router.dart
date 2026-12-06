@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import '../../features/auth/presentation/auth_screens.dart';
+import '../../features/auth/providers/auth_provider.dart';
 import '../../features/home/presentation/home_screen.dart';
 import '../../features/portal/data/portal_repository.dart';
 import '../../features/portal/presentation/portal_screens.dart';
@@ -18,8 +19,15 @@ import '../widgets/syncognix_widgets.dart';
 final appRouterProvider = Provider<GoRouter>((ref) {
   return GoRouter(
     initialLocation: '/splash',
+    errorBuilder: (_, __) => const HomeScreen(),
     routes: [
       GoRoute(path: '/splash', builder: (_, __) => const SplashScreen()),
+      GoRoute(
+        path: '/login-callback',
+        redirect: (_, __) => ref.read(authProvider).pendingPasswordRecovery
+            ? '/auth/update-password'
+            : '/projects',
+      ),
       StatefulShellRoute.indexedStack(
         builder: (context, state, navigationShell) {
           return _AppShell(navigationShell: navigationShell);
@@ -79,6 +87,7 @@ final appRouterProvider = Provider<GoRouter>((ref) {
       GoRoute(path: '/auth/login', builder: (_, __) => const LoginScreen()),
       GoRoute(path: '/auth/sign-up', builder: (_, __) => const SignUpScreen()),
       GoRoute(path: '/auth/forgot-password', builder: (_, __) => const ForgotPasswordScreen()),
+      GoRoute(path: '/auth/update-password', builder: (_, __) => const UpdatePasswordScreen()),
       GoRoute(
         path: '/portal/projects/:id',
         builder: (_, state) => ProjectDetailScreen(
@@ -93,12 +102,20 @@ final appRouterProvider = Provider<GoRouter>((ref) {
   );
 });
 
-class _AppShell extends StatelessWidget {
+class _AppShell extends ConsumerWidget {
   final StatefulNavigationShell navigationShell;
   const _AppShell({required this.navigationShell});
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
+    ref.listen<bool>(
+      authProvider.select((s) => s.pendingPasswordRecovery),
+      (prev, next) {
+        if (next && prev != true && context.mounted) {
+          context.push('/auth/update-password');
+        }
+      },
+    );
     final isWide = MediaQuery.sizeOf(context).width >= 840;
 
     if (isWide) {
@@ -106,39 +123,53 @@ class _AppShell extends StatelessWidget {
         body: Column(
           children: [
             Container(
-              height: 64,
-              padding: const EdgeInsets.symmetric(horizontal: 24),
               decoration: BoxDecoration(
                 color: SyncognixColors.navBg(context),
                 border: Border(bottom: BorderSide(color: SyncognixColors.border(context))),
               ),
-              child: ResponsiveContent(
-                child: Row(
-                  children: [
-                    InkWell(
-                      onTap: () => navigationShell.goBranch(0),
-                      child: const SyncognixWordmark(height: 24),
+              child: SafeArea(
+                bottom: false,
+                child: Container(
+                  height: 64,
+                  padding: const EdgeInsets.symmetric(horizontal: 24),
+                  child: ResponsiveContent(
+                    child: Row(
+                      children: [
+                        InkWell(
+                          onTap: () => navigationShell.goBranch(0),
+                          child: const SyncognixWordmark(height: 24),
+                        ),
+                        const SizedBox(width: 16),
+                        Expanded(
+                          child: SingleChildScrollView(
+                            scrollDirection: Axis.horizontal,
+                            child: Row(
+                              children: [
+                                _TopNavItem('Home', navigationShell.currentIndex == 0, () => navigationShell.goBranch(0)),
+                                _TopNavItem('Services (146)', navigationShell.currentIndex == 1, () => navigationShell.goBranch(1)),
+                                _TopNavItem('Solutions', false, () => context.push('/solutions')),
+                                _TopNavItem('Offers', false, () => context.push('/exclusive-offers')),
+                                _TopNavItem('Plans', false, () => context.push('/plans')),
+                                _TopNavItem('Portal', navigationShell.currentIndex == 2, () => navigationShell.goBranch(2)),
+                                _TopNavItem('Support', navigationShell.currentIndex == 3, () => navigationShell.goBranch(3)),
+                                _TopNavItem('Account', navigationShell.currentIndex == 4, () => navigationShell.goBranch(4)),
+                              ],
+                            ),
+                          ),
+                        ),
+                        const SizedBox(width: 8),
+                        const ThemeToggleButton(),
+                        const SizedBox(width: 8),
+                        SizedBox(
+                          height: 38,
+                          child: SyncognixPrimaryButton(
+                            label: 'Start a Project',
+                            onPressed: () => context.push('/start'),
+                          ),
+                        ),
+                      ],
                     ),
-                    const SizedBox(width: 24),
-                    _TopNavItem('Home', navigationShell.currentIndex == 0, () => navigationShell.goBranch(0)),
-                    _TopNavItem('Services (146)', navigationShell.currentIndex == 1, () => navigationShell.goBranch(1)),
-                    _TopNavItem('Solutions', false, () => context.push('/solutions')),
-                    _TopNavItem('Offers', false, () => context.push('/exclusive-offers')),
-                    _TopNavItem('Plans', false, () => context.push('/plans')),
-                    _TopNavItem('Portal', navigationShell.currentIndex == 2, () => navigationShell.goBranch(2)),
-                    _TopNavItem('Support', navigationShell.currentIndex == 3, () => navigationShell.goBranch(3)),
-                    _TopNavItem('Account', navigationShell.currentIndex == 4, () => navigationShell.goBranch(4)),
-                    const Spacer(),
-                    const ThemeToggleButton(),
-                    const SizedBox(width: 8),
-                    SizedBox(
-                      height: 38,
-                      child: SyncognixPrimaryButton(
-                        label: 'Start a Project',
-                        onPressed: () => context.push('/start'),
-                      ),
-                    ),
-                  ],
+                  ),
                 ),
               ),
             ),

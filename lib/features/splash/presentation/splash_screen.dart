@@ -38,7 +38,9 @@ class _SplashScreenState extends State<SplashScreen>
   Future<void> _bootstrap() async {
     try {
       await Future.wait([
-        AppServices.instance.initialize(),
+        AppServices.instance
+            .initialize()
+            .timeout(const Duration(seconds: 4), onTimeout: () {}),
         Future<void>.delayed(const Duration(milliseconds: 900)),
       ]);
     } catch (_) {
@@ -91,6 +93,8 @@ class _SplashScreenState extends State<SplashScreen>
                     child: Image.asset(
                       'assets/brand/Syncognix-Logo.jpeg',
                       width: 220,
+                      cacheWidth: (220 * MediaQuery.devicePixelRatioOf(context)).round().clamp(220, 880),
+                      filterQuality: FilterQuality.medium,
                       fit: BoxFit.contain,
                       semanticLabel: 'Syncognix Logo',
                     ),

@@ -53,7 +53,7 @@ class _ContactScreenState extends State<ContactScreen> {
         setState(() => _submitting = false);
         if (mounted) {
           ScaffoldMessenger.of(context).showSnackBar(
-            SnackBar(content: Text('Could not send message: $e')),
+            SnackBar(content: Text(AppServices.friendlyErrorMessage(e, fallback: 'Could not send message. Please try again.'))),
           );
         }
         return;
@@ -64,7 +64,7 @@ class _ContactScreenState extends State<ContactScreen> {
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(
           content: Text(
-            'Supabase is not configured. Opening email client to send directly to contact@syncognix.com.',
+            'Opening your email app to send directly to contact@syncognix.com.',
           ),
         ),
       );
@@ -136,7 +136,7 @@ class _ContactScreenState extends State<ContactScreen> {
                       controller: _emailCtrl,
                       keyboardType: TextInputType.emailAddress,
                       decoration: const InputDecoration(labelText: 'Email address *', hintText: 'jane@company.com'),
-                      validator: (v) => (v == null || !v.contains('@')) ? 'Please enter a valid email address' : null,
+                      validator: (v) => (v == null || !AppServices.isValidEmail(v)) ? 'Please enter a valid email address' : null,
                     ),
                     const SizedBox(height: 12),
                     TextFormField(
@@ -326,7 +326,9 @@ class _ProjectBriefScreenState extends State<ProjectBriefScreen> {
       } catch (e) {
         setState(() => _submitting = false);
         if (mounted) {
-          ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('Error: $e')));
+          ScaffoldMessenger.of(context).showSnackBar(
+            SnackBar(content: Text(AppServices.friendlyErrorMessage(e, fallback: 'Could not submit project brief. Please try again.'))),
+          );
         }
         return;
       }
@@ -335,7 +337,7 @@ class _ProjectBriefScreenState extends State<ProjectBriefScreen> {
     if (mounted) {
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(
-          content: Text('Supabase not configured. Opening email with your completed project brief.'),
+          content: Text('Opening your email app with your completed project brief.'),
         ),
       );
       final body = Uri.encodeComponent(
@@ -428,9 +430,9 @@ class _ProjectBriefScreenState extends State<ProjectBriefScreen> {
 
   void _handleNext() {
     if (_step == 0) {
-      if (_nameCtrl.text.trim().length < 2 || !_emailCtrl.text.contains('@')) {
+      if (_nameCtrl.text.trim().length < 2 || !AppServices.isValidEmail(_emailCtrl.text)) {
         ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('Please enter your name and valid work email.')),
+          const SnackBar(content: Text('Please enter your name and a valid work email.')),
         );
         return;
       }

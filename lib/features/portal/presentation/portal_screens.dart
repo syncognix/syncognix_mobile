@@ -1,3 +1,4 @@
+import 'dart:typed_data';
 import 'package:file_picker/file_picker.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
@@ -130,7 +131,10 @@ class ProjectsTabScreen extends ConsumerWidget {
               const SizedBox(height: 12),
               projectsAsync.when(
                 loading: () => const Center(child: Padding(padding: EdgeInsets.all(24), child: CircularProgressIndicator())),
-                error: (e, _) => SyncognixCard(child: Text('Could not load projects: $e')),
+                error: (e, _) => SyncognixErrorCard(
+                  message: AppServices.friendlyErrorMessage(e, fallback: 'Could not load your projects right now.'),
+                  onRetry: () => ref.invalidate(portalProjectsProvider),
+                ),
                 data: (projects) {
                   if (projects.isEmpty) {
                     return SyncognixCard(
@@ -233,147 +237,156 @@ class ProjectDetailScreen extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final repo = ref.read(portalRepositoryProvider);
+    final milestonesAsync = ref.watch(portalMilestonesProvider(projectId));
+    final tasksAsync = ref.watch(portalTasksProvider(projectId));
+    final briefingsAsync = ref.watch(portalBriefingsProvider(projectId));
 
     return Scaffold(
       appBar: AppBar(title: Text(project?.name ?? 'Project Details')),
       body: ResponsiveContent(
-        child: ListView(
-          padding: const EdgeInsets.all(20),
-          children: [
-            if (project != null)
-              SyncognixCard(
-                highlighted: true,
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    SyncognixBadge(label: project!.phase),
-                    const SizedBox(height: 10),
-                    Text(project!.name, style: TextStyle(color: SyncognixColors.textPrimary(context), fontSize: 20, fontWeight: FontWeight.w700)),
-                    const SizedBox(height: 10),
-                    LinearProgressIndicator(
-                      value: (project!.progress.clamp(0, 100)) / 100,
-                      backgroundColor: SyncognixColors.surfaceSoftBg(context),
-                      color: SyncognixColors.brandAccent(context),
-                    ),
-                    const SizedBox(height: 8),
-                    Text('${project!.progress}% complete', style: TextStyle(color: SyncognixColors.accentLabel(context), fontWeight: FontWeight.w600)),
-                  ],
+        child: RefreshIndicator(
+          onRefresh: () async {
+            ref.invalidate(portalMilestonesProvider(projectId));
+            ref.invalidate(portalTasksProvider(projectId));
+            ref.invalidate(portalBriefingsProvider(projectId));
+          },
+          child: ListView(
+            padding: const EdgeInsets.all(20),
+            children: [
+              if (project != null)
+                SyncognixCard(
+                  highlighted: true,
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      SyncognixBadge(label: project!.phase),
+                      const SizedBox(height: 10),
+                      Text(project!.name, style: TextStyle(color: SyncognixColors.textPrimary(context), fontSize: 20, fontWeight: FontWeight.w700)),
+                      const SizedBox(height: 10),
+                      LinearProgressIndicator(
+                        value: (project!.progress.clamp(0, 100)) / 100,
+                        backgroundColor: SyncognixColors.surfaceSoftBg(context),
+                        color: SyncognixColors.brandAccent(context),
+                      ),
+                      const SizedBox(height: 8),
+                      Text('${project!.progress}% complete', style: TextStyle(color: SyncognixColors.accentLabel(context), fontWeight: FontWeight.w600)),
+                    ],
+                  ),
                 ),
-              ),
-            const SizedBox(height: 22),
-            const SectionHeader(eyebrow: 'Milestones', title: 'Delivery Milestones'),
-            const SizedBox(height: 10),
-            FutureBuilder<List<PortalMilestone>>(
-              future: repo.fetchMilestones(projectId),
-              builder: (_, snap) {
-                final list = snap.data ?? [];
-                if (snap.connectionState == ConnectionState.waiting) {
-                  return const Center(child: CircularProgressIndicator());
-                }
-                if (list.isEmpty) {
-                  return SyncognixCard(child: Text('No milestones published yet.', style: TextStyle(color: SyncognixColors.textSecondary(context))));
-                }
-                return Column(
-                  children: list
-                      .map((m) => Padding(
-                            padding: const EdgeInsets.only(bottom: 8),
-                            child: SyncognixCard(
-                              child: Row(
-                                children: [
-                                  Icon(
-                                    m.status == 'completed' ? Icons.check_circle_rounded : Icons.radio_button_unchecked,
-                                    color: SyncognixColors.brandAccent(context),
-                                  ),
-                                  const SizedBox(width: 12),
-                                  Expanded(child: Text(m.title, style: TextStyle(color: SyncognixColors.textPrimary(context), fontWeight: FontWeight.w600))),
-                                  SyncognixBadge(label: m.status),
-                                ],
-                              ),
-                            ),
-                          ))
-                      .toList(),
-                );
-              },
-            ),
-            const SizedBox(height: 22),
-            const SectionHeader(eyebrow: 'Tasks', title: 'Active Tasks & Updates'),
-            const SizedBox(height: 10),
-            FutureBuilder<List<PortalTask>>(
-              future: repo.fetchTasks(projectId),
-              builder: (_, snap) {
-                final list = snap.data ?? [];
-                if (snap.connectionState == ConnectionState.waiting) {
-                  return const Center(child: CircularProgressIndicator());
-                }
-                if (list.isEmpty) {
-                  return SyncognixCard(child: Text('No active tasks listed yet.', style: TextStyle(color: SyncognixColors.textSecondary(context))));
-                }
-                return Column(
-                  children: list
-                      .map((t) => Padding(
-                            padding: const EdgeInsets.only(bottom: 8),
-                            child: SyncognixCard(
-                              child: Row(
-                                children: [
-                                  Icon(
-                                    t.status == 'done' ? Icons.task_alt_rounded : Icons.pending_actions_rounded,
-                                    color: SyncognixColors.brandAccent(context),
-                                    size: 20,
-                                  ),
-                                  const SizedBox(width: 12),
-                                  Expanded(
-                                    child: Column(
-                                      crossAxisAlignment: CrossAxisAlignment.start,
-                                      children: [
-                                        Text(t.title, style: TextStyle(color: SyncognixColors.textPrimary(context), fontWeight: FontWeight.w600)),
-                                        if (t.assignee != null)
-                                          Text('Owner: ${t.assignee}', style: TextStyle(color: SyncognixColors.textSecondary(context), fontSize: 12)),
-                                      ],
+              const SizedBox(height: 22),
+              const SectionHeader(eyebrow: 'Milestones', title: 'Delivery Milestones'),
+              const SizedBox(height: 10),
+              milestonesAsync.when(
+                loading: () => const Center(child: CircularProgressIndicator()),
+                error: (e, _) => SyncognixErrorCard(
+                  message: AppServices.friendlyErrorMessage(e, fallback: 'Could not load milestones.'),
+                  onRetry: () => ref.invalidate(portalMilestonesProvider(projectId)),
+                ),
+                data: (list) {
+                  if (list.isEmpty) {
+                    return SyncognixCard(child: Text('No milestones published yet.', style: TextStyle(color: SyncognixColors.textSecondary(context))));
+                  }
+                  return Column(
+                    children: list
+                        .map((m) => Padding(
+                              padding: const EdgeInsets.only(bottom: 8),
+                              child: SyncognixCard(
+                                child: Row(
+                                  children: [
+                                    Icon(
+                                      m.status == 'completed' ? Icons.check_circle_rounded : Icons.radio_button_unchecked,
+                                      color: SyncognixColors.brandAccent(context),
                                     ),
-                                  ),
-                                  SyncognixBadge(label: t.status),
-                                ],
+                                    const SizedBox(width: 12),
+                                    Expanded(child: Text(m.title, style: TextStyle(color: SyncognixColors.textPrimary(context), fontWeight: FontWeight.w600))),
+                                    SyncognixBadge(label: m.status),
+                                  ],
+                                ),
                               ),
-                            ),
-                          ))
-                      .toList(),
-                );
-              },
-            ),
-            const SizedBox(height: 22),
-            const SectionHeader(eyebrow: 'Weekly briefings', title: 'Progress Briefings'),
-            const SizedBox(height: 10),
-            FutureBuilder<List<PortalBriefing>>(
-              future: repo.fetchBriefings(projectId),
-              builder: (_, snap) {
-                final list = snap.data ?? [];
-                if (snap.connectionState == ConnectionState.waiting) {
-                  return const Center(child: CircularProgressIndicator());
-                }
-                if (list.isEmpty) {
-                  return SyncognixCard(child: Text('No weekly briefings yet.', style: TextStyle(color: SyncognixColors.textSecondary(context))));
-                }
-                return Column(
-                  children: list
-                      .map((b) => Padding(
-                            padding: const EdgeInsets.only(bottom: 10),
-                            child: SyncognixCard(
-                              child: Column(
-                                crossAxisAlignment: CrossAxisAlignment.start,
-                                children: [
-                                  Text(b.title, style: TextStyle(color: SyncognixColors.textPrimary(context), fontWeight: FontWeight.w700)),
-                                  const SizedBox(height: 6),
-                                  Text(b.summary, style: TextStyle(color: SyncognixColors.textSecondary(context), fontSize: 13.5)),
-                                ],
+                            ))
+                        .toList(),
+                  );
+                },
+              ),
+              const SizedBox(height: 22),
+              const SectionHeader(eyebrow: 'Tasks', title: 'Active Tasks & Updates'),
+              const SizedBox(height: 10),
+              tasksAsync.when(
+                loading: () => const Center(child: CircularProgressIndicator()),
+                error: (e, _) => SyncognixErrorCard(
+                  message: AppServices.friendlyErrorMessage(e, fallback: 'Could not load tasks.'),
+                  onRetry: () => ref.invalidate(portalTasksProvider(projectId)),
+                ),
+                data: (list) {
+                  if (list.isEmpty) {
+                    return SyncognixCard(child: Text('No active tasks listed yet.', style: TextStyle(color: SyncognixColors.textSecondary(context))));
+                  }
+                  return Column(
+                    children: list
+                        .map((t) => Padding(
+                              padding: const EdgeInsets.only(bottom: 8),
+                              child: SyncognixCard(
+                                child: Row(
+                                  children: [
+                                    Icon(
+                                      t.status == 'done' ? Icons.task_alt_rounded : Icons.pending_actions_rounded,
+                                      color: SyncognixColors.brandAccent(context),
+                                      size: 20,
+                                    ),
+                                    const SizedBox(width: 12),
+                                    Expanded(
+                                      child: Column(
+                                        crossAxisAlignment: CrossAxisAlignment.start,
+                                        children: [
+                                          Text(t.title, style: TextStyle(color: SyncognixColors.textPrimary(context), fontWeight: FontWeight.w600)),
+                                          if (t.assignee != null)
+                                            Text('Owner: ${t.assignee}', style: TextStyle(color: SyncognixColors.textSecondary(context), fontSize: 12)),
+                                        ],
+                                      ),
+                                    ),
+                                    SyncognixBadge(label: t.status),
+                                  ],
+                                ),
                               ),
-                            ),
-                          ))
-                      .toList(),
-                );
-              },
-            ),
-          ],
+                            ))
+                        .toList(),
+                  );
+                },
+              ),
+              const SizedBox(height: 22),
+              const SectionHeader(eyebrow: 'Weekly briefings', title: 'Progress Briefings'),
+              const SizedBox(height: 10),
+              briefingsAsync.when(
+                loading: () => const Center(child: CircularProgressIndicator()),
+                error: (e, _) => SyncognixErrorCard(
+                  message: AppServices.friendlyErrorMessage(e, fallback: 'Could not load weekly briefings.'),
+                  onRetry: () => ref.invalidate(portalBriefingsProvider(projectId)),
+                ),
+                data: (list) {
+                  if (list.isEmpty) {
+                    return SyncognixCard(child: Text('No weekly briefings yet.', style: TextStyle(color: SyncognixColors.textSecondary(context))));
+                  }
+                  return Column(
+                    children: list
+                        .map((b) => Padding(
+                              padding: const EdgeInsets.only(bottom: 10),
+                              child: SyncognixCard(
+                                child: Column(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  children: [
+                                    Text(b.title, style: TextStyle(color: SyncognixColors.textPrimary(context), fontWeight: FontWeight.w700)),
+                                    const SizedBox(height: 6),
+                                    Text(b.summary, style: TextStyle(color: SyncognixColors.textSecondary(context), fontSize: 13.5)),
+                                  ],
+                                ),
+                              ),
+                            ))
+                        .toList(),
+                  );
+                },
+              ),
+            ],
+          ),
         ),
       ),
     );
@@ -391,20 +404,54 @@ class _DocumentsScreenState extends ConsumerState<DocumentsScreen> {
   bool _uploading = false;
 
   Future<void> _pickAndUpload() async {
-    final result = await FilePicker.platform.pickFiles(withData: true);
-    if (result == null || result.files.isEmpty) return;
-    final picked = result.files.single;
-    final bytes = picked.bytes;
-    if (bytes == null) {
+    FilePickerResult? result;
+    try {
+      // Use Storage Access Framework streaming on Android/iOS so large files are
+      // validated before loading into memory (prevents OOM on limited-RAM Android 10 devices).
+      result = await FilePicker.platform.pickFiles(
+        withData: kIsWeb,
+        withReadStream: !kIsWeb,
+      );
+    } catch (e) {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('Could not read file bytes.')),
+          SnackBar(content: Text('Unable to open file picker: $e')),
         );
       }
       return;
     }
+    if (result == null || result.files.isEmpty) return;
+    final picked = result.files.single;
+    if (picked.size > PortalRepository.maxUploadBytes) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('Please choose a file smaller than 25 MB.')),
+        );
+      }
+      return;
+    }
+
     setState(() => _uploading = true);
     try {
+      Uint8List? bytes = picked.bytes;
+      if (bytes == null && picked.readStream != null) {
+        final builder = BytesBuilder(copy: false);
+        await for (final chunk in picked.readStream!) {
+          builder.add(chunk);
+          if (builder.length > PortalRepository.maxUploadBytes) {
+            throw StateError('File exceeds the 25 MB upload limit.');
+          }
+        }
+        bytes = builder.takeBytes();
+      }
+      if (bytes == null || bytes.isEmpty) {
+        if (mounted) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            const SnackBar(content: Text('Could not read the selected file.')),
+          );
+        }
+        return;
+      }
       await ref.read(portalRepositoryProvider).uploadDocumentBytes(bytes, picked.name);
       ref.invalidate(portalDocumentsProvider);
       if (mounted) {
@@ -412,7 +459,9 @@ class _DocumentsScreenState extends ConsumerState<DocumentsScreen> {
       }
     } catch (e) {
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('$e')));
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text(AppServices.friendlyErrorMessage(e, fallback: 'Upload failed. Please try again.'))),
+        );
       }
     } finally {
       if (mounted) setState(() => _uploading = false);
@@ -422,10 +471,17 @@ class _DocumentsScreenState extends ConsumerState<DocumentsScreen> {
   Future<void> _downloadDocument(PortalDocument doc) async {
     try {
       final url = await ref.read(portalRepositoryProvider).getDocumentDownloadUrl(doc.storagePath);
-      await AppServices.instance.openExternalUrl(url);
+      final opened = await AppServices.instance.openExternalUrl(url);
+      if (!opened && mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('No browser or viewer app available to open this document.')),
+        );
+      }
     } catch (e) {
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('Download failed: $e')));
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text(AppServices.friendlyErrorMessage(e, fallback: 'Could not download document.'))),
+        );
       }
     }
   }
@@ -444,39 +500,60 @@ class _DocumentsScreenState extends ConsumerState<DocumentsScreen> {
         label: Text(_uploading ? 'Uploading...' : 'Upload File'),
       ),
       body: ResponsiveContent(
-        child: docsAsync.when(
-          loading: () => const Center(child: CircularProgressIndicator()),
-          error: (e, _) => Center(child: Text('Error: $e')),
-          data: (docs) => docs.isEmpty
-              ? Center(child: Text('No documents shared yet.', style: TextStyle(color: SyncognixColors.textSecondary(context))))
-              : ListView.separated(
-                  padding: const EdgeInsets.all(20),
-                  itemCount: docs.length,
-                  separatorBuilder: (_, __) => const SizedBox(height: 10),
-                  itemBuilder: (_, i) {
-                    final d = docs[i];
-                    return SyncognixCard(
-                      onTap: () => _downloadDocument(d),
-                      child: Row(
-                        children: [
-                          Icon(Icons.description_outlined, color: SyncognixColors.brandAccent(context)),
-                          const SizedBox(width: 12),
-                          Expanded(
-                            child: Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: [
-                                Text(d.name, style: TextStyle(color: SyncognixColors.textPrimary(context), fontWeight: FontWeight.w600)),
-                                if (d.category != null)
-                                  Text(d.category!, style: TextStyle(color: SyncognixColors.textSecondary(context), fontSize: 12)),
-                              ],
-                            ),
-                          ),
-                          Icon(Icons.download_rounded, color: SyncognixColors.accentLabel(context), size: 20),
-                        ],
-                      ),
-                    );
-                  },
+        child: RefreshIndicator(
+          onRefresh: () async => ref.invalidate(portalDocumentsProvider),
+          child: docsAsync.when(
+            loading: () => const Center(child: CircularProgressIndicator()),
+            error: (e, _) => ListView(
+              padding: const EdgeInsets.all(20),
+              children: [
+                SyncognixErrorCard(
+                  message: AppServices.friendlyErrorMessage(e, fallback: 'Could not load documents.'),
+                  onRetry: () => ref.invalidate(portalDocumentsProvider),
                 ),
+              ],
+            ),
+            data: (docs) => docs.isEmpty
+                ? ListView(
+                    padding: const EdgeInsets.all(32),
+                    children: [
+                      Center(
+                        child: Text(
+                          'No documents shared yet.',
+                          style: TextStyle(color: SyncognixColors.textSecondary(context)),
+                        ),
+                      ),
+                    ],
+                  )
+                : ListView.separated(
+                    padding: const EdgeInsets.all(20),
+                    itemCount: docs.length,
+                    separatorBuilder: (_, __) => const SizedBox(height: 10),
+                    itemBuilder: (_, i) {
+                      final d = docs[i];
+                      return SyncognixCard(
+                        onTap: () => _downloadDocument(d),
+                        child: Row(
+                          children: [
+                            Icon(Icons.description_outlined, color: SyncognixColors.brandAccent(context)),
+                            const SizedBox(width: 12),
+                            Expanded(
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  Text(d.name, style: TextStyle(color: SyncognixColors.textPrimary(context), fontWeight: FontWeight.w600)),
+                                  if (d.category != null)
+                                    Text(d.category!, style: TextStyle(color: SyncognixColors.textSecondary(context), fontSize: 12)),
+                                ],
+                              ),
+                            ),
+                            Icon(Icons.download_rounded, color: SyncognixColors.accentLabel(context), size: 20),
+                          ],
+                        ),
+                      );
+                    },
+                  ),
+          ),
         ),
       ),
     );
@@ -494,97 +571,109 @@ class BillingScreen extends ConsumerWidget {
     return Scaffold(
       appBar: AppBar(title: const Text('Billing & Invoices')),
       body: ResponsiveContent(
-        child: ListView(
-          padding: const EdgeInsets.all(20),
-          children: [
-            SyncognixCard(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text('Subscriptions & Payment Methods', style: TextStyle(color: SyncognixColors.textPrimary(context), fontWeight: FontWeight.w700, fontSize: 16)),
-                  const SizedBox(height: 6),
-                  Text('Manage active renewals and payment cards securely via Whop.', style: TextStyle(color: SyncognixColors.textSecondary(context), fontSize: 13.5)),
-                  const SizedBox(height: 12),
-                  SyncognixOutlineButton(
-                    label: 'Manage Billing on Whop',
-                    icon: Icons.open_in_new_rounded,
-                    fullWidth: true,
-                    onPressed: () => AppServices.instance.openExternalUrl('https://whop.com/hub'),
-                  ),
-                ],
+        child: RefreshIndicator(
+          onRefresh: () async {
+            ref.invalidate(portalSubscriptionsProvider);
+            ref.invalidate(portalInvoicesProvider);
+          },
+          child: ListView(
+            padding: const EdgeInsets.all(20),
+            children: [
+              SyncognixCard(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text('Subscriptions & Payment Methods', style: TextStyle(color: SyncognixColors.textPrimary(context), fontWeight: FontWeight.w700, fontSize: 16)),
+                    const SizedBox(height: 6),
+                    Text('Manage active renewals and payment cards securely via Whop.', style: TextStyle(color: SyncognixColors.textSecondary(context), fontSize: 13.5)),
+                    const SizedBox(height: 12),
+                    SyncognixOutlineButton(
+                      label: 'Manage Billing on Whop',
+                      icon: Icons.open_in_new_rounded,
+                      fullWidth: true,
+                      onPressed: () => AppServices.instance.openExternalUrl('https://whop.com/hub'),
+                    ),
+                  ],
+                ),
               ),
-            ),
-            const SizedBox(height: 22),
-            const SectionHeader(eyebrow: 'Engagement plans', title: 'Active Subscriptions'),
-            const SizedBox(height: 10),
-            subsAsync.when(
-              loading: () => const Center(child: CircularProgressIndicator()),
-              error: (e, _) => Text('Error: $e'),
-              data: (subs) => subs.isEmpty
-                  ? SyncognixCard(child: Text('No active recurring subscriptions on this account.', style: TextStyle(color: SyncognixColors.textSecondary(context))))
-                  : Column(
-                      children: subs
-                          .map((s) => Padding(
-                                padding: const EdgeInsets.only(bottom: 10),
-                                child: SyncognixCard(
-                                  child: Row(
-                                    children: [
-                                      Expanded(
-                                        child: Column(
-                                          crossAxisAlignment: CrossAxisAlignment.start,
-                                          children: [
-                                            Text(s.planName, style: TextStyle(color: SyncognixColors.textPrimary(context), fontWeight: FontWeight.w700)),
-                                            Text('\$${s.amountUsd.toStringAsFixed(0)}/${s.interval}', style: TextStyle(color: SyncognixColors.brandAccent(context), fontWeight: FontWeight.w700)),
-                                          ],
+              const SizedBox(height: 22),
+              const SectionHeader(eyebrow: 'Engagement plans', title: 'Active Subscriptions'),
+              const SizedBox(height: 10),
+              subsAsync.when(
+                loading: () => const Center(child: CircularProgressIndicator()),
+                error: (e, _) => SyncognixErrorCard(
+                  message: AppServices.friendlyErrorMessage(e, fallback: 'Could not load subscriptions.'),
+                  onRetry: () => ref.invalidate(portalSubscriptionsProvider),
+                ),
+                data: (subs) => subs.isEmpty
+                    ? SyncognixCard(child: Text('No active recurring subscriptions on this account.', style: TextStyle(color: SyncognixColors.textSecondary(context))))
+                    : Column(
+                        children: subs
+                            .map((s) => Padding(
+                                  padding: const EdgeInsets.only(bottom: 10),
+                                  child: SyncognixCard(
+                                    child: Row(
+                                      children: [
+                                        Expanded(
+                                          child: Column(
+                                            crossAxisAlignment: CrossAxisAlignment.start,
+                                            children: [
+                                              Text(s.planName, style: TextStyle(color: SyncognixColors.textPrimary(context), fontWeight: FontWeight.w700)),
+                                              Text('\$${s.amountUsd.toStringAsFixed(0)}/${s.interval}', style: TextStyle(color: SyncognixColors.brandAccent(context), fontWeight: FontWeight.w700)),
+                                            ],
+                                          ),
                                         ),
-                                      ),
-                                      SyncognixBadge(label: s.status.toUpperCase()),
-                                    ],
+                                        SyncognixBadge(label: s.status.toUpperCase()),
+                                      ],
+                                    ),
                                   ),
-                                ),
-                              ))
-                          .toList(),
-                    ),
-            ),
-            const SizedBox(height: 22),
-            const SectionHeader(eyebrow: 'Invoices', title: 'Invoice History'),
-            const SizedBox(height: 12),
-            invoicesAsync.when(
-              loading: () => const Center(child: CircularProgressIndicator()),
-              error: (e, _) => Text('Error: $e'),
-              data: (invoices) => invoices.isEmpty
-                  ? SyncognixCard(child: Text('No invoices found on this account.', style: TextStyle(color: SyncognixColors.textSecondary(context))))
-                  : Column(
-                      children: invoices
-                          .map((inv) => Padding(
-                                padding: const EdgeInsets.only(bottom: 10),
-                                child: SyncognixCard(
-                                  child: Row(
-                                    children: [
-                                      Expanded(
-                                        child: Column(
-                                          crossAxisAlignment: CrossAxisAlignment.start,
-                                          children: [
-                                            Text('Invoice #${inv.invoiceNumber}', style: TextStyle(color: SyncognixColors.textPrimary(context), fontWeight: FontWeight.w700)),
-                                            Text('\$${inv.amountUsd.toStringAsFixed(2)} USD', style: TextStyle(color: SyncognixColors.brandAccent(context), fontWeight: FontWeight.w700)),
-                                          ],
+                                ))
+                            .toList(),
+                      ),
+              ),
+              const SizedBox(height: 22),
+              const SectionHeader(eyebrow: 'Invoices', title: 'Invoice History'),
+              const SizedBox(height: 12),
+              invoicesAsync.when(
+                loading: () => const Center(child: CircularProgressIndicator()),
+                error: (e, _) => SyncognixErrorCard(
+                  message: AppServices.friendlyErrorMessage(e, fallback: 'Could not load invoices.'),
+                  onRetry: () => ref.invalidate(portalInvoicesProvider),
+                ),
+                data: (invoices) => invoices.isEmpty
+                    ? SyncognixCard(child: Text('No invoices found on this account.', style: TextStyle(color: SyncognixColors.textSecondary(context))))
+                    : Column(
+                        children: invoices
+                            .map((inv) => Padding(
+                                  padding: const EdgeInsets.only(bottom: 10),
+                                  child: SyncognixCard(
+                                    child: Row(
+                                      children: [
+                                        Expanded(
+                                          child: Column(
+                                            crossAxisAlignment: CrossAxisAlignment.start,
+                                            children: [
+                                              Text('Invoice #${inv.invoiceNumber}', style: TextStyle(color: SyncognixColors.textPrimary(context), fontWeight: FontWeight.w700)),
+                                              Text('\$${inv.amountUsd.toStringAsFixed(2)} USD', style: TextStyle(color: SyncognixColors.brandAccent(context), fontWeight: FontWeight.w700)),
+                                            ],
+                                          ),
                                         ),
-                                      ),
-                                      if (inv.status != 'paid' && inv.paymentUrl != null && inv.paymentUrl!.isNotEmpty)
-                                        TextButton(
-                                          onPressed: () => AppServices.instance.openExternalUrl(inv.paymentUrl!),
-                                          child: Text('Pay now', style: TextStyle(color: SyncognixColors.brandAccent(context), fontWeight: FontWeight.w700)),
-                                        )
-                                      else
-                                        SyncognixBadge(label: inv.status.toUpperCase()),
-                                    ],
+                                        if (inv.status != 'paid' && inv.paymentUrl != null && inv.paymentUrl!.isNotEmpty)
+                                          TextButton(
+                                            onPressed: () => AppServices.instance.openExternalUrl(inv.paymentUrl!),
+                                            child: Text('Pay now', style: TextStyle(color: SyncognixColors.brandAccent(context), fontWeight: FontWeight.w700)),
+                                          )
+                                        else
+                                          SyncognixBadge(label: inv.status.toUpperCase()),
+                                      ],
+                                    ),
                                   ),
-                                ),
-                              ))
-                          .toList(),
-                    ),
-            ),
-          ],
+                                ))
+                            .toList(),
+                      ),
+              ),
+            ],
+          ),
         ),
       ),
     );
@@ -601,41 +690,62 @@ class NotificationsScreen extends ConsumerWidget {
     return Scaffold(
       appBar: AppBar(title: const Text('Notifications')),
       body: ResponsiveContent(
-        child: notifAsync.when(
-          loading: () => const Center(child: CircularProgressIndicator()),
-          error: (e, _) => Center(child: Text('Error: $e')),
-          data: (list) => list.isEmpty
-              ? Center(child: Text('You are all caught up — no new notifications.', style: TextStyle(color: SyncognixColors.textSecondary(context))))
-              : ListView.separated(
-                  padding: const EdgeInsets.all(20),
-                  itemCount: list.length,
-                  separatorBuilder: (_, __) => const SizedBox(height: 10),
-                  itemBuilder: (_, i) {
-                    final n = list[i];
-                    return SyncognixCard(
-                      highlighted: !n.read,
-                      onTap: () async {
-                        if (!n.read) {
-                          await ref.read(portalRepositoryProvider).markNotificationRead(n.id);
-                          ref.invalidate(portalNotificationsProvider);
-                        }
-                      },
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Row(
-                            children: [
-                              Expanded(child: Text(n.title, style: TextStyle(color: SyncognixColors.textPrimary(context), fontWeight: FontWeight.w700))),
-                              SyncognixBadge(label: n.category),
-                            ],
-                          ),
-                          const SizedBox(height: 6),
-                          Text(n.body, style: TextStyle(color: SyncognixColors.textSecondary(context), fontSize: 13.5)),
-                        ],
-                      ),
-                    );
-                  },
+        child: RefreshIndicator(
+          onRefresh: () async => ref.invalidate(portalNotificationsProvider),
+          child: notifAsync.when(
+            loading: () => const Center(child: CircularProgressIndicator()),
+            error: (e, _) => ListView(
+              padding: const EdgeInsets.all(20),
+              children: [
+                SyncognixErrorCard(
+                  message: AppServices.friendlyErrorMessage(e, fallback: 'Could not load notifications.'),
+                  onRetry: () => ref.invalidate(portalNotificationsProvider),
                 ),
+              ],
+            ),
+            data: (list) => list.isEmpty
+                ? ListView(
+                    padding: const EdgeInsets.all(32),
+                    children: [
+                      Center(
+                        child: Text(
+                          'You are all caught up — no new notifications.',
+                          style: TextStyle(color: SyncognixColors.textSecondary(context)),
+                        ),
+                      ),
+                    ],
+                  )
+                : ListView.separated(
+                    padding: const EdgeInsets.all(20),
+                    itemCount: list.length,
+                    separatorBuilder: (_, __) => const SizedBox(height: 10),
+                    itemBuilder: (_, i) {
+                      final n = list[i];
+                      return SyncognixCard(
+                        highlighted: !n.read,
+                        onTap: () async {
+                          if (!n.read) {
+                            await ref.read(portalRepositoryProvider).markNotificationRead(n.id);
+                            ref.invalidate(portalNotificationsProvider);
+                          }
+                        },
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Row(
+                              children: [
+                                Expanded(child: Text(n.title, style: TextStyle(color: SyncognixColors.textPrimary(context), fontWeight: FontWeight.w700))),
+                                SyncognixBadge(label: n.category),
+                              ],
+                            ),
+                            const SizedBox(height: 6),
+                            Text(n.body, style: TextStyle(color: SyncognixColors.textSecondary(context), fontSize: 13.5)),
+                          ],
+                        ),
+                      );
+                    },
+                  ),
+          ),
         ),
       ),
     );
@@ -652,6 +762,7 @@ class SupportTabScreen extends ConsumerStatefulWidget {
 class _SupportTabScreenState extends ConsumerState<SupportTabScreen> {
   final _subjectCtrl = TextEditingController();
   final _msgCtrl = TextEditingController();
+  bool _submitting = false;
 
   @override
   void dispose() {
@@ -667,120 +778,137 @@ class _SupportTabScreenState extends ConsumerState<SupportTabScreen> {
     return Scaffold(
       appBar: AppBar(title: const Text('Client Support')),
       body: ResponsiveContent(
-        child: ListView(
-          padding: const EdgeInsets.fromLTRB(20, 12, 20, 32),
-          children: [
-            const SyncognixBadge(label: '24/7 Human support'),
-            const SizedBox(height: 12),
-            Text(
-              auth.isAuthenticated ? 'Support Tickets' : 'Client Support Center',
-              style: Theme.of(context).textTheme.headlineMedium?.copyWith(fontSize: 24),
-            ),
-            const SizedBox(height: 8),
-            Text(
-              'Get help signing in, finding invoices, managing renewals, and tracking projects.',
-              style: TextStyle(color: SyncognixColors.textSecondary(context), fontSize: 14),
-            ),
-            const SizedBox(height: 18),
-            if (auth.isAuthenticated) ...[
-              SyncognixCard(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text('Open a Support Ticket', style: TextStyle(color: SyncognixColors.textPrimary(context), fontWeight: FontWeight.w700, fontSize: 16)),
-                    const SizedBox(height: 12),
-                    TextField(controller: _subjectCtrl, decoration: const InputDecoration(labelText: 'Subject', hintText: 'Project or invoice reference')),
-                    const SizedBox(height: 10),
-                    TextField(controller: _msgCtrl, maxLines: 3, decoration: const InputDecoration(labelText: 'Message', hintText: 'Describe what happened and what you expected')),
-                    const SizedBox(height: 14),
-                    SyncognixPrimaryButton(
-                      label: 'Submit Support Ticket',
-                      fullWidth: true,
-                      onPressed: () async {
-                        if (_subjectCtrl.text.trim().isEmpty || _msgCtrl.text.trim().isEmpty) return;
-                        try {
-                          await ref.read(portalRepositoryProvider).createTicket(
-                                subject: _subjectCtrl.text,
-                                message: _msgCtrl.text,
+        child: RefreshIndicator(
+          onRefresh: () async => ref.invalidate(portalTicketsProvider),
+          child: ListView(
+            padding: const EdgeInsets.fromLTRB(20, 12, 20, 32),
+            children: [
+              const SyncognixBadge(label: '24/7 Human support'),
+              const SizedBox(height: 12),
+              Text(
+                auth.isAuthenticated ? 'Support Tickets' : 'Client Support Center',
+                style: Theme.of(context).textTheme.headlineMedium?.copyWith(fontSize: 24),
+              ),
+              const SizedBox(height: 8),
+              Text(
+                'Get help signing in, finding invoices, managing renewals, and tracking projects.',
+                style: TextStyle(color: SyncognixColors.textSecondary(context), fontSize: 14),
+              ),
+              const SizedBox(height: 18),
+              if (auth.isAuthenticated) ...[
+                SyncognixCard(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text('Open a Support Ticket', style: TextStyle(color: SyncognixColors.textPrimary(context), fontWeight: FontWeight.w700, fontSize: 16)),
+                      const SizedBox(height: 12),
+                      TextField(controller: _subjectCtrl, decoration: const InputDecoration(labelText: 'Subject', hintText: 'Project or invoice reference')),
+                      const SizedBox(height: 10),
+                      TextField(controller: _msgCtrl, maxLines: 3, decoration: const InputDecoration(labelText: 'Message', hintText: 'Describe what happened and what you expected')),
+                      const SizedBox(height: 14),
+                      SyncognixPrimaryButton(
+                        label: 'Submit Support Ticket',
+                        loading: _submitting,
+                        fullWidth: true,
+                        onPressed: () async {
+                          if (_subjectCtrl.text.trim().isEmpty || _msgCtrl.text.trim().isEmpty) {
+                            ScaffoldMessenger.of(context).showSnackBar(
+                              const SnackBar(content: Text('Please enter both a subject and a message.')),
+                            );
+                            return;
+                          }
+                          setState(() => _submitting = true);
+                          try {
+                            await ref.read(portalRepositoryProvider).createTicket(
+                                  subject: _subjectCtrl.text,
+                                  message: _msgCtrl.text,
+                                );
+                            _subjectCtrl.clear();
+                            _msgCtrl.clear();
+                            ref.invalidate(portalTicketsProvider);
+                            if (context.mounted) {
+                              ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Support ticket submitted.')));
+                            }
+                          } catch (e) {
+                            if (context.mounted) {
+                              ScaffoldMessenger.of(context).showSnackBar(
+                                SnackBar(content: Text(AppServices.friendlyErrorMessage(e, fallback: 'Could not submit ticket.'))),
                               );
-                          _subjectCtrl.clear();
-                          _msgCtrl.clear();
-                          ref.invalidate(portalTicketsProvider);
-                          if (context.mounted) {
-                            ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Support ticket submitted.')));
+                            }
+                          } finally {
+                            if (mounted) setState(() => _submitting = false);
                           }
-                        } catch (e) {
-                          if (context.mounted) {
-                            ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('$e')));
-                          }
-                        }
-                      },
+                        },
+                      ),
+                    ],
+                  ),
+                ),
+                const SizedBox(height: 20),
+                ref.watch(portalTicketsProvider).when(
+                      loading: () => const Center(child: CircularProgressIndicator()),
+                      error: (e, _) => SyncognixErrorCard(
+                        message: AppServices.friendlyErrorMessage(e, fallback: 'Could not load support tickets.'),
+                        onRetry: () => ref.invalidate(portalTicketsProvider),
+                      ),
+                      data: (tickets) => Column(
+                        children: tickets
+                            .map((t) => Padding(
+                                  padding: const EdgeInsets.only(bottom: 10),
+                                  child: SyncognixCard(
+                                    child: Column(
+                                      crossAxisAlignment: CrossAxisAlignment.start,
+                                      children: [
+                                        Row(
+                                          children: [
+                                            Expanded(child: Text(t.subject, style: TextStyle(color: SyncognixColors.textPrimary(context), fontWeight: FontWeight.w700))),
+                                            SyncognixBadge(label: t.status),
+                                          ],
+                                        ),
+                                        const SizedBox(height: 6),
+                                        Text(t.message, style: TextStyle(color: SyncognixColors.textSecondary(context), fontSize: 13)),
+                                      ],
+                                    ),
+                                  ),
+                                ))
+                            .toList(),
+                      ),
+                    ),
+              ] else ...[
+                SyncognixPrimaryButton(
+                  label: 'Sign in to Client Portal',
+                  icon: Icons.login_rounded,
+                  fullWidth: true,
+                  onPressed: () => context.push('/auth/login'),
+                ),
+                const SizedBox(height: 12),
+                SyncognixOutlineButton(
+                  label: 'Contact Syncognix Team',
+                  icon: Icons.mail_outline_rounded,
+                  fullWidth: true,
+                  onPressed: () => context.push('/contact'),
+                ),
+              ],
+              const SizedBox(height: 20),
+              SyncognixCard(
+                onTap: () => AppServices.instance.openExternalUrl('mailto:${AppConfig.supportEmail}'),
+                child: Row(
+                  children: [
+                    Icon(Icons.email_outlined, color: SyncognixColors.brandAccent(context)),
+                    const SizedBox(width: 12),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text('Direct Support Email', style: TextStyle(color: SyncognixColors.textPrimary(context), fontWeight: FontWeight.w600)),
+                          Text(AppConfig.supportEmail, style: TextStyle(color: SyncognixColors.accentLabel(context), fontSize: 13)),
+                        ],
+                      ),
                     ),
                   ],
                 ),
               ),
-              const SizedBox(height: 20),
-              ref.watch(portalTicketsProvider).when(
-                    loading: () => const Center(child: CircularProgressIndicator()),
-                    error: (e, _) => Text('Error: $e'),
-                    data: (tickets) => Column(
-                      children: tickets
-                          .map((t) => Padding(
-                                padding: const EdgeInsets.only(bottom: 10),
-                                child: SyncognixCard(
-                                  child: Column(
-                                    crossAxisAlignment: CrossAxisAlignment.start,
-                                    children: [
-                                      Row(
-                                        children: [
-                                          Expanded(child: Text(t.subject, style: TextStyle(color: SyncognixColors.textPrimary(context), fontWeight: FontWeight.w700))),
-                                          SyncognixBadge(label: t.status),
-                                        ],
-                                      ),
-                                      const SizedBox(height: 6),
-                                      Text(t.message, style: TextStyle(color: SyncognixColors.textSecondary(context), fontSize: 13)),
-                                    ],
-                                  ),
-                                ),
-                              ))
-                          .toList(),
-                    ),
-                  ),
-            ] else ...[
-              SyncognixPrimaryButton(
-                label: 'Sign in to Client Portal',
-                icon: Icons.login_rounded,
-                fullWidth: true,
-                onPressed: () => context.push('/auth/login'),
-              ),
-              const SizedBox(height: 12),
-              SyncognixOutlineButton(
-                label: 'Contact Syncognix Team',
-                icon: Icons.mail_outline_rounded,
-                fullWidth: true,
-                onPressed: () => context.push('/contact'),
-              ),
             ],
-            const SizedBox(height: 20),
-            SyncognixCard(
-              onTap: () => AppServices.instance.openExternalUrl('mailto:${AppConfig.supportEmail}'),
-              child: Row(
-                children: [
-                  Icon(Icons.email_outlined, color: SyncognixColors.brandAccent(context)),
-                  const SizedBox(width: 12),
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text('Direct Support Email', style: TextStyle(color: SyncognixColors.textPrimary(context), fontWeight: FontWeight.w600)),
-                        Text(AppConfig.supportEmail, style: TextStyle(color: SyncognixColors.accentLabel(context), fontSize: 13)),
-                      ],
-                    ),
-                  ),
-                ],
-              ),
-            ),
-          ],
+          ),
         ),
       ),
     );
@@ -879,6 +1007,7 @@ class AccountTabScreen extends ConsumerWidget {
               ),
             ] else ...[
               _SettingsLink('Edit Profile', Icons.badge_outlined, () => _showProfileDialog(context, ref)),
+              _SettingsLink('Change Password', Icons.lock_reset_outlined, () => context.push('/auth/update-password')),
               _SettingsLink('Notifications', Icons.notifications_outlined, () => context.push('/portal/notifications')),
               if (!kIsWeb) ...[
                 SyncognixCard(
@@ -888,7 +1017,22 @@ class AccountTabScreen extends ConsumerWidget {
                     title: Text('Biometric Login Lock', style: TextStyle(color: SyncognixColors.textPrimary(context), fontWeight: FontWeight.w600)),
                     subtitle: Text('Use Face ID / Fingerprint to unlock portal', style: TextStyle(color: SyncognixColors.textSecondary(context), fontSize: 12.5)),
                     value: auth.biometricEnabled,
-                    onChanged: (v) => ref.read(authProvider.notifier).setBiometricEnabled(v),
+                    onChanged: (v) async {
+                      if (v) {
+                        final available = await AppServices.instance.canUseBiometrics();
+                        if (!available) {
+                          if (context.mounted) {
+                            ScaffoldMessenger.of(context).showSnackBar(
+                              const SnackBar(
+                                content: Text('Biometric or device screen lock is not set up on this device.'),
+                              ),
+                            );
+                          }
+                          return;
+                        }
+                      }
+                      await ref.read(authProvider.notifier).setBiometricEnabled(v);
+                    },
                   ),
                 ),
                 const SizedBox(height: 12),
@@ -898,6 +1042,19 @@ class AccountTabScreen extends ConsumerWidget {
                 icon: Icons.logout_rounded,
                 fullWidth: true,
                 onPressed: () => ref.read(authProvider.notifier).signOut(),
+              ),
+              const SizedBox(height: 10),
+              SizedBox(
+                width: double.infinity,
+                height: 46,
+                child: TextButton.icon(
+                  onPressed: auth.loading ? null : () => _showDeleteAccountDialog(context, ref),
+                  icon: const Icon(Icons.delete_forever_outlined, color: SyncognixColors.danger, size: 19),
+                  label: const Text(
+                    'Delete Account & Data',
+                    style: TextStyle(color: SyncognixColors.danger, fontWeight: FontWeight.w600),
+                  ),
+                ),
               ),
             ],
             const SizedBox(height: 22),
@@ -920,49 +1077,146 @@ class AccountTabScreen extends ConsumerWidget {
 
   void _showProfileDialog(BuildContext context, WidgetRef ref) {
     final userMeta = ref.read(authProvider).user?.userMetadata ?? {};
-    final firstCtrl = TextEditingController(text: userMeta['first_name']?.toString() ?? '');
-    final lastCtrl = TextEditingController(text: userMeta['last_name']?.toString() ?? '');
-    final compCtrl = TextEditingController(text: userMeta['company_name']?.toString() ?? '');
+    showDialog<void>(
+      context: context,
+      builder: (_) => _EditProfileDialog(
+        initialFirst: userMeta['first_name']?.toString() ?? '',
+        initialLast: userMeta['last_name']?.toString() ?? '',
+        initialCompany: userMeta['company_name']?.toString() ?? '',
+        onSave: (first, last, company) => ref.read(portalRepositoryProvider).updateUserProfile(
+              firstName: first,
+              lastName: last,
+              companyName: company,
+            ),
+      ),
+    );
+  }
 
-    showDialog(
+  void _showDeleteAccountDialog(BuildContext context, WidgetRef ref) {
+    showDialog<void>(
       context: context,
       builder: (ctx) => AlertDialog(
         backgroundColor: SyncognixColors.cardBg(ctx),
-        title: Text('Update Profile', style: TextStyle(color: SyncognixColors.textPrimary(ctx))),
-        content: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            TextField(controller: firstCtrl, decoration: const InputDecoration(labelText: 'First name')),
-            const SizedBox(height: 10),
-            TextField(controller: lastCtrl, decoration: const InputDecoration(labelText: 'Last name')),
-            const SizedBox(height: 10),
-            TextField(controller: compCtrl, decoration: const InputDecoration(labelText: 'Company')),
-          ],
+        title: Text(
+          'Delete Syncognix Account?',
+          style: TextStyle(color: SyncognixColors.textPrimary(ctx), fontWeight: FontWeight.w700),
+        ),
+        content: Text(
+          'This will permanently delete your Syncognix Client Portal account, profile, uploaded documents, notifications, and support history. Billing and invoice records required for tax or legal compliance may be retained as required by law.\n\nThis action cannot be undone.',
+          style: TextStyle(color: SyncognixColors.textSecondary(ctx), fontSize: 13.5, height: 1.5),
         ),
         actions: [
-          TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('Cancel')),
+          TextButton(
+            onPressed: () => Navigator.pop(ctx),
+            child: const Text('Cancel'),
+          ),
           TextButton(
             onPressed: () async {
-              try {
-                await ref.read(portalRepositoryProvider).updateUserProfile(
-                      firstName: firstCtrl.text,
-                      lastName: lastCtrl.text,
-                      companyName: compCtrl.text,
-                    );
-                if (ctx.mounted) Navigator.pop(ctx);
-                if (context.mounted) {
-                  ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Profile updated.')));
-                }
-              } catch (e) {
-                if (context.mounted) {
-                  ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('$e')));
-                }
-              }
+              Navigator.pop(ctx);
+              final result = await ref.read(authProvider.notifier).deleteAccount();
+              if (!context.mounted) return;
+              ScaffoldMessenger.of(context).showSnackBar(
+                SnackBar(content: Text(result.message)),
+              );
             },
-            child: Text('Save', style: TextStyle(color: SyncognixColors.brandAccent(ctx), fontWeight: FontWeight.w700)),
+            child: const Text(
+              'Delete Permanently',
+              style: TextStyle(color: SyncognixColors.danger, fontWeight: FontWeight.w700),
+            ),
           ),
         ],
       ),
+    );
+  }
+}
+
+class _EditProfileDialog extends StatefulWidget {
+  final String initialFirst;
+  final String initialLast;
+  final String initialCompany;
+  final Future<void> Function(String first, String last, String company) onSave;
+
+  const _EditProfileDialog({
+    required this.initialFirst,
+    required this.initialLast,
+    required this.initialCompany,
+    required this.onSave,
+  });
+
+  @override
+  State<_EditProfileDialog> createState() => _EditProfileDialogState();
+}
+
+class _EditProfileDialogState extends State<_EditProfileDialog> {
+  late final TextEditingController _firstCtrl;
+  late final TextEditingController _lastCtrl;
+  late final TextEditingController _compCtrl;
+  bool _saving = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _firstCtrl = TextEditingController(text: widget.initialFirst);
+    _lastCtrl = TextEditingController(text: widget.initialLast);
+    _compCtrl = TextEditingController(text: widget.initialCompany);
+  }
+
+  @override
+  void dispose() {
+    _firstCtrl.dispose();
+    _lastCtrl.dispose();
+    _compCtrl.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return AlertDialog(
+      backgroundColor: SyncognixColors.cardBg(context),
+      title: Text('Update Profile', style: TextStyle(color: SyncognixColors.textPrimary(context))),
+      content: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          TextField(controller: _firstCtrl, decoration: const InputDecoration(labelText: 'First name')),
+          const SizedBox(height: 10),
+          TextField(controller: _lastCtrl, decoration: const InputDecoration(labelText: 'Last name')),
+          const SizedBox(height: 10),
+          TextField(controller: _compCtrl, decoration: const InputDecoration(labelText: 'Company')),
+        ],
+      ),
+      actions: [
+        TextButton(
+          onPressed: _saving ? null : () => Navigator.pop(context),
+          child: const Text('Cancel'),
+        ),
+        TextButton(
+          onPressed: _saving
+              ? null
+              : () async {
+                  setState(() => _saving = true);
+                  try {
+                    await widget.onSave(_firstCtrl.text, _lastCtrl.text, _compCtrl.text);
+                    if (context.mounted) {
+                      Navigator.pop(context);
+                      ScaffoldMessenger.of(context).showSnackBar(
+                        const SnackBar(content: Text('Profile updated.')),
+                      );
+                    }
+                  } catch (e) {
+                    if (mounted) setState(() => _saving = false);
+                    if (context.mounted) {
+                      ScaffoldMessenger.of(context).showSnackBar(
+                        SnackBar(content: Text(AppServices.friendlyErrorMessage(e, fallback: 'Could not update profile.'))),
+                      );
+                    }
+                  }
+                },
+          child: Text(
+            _saving ? 'Saving...' : 'Save',
+            style: TextStyle(color: SyncognixColors.brandAccent(context), fontWeight: FontWeight.w700),
+          ),
+        ),
+      ],
     );
   }
 }

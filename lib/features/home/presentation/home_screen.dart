@@ -393,46 +393,55 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
             title: 'Everything you need to move forward.',
           ),
           const SizedBox(height: 16),
-          GridView.builder(
-            shrinkWrap: true,
-            physics: const NeverScrollableScrollPhysics(),
-            itemCount: items.length,
-            gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
-              crossAxisCount: 2,
-              crossAxisSpacing: 12,
-              mainAxisSpacing: 12,
-              childAspectRatio: 1.18,
-            ),
-            itemBuilder: (context, index) {
-              final item = items[index];
-              return SyncognixCard(
-                padding: const EdgeInsets.all(14),
-                onTap: () => context.push(item.$3),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Icon(item.$4, color: SyncognixColors.brandAccent(context), size: 22),
-                    const Spacer(),
-                    Text(
-                      item.$1,
-                      style: TextStyle(
-                        color: SyncognixColors.textPrimary(context),
-                        fontWeight: FontWeight.w700,
-                        fontSize: 14,
-                      ),
-                    ),
-                    const SizedBox(height: 4),
-                    Text(
-                      item.$2,
-                      style: TextStyle(
-                        color: SyncognixColors.textSecondary(context),
-                        fontSize: 11.5,
-                      ),
-                      maxLines: 2,
-                      overflow: TextOverflow.ellipsis,
-                    ),
-                  ],
+          LayoutBuilder(
+            builder: (context, constraints) {
+              final cols = constraints.maxWidth >= 720
+                  ? 3
+                  : (constraints.maxWidth < 300 ? 1 : 2);
+              return GridView.builder(
+                shrinkWrap: true,
+                physics: const NeverScrollableScrollPhysics(),
+                itemCount: items.length,
+                gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
+                  crossAxisCount: cols,
+                  crossAxisSpacing: 12,
+                  mainAxisSpacing: 12,
+                  mainAxisExtent: 136,
                 ),
+                itemBuilder: (context, index) {
+                  final item = items[index];
+                  return SyncognixCard(
+                    padding: const EdgeInsets.all(14),
+                    onTap: () => context.push(item.$3),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Icon(item.$4, color: SyncognixColors.brandAccent(context), size: 22),
+                        const Spacer(),
+                        Text(
+                          item.$1,
+                          style: TextStyle(
+                            color: SyncognixColors.textPrimary(context),
+                            fontWeight: FontWeight.w700,
+                            fontSize: 14,
+                          ),
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                        ),
+                        const SizedBox(height: 4),
+                        Text(
+                          item.$2,
+                          style: TextStyle(
+                            color: SyncognixColors.textSecondary(context),
+                            fontSize: 11.5,
+                          ),
+                          maxLines: 2,
+                          overflow: TextOverflow.ellipsis,
+                        ),
+                      ],
+                    ),
+                  );
+                },
               );
             },
           ),
@@ -536,45 +545,57 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
               ),
             ),
             const SizedBox(height: 16),
-            GridView.builder(
-              shrinkWrap: true,
-              physics: const NeverScrollableScrollPhysics(),
-              itemCount: stats.length,
-              gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
-                crossAxisCount: 2,
-                crossAxisSpacing: 12,
-                mainAxisSpacing: 12,
-                childAspectRatio: 2.1,
-              ),
-              itemBuilder: (context, i) => Container(
-                padding: const EdgeInsets.all(12),
-                decoration: BoxDecoration(
-                  color: SyncognixColors.cardBg(context),
-                  borderRadius: BorderRadius.circular(12),
-                  border: Border.all(color: SyncognixColors.border(context)),
-                ),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  mainAxisAlignment: MainAxisAlignment.center,
-                  children: [
-                    Text(
-                      stats[i].$1,
-                      style: TextStyle(
-                        color: SyncognixColors.brandAccent(context),
-                        fontSize: 22,
-                        fontWeight: FontWeight.w800,
-                      ),
+            LayoutBuilder(
+              builder: (context, constraints) {
+                final cols = constraints.maxWidth >= 680 ? 4 : 2;
+                return GridView.builder(
+                  shrinkWrap: true,
+                  physics: const NeverScrollableScrollPhysics(),
+                  itemCount: stats.length,
+                  gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
+                    crossAxisCount: cols,
+                    crossAxisSpacing: 12,
+                    mainAxisSpacing: 12,
+                    mainAxisExtent: 86,
+                  ),
+                  itemBuilder: (context, i) => Container(
+                    padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+                    decoration: BoxDecoration(
+                      color: SyncognixColors.cardBg(context),
+                      borderRadius: BorderRadius.circular(12),
+                      border: Border.all(color: SyncognixColors.border(context)),
                     ),
-                    Text(
-                      stats[i].$2,
-                      style: TextStyle(
-                        color: SyncognixColors.textSecondary(context),
-                        fontSize: 11.5,
-                      ),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      children: [
+                        FittedBox(
+                          fit: BoxFit.scaleDown,
+                          alignment: Alignment.centerLeft,
+                          child: Text(
+                            stats[i].$1,
+                            style: TextStyle(
+                              color: SyncognixColors.brandAccent(context),
+                              fontSize: 22,
+                              fontWeight: FontWeight.w800,
+                            ),
+                          ),
+                        ),
+                        const SizedBox(height: 2),
+                        Text(
+                          stats[i].$2,
+                          style: TextStyle(
+                            color: SyncognixColors.textSecondary(context),
+                            fontSize: 11.5,
+                          ),
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                        ),
+                      ],
                     ),
-                  ],
-                ),
-              ),
+                  ),
+                );
+              },
             ),
           ],
         ),
@@ -833,7 +854,8 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
         color: SyncognixColors.footerBg(context),
         border: Border(top: BorderSide(color: SyncognixColors.border(context))),
       ),
-      child: Column(
+      child: ResponsiveContent(
+        child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           const SyncognixWordmark(height: 22),
@@ -886,7 +908,12 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                 label: _newsletterSubmitted ? 'Saved' : 'Join',
                 onPressed: () async {
                   final email = _newsletterController.text.trim();
-                  if (!email.contains('@')) return;
+                  if (!AppServices.isValidEmail(email)) {
+                    ScaffoldMessenger.of(context).showSnackBar(
+                      const SnackBar(content: Text('Please enter a valid email address.')),
+                    );
+                    return;
+                  }
                   final client = AppServices.instance.supabase;
                   if (client != null) {
                     try {
@@ -894,7 +921,20 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                         {'email': email},
                         onConflict: 'email',
                       );
-                    } catch (_) {}
+                    } catch (e) {
+                      if (!context.mounted) return;
+                      ScaffoldMessenger.of(context).showSnackBar(
+                        SnackBar(
+                          content: Text(
+                            AppServices.friendlyErrorMessage(
+                              e,
+                              fallback: 'Could not subscribe right now. Please try again.',
+                            ),
+                          ),
+                        ),
+                      );
+                      return;
+                    }
                   }
                   if (!context.mounted) return;
                   setState(() => _newsletterSubmitted = true);
@@ -955,6 +995,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
             style: TextStyle(color: SyncognixColors.textSecondary(context), fontSize: 11.5),
           ),
         ],
+      ),
       ),
     );
   }
