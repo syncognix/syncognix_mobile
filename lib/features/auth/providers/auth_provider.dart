@@ -312,11 +312,12 @@ class AuthNotifier extends StateNotifier<AuthStateData> {
       // Fallback: submit an authenticated deletion request ticket so the request
       // is recorded and honored even before the SQL RPC is deployed on Supabase.
       try {
+        final platform = kIsWeb ? 'web' : defaultTargetPlatform.name;
         await client.from('support_tickets').insert({
           'user_id': user.id,
           'subject': 'Account Deletion Request',
           'message':
-              'User (${user.email ?? user.id}) requested permanent deletion of their Syncognix Client Portal account and associated personal data from the Android mobile app.',
+              'User (${user.email ?? user.id}) requested permanent deletion of their Syncognix Client Portal account and associated personal data from the Syncognix app ($platform).',
           'priority': 'high',
           'status': 'open',
         });

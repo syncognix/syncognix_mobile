@@ -3,4 +3,4 @@
 storePassword=REPLACE_WITH_KEYSTORE_PASSWORD
 keyPassword=REPLACE_WITH_KEY_PASSWORD
 keyAlias=syncognix-upload
-storeFile=D:/Syncognix/Mobile Apps/.signing/syncognix-upload-keystore.jks
+storeFile=/absolute/path/to/syncognix-upload-keystore.jks

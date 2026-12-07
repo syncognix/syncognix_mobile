@@ -307,13 +307,21 @@ class PortalRepository {
     final safeName = fileName.replaceAll(RegExp(r'[^a-zA-Z0-9._-]'), '_');
     final path = '$uid/${DateTime.now().millisecondsSinceEpoch}_$safeName';
     await c.storage.from('client-documents').uploadBinary(path, bytes);
-    await c.from('documents').insert({
-      'user_id': uid,
-      'name': fileName,
-      'storage_path': path,
-      'size_bytes': bytes.lengthInBytes,
-      'category': 'Client Upload',
-    });
+    try {
+      await c.from('documents').insert({
+        'user_id': uid,
+        'name': fileName,
+        'storage_path': path,
+        'size_bytes': bytes.lengthInBytes,
+        'category': 'Client Upload',
+      });
+    } catch (_) {
+      // Best-effort cleanup so failed DB inserts do not leave orphaned storage objects.
+      try {
+        await c.storage.from('client-documents').remove([path]);
+      } catch (_) {}
+      rethrow;
+    }
   }
 
   Future<String> getDocumentDownloadUrl(String storagePath) async {

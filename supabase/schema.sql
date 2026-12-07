@@ -258,9 +258,13 @@ drop policy if exists "Users view own profile" on public.profiles;
 create policy "Users view own profile" on public.profiles
   for select using (auth.uid() = id);
 
+drop policy if exists "Users insert own profile" on public.profiles;
+create policy "Users insert own profile" on public.profiles
+  for insert with check (auth.uid() = id);
+
 drop policy if exists "Users update own profile" on public.profiles;
 create policy "Users update own profile" on public.profiles
-  for update using (auth.uid() = id);
+  for update using (auth.uid() = id) with check (auth.uid() = id);
 
 drop policy if exists "Users view own projects" on public.projects;
 create policy "Users view own projects" on public.projects
@@ -300,7 +304,7 @@ create policy "Users view own notifications" on public.notifications
 
 drop policy if exists "Users update own notifications" on public.notifications;
 create policy "Users update own notifications" on public.notifications
-  for update using (auth.uid() = user_id);
+  for update using (auth.uid() = user_id) with check (auth.uid() = user_id);
 
 drop policy if exists "Users view own tickets" on public.support_tickets;
 create policy "Users view own tickets" on public.support_tickets

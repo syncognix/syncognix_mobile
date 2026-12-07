@@ -17,7 +17,15 @@ class CategoryServicesScreen extends ConsumerWidget {
       appBar: AppBar(title: const Text('Discipline')),
       body: catalogAsync.when(
         loading: () => const Center(child: CircularProgressIndicator()),
-        error: (e, _) => Center(child: Text('Error: $e')),
+        error: (_, __) => Padding(
+          padding: const EdgeInsets.all(20),
+          child: Center(
+            child: SyncognixErrorCard(
+              message: 'Could not load services for this discipline.',
+              onRetry: () => ref.invalidate(servicesCatalogProvider),
+            ),
+          ),
+        ),
         data: (catalog) {
           final category = catalog.categoryBySlug(categorySlug);
           if (category == null) {

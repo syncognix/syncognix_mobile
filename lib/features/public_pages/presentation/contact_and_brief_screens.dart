@@ -44,21 +44,22 @@ class _ContactScreenState extends State<ContactScreen> {
           'subject': _subjectCtrl.text.trim(),
           'message': _messageCtrl.text.trim(),
         });
+        if (!mounted) return;
         setState(() {
           _submitting = false;
           _submitted = true;
         });
         return;
       } catch (e) {
+        if (!mounted) return;
         setState(() => _submitting = false);
-        if (mounted) {
-          ScaffoldMessenger.of(context).showSnackBar(
-            SnackBar(content: Text(AppServices.friendlyErrorMessage(e, fallback: 'Could not send message. Please try again.'))),
-          );
-        }
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text(AppServices.friendlyErrorMessage(e, fallback: 'Could not send message. Please try again.'))),
+        );
         return;
       }
     }
+    if (!mounted) return;
     setState(() => _submitting = false);
     if (mounted) {
       ScaffoldMessenger.of(context).showSnackBar(
@@ -305,7 +306,9 @@ class _ProjectBriefScreenState extends State<ProjectBriefScreen> {
     final client = AppServices.instance.supabase;
     if (client != null) {
       try {
+        final uid = client.auth.currentUser?.id;
         await client.from('project_briefs').insert({
+          if (uid != null) 'user_id': uid,
           'name': _nameCtrl.text.trim(),
           'email': _emailCtrl.text.trim(),
           'phone': _phoneCtrl.text.trim(),
@@ -318,21 +321,22 @@ class _ProjectBriefScreenState extends State<ProjectBriefScreen> {
           'timeline': _timeline,
           'budget': _budget,
         });
+        if (!mounted) return;
         setState(() {
           _submitting = false;
           _submitted = true;
         });
         return;
       } catch (e) {
+        if (!mounted) return;
         setState(() => _submitting = false);
-        if (mounted) {
-          ScaffoldMessenger.of(context).showSnackBar(
-            SnackBar(content: Text(AppServices.friendlyErrorMessage(e, fallback: 'Could not submit project brief. Please try again.'))),
-          );
-        }
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text(AppServices.friendlyErrorMessage(e, fallback: 'Could not submit project brief. Please try again.'))),
+        );
         return;
       }
     }
+    if (!mounted) return;
     setState(() => _submitting = false);
     if (mounted) {
       ScaffoldMessenger.of(context).showSnackBar(

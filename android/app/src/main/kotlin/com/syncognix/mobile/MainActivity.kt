@@ -1,4 +1,4 @@
-﻿package com.syncognix.mobile
+package com.syncognix.mobile
 
 import io.flutter.embedding.android.FlutterFragmentActivity
 
