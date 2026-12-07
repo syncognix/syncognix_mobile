@@ -303,7 +303,7 @@ class LegalScreen extends StatelessWidget {
     final (title, summary, externalUrl) = switch (docType) {
       'privacy' => (
           'Privacy Policy',
-          'Syncognix collects only the information needed to scope, deliver, bill, and support your engagements—including your name, work email, optional phone/company details, project briefs, portal files, and support messages. Data is encrypted in transit over HTTPS and restricted to authorized staff via row-level access controls. Payment card processing is handled externally by Whop; Syncognix does not store full card numbers.\n\nYou may request permanent deletion of your Client Portal account and personal data directly from Account & Settings → Delete Account & Data, or by emailing ${AppConfig.supportEmail}.',
+          'Syncognix collects only the information needed to scope, deliver, bill, and support your engagements—including your name, work email, optional phone/company details, project briefs, portal files, and support messages. Data is encrypted in transit over HTTPS and restricted to authorized staff via row-level access controls. In-app purchases and recurring plans are processed securely by Google Play Billing; Syncognix never stores payment card numbers.\n\nYou may request permanent deletion of your Client Portal account and personal data directly from Account & Settings → Delete Account & Data, or by emailing ${AppConfig.supportEmail}.',
           AppConfig.privacyPolicyUrl,
         ),
       'terms' => (
@@ -313,7 +313,7 @@ class LegalScreen extends StatelessWidget {
         ),
       'refunds' => (
           'Refunds & Cancellations',
-          'Monthly subscriptions can be cancelled before the next billing date through the Client Portal or Whop. The USD \$150 strategy consultation fee is credited toward any package started within 30 days. Refund eligibility for fixed-scope packages follows the milestone terms in your written scope.',
+          'Monthly subscriptions can be cancelled or managed anytime before the next billing date through Google Play Subscriptions or the Client Portal. The USD \$150 strategy consultation fee is credited toward any package started within 30 days. Refund eligibility follows Google Play Billing policies and the milestone terms in your written scope.',
           AppConfig.termsOfServiceUrl,
         ),
       'eula' => (

@@ -1,17 +1,24 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 import '../theme/syncognix_theme.dart';
 import '../theme/theme_provider.dart';
+import 'syncognix_motion.dart';
 
 class SyncognixWordmark extends StatelessWidget {
   final double height;
-  const SyncognixWordmark({super.key, this.height = 28});
+  final bool forceWhite;
+  const SyncognixWordmark({
+    super.key,
+    this.height = 30,
+    this.forceWhite = false,
+  });
 
   @override
   Widget build(BuildContext context) {
-    final isDark = SyncognixColors.isDark(context);
-    final asset = isDark
+    final useWhite = forceWhite || SyncognixColors.isDark(context);
+    final asset = useWhite
         ? 'assets/brand/wordmark_white.svg'
         : 'assets/brand/wordmark_dark.svg';
 
@@ -34,18 +41,21 @@ class SyncognixMark extends StatelessWidget {
   final double size;
   final bool showContainer;
   final bool glowing;
+  final bool forceWhite;
 
   const SyncognixMark({
     super.key,
-    this.size = 40,
+    this.size = 42,
     this.showContainer = false,
     this.glowing = false,
+    this.forceWhite = false,
   });
 
   @override
   Widget build(BuildContext context) {
     final isDark = SyncognixColors.isDark(context);
-    final asset = isDark
+    final useWhite = forceWhite || isDark;
+    final asset = useWhite
         ? 'assets/brand/s_mark_white.svg'
         : 'assets/brand/s_mark_dark.svg';
 
@@ -54,7 +64,7 @@ class SyncognixMark extends StatelessWidget {
       child: SvgPicture.asset(
         asset,
         key: ValueKey(asset),
-        height: showContainer ? size * 0.56 : size,
+        height: showContainer ? size * 0.58 : size,
         fit: BoxFit.contain,
         semanticsLabel: 'Syncognix Mark',
       ),
@@ -67,20 +77,22 @@ class SyncognixMark extends StatelessWidget {
       height: size,
       alignment: Alignment.center,
       decoration: BoxDecoration(
-        color: isDark
-            ? SyncognixColors.surfaceElevated
-            : SyncognixColors.lightSurface,
+        color: forceWhite
+            ? const Color(0xFF0E1B16).withValues(alpha: 0.78)
+            : (isDark
+                ? SyncognixColors.surfaceElevated
+                : SyncognixColors.lightSurface),
         borderRadius: BorderRadius.circular(size * 0.28),
         border: Border.all(
           color: SyncognixColors.primaryGreen
-              .withValues(alpha: isDark ? 0.38 : 0.30),
+              .withValues(alpha: useWhite ? 0.42 : 0.30),
           width: 1.2,
         ),
         boxShadow: glowing
             ? [
                 BoxShadow(
                   color: SyncognixColors.primaryGreen
-                      .withValues(alpha: isDark ? 0.24 : 0.16),
+                      .withValues(alpha: useWhite ? 0.24 : 0.16),
                   blurRadius: 24,
                   spreadRadius: 1,
                   offset: const Offset(0, 6),
@@ -89,6 +101,38 @@ class SyncognixMark extends StatelessWidget {
             : null,
       ),
       child: img,
+    );
+  }
+}
+
+/// Subtle giant vector 'S' architectural watermark for flagship brand surfaces.
+class SyncognixWatermark extends StatelessWidget {
+  final double size;
+  final double opacity;
+  final bool forceWhite;
+
+  const SyncognixWatermark({
+    super.key,
+    this.size = 200,
+    this.opacity = 0.055,
+    this.forceWhite = false,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final useWhite = forceWhite || SyncognixColors.isDark(context);
+    final asset = useWhite
+        ? 'assets/brand/s_mark_white.svg'
+        : 'assets/brand/s_mark_dark.svg';
+    return IgnorePointer(
+      child: Opacity(
+        opacity: opacity,
+        child: SvgPicture.asset(
+          asset,
+          height: size,
+          fit: BoxFit.contain,
+        ),
+      ),
     );
   }
 }
@@ -247,14 +291,20 @@ class SyncognixPrimaryButton extends StatelessWidget {
       ),
     );
 
-    return Material(
+    final button = Material(
       color: Colors.transparent,
       child: InkWell(
-        onTap: enabled ? onPressed : null,
-        borderRadius: BorderRadius.circular(12),
+        onTap: enabled
+            ? () {
+                HapticFeedback.lightImpact();
+                onPressed?.call();
+              }
+            : null,
+        borderRadius: BorderRadius.circular(14),
         child: fullWidth ? SizedBox(width: double.infinity, child: child) : child,
       ),
     );
+    return enabled ? SpringTapScale(pressedScale: 0.972, child: button) : button;
   }
 }
 
@@ -331,17 +381,21 @@ class SyncognixCard extends StatelessWidget {
       ),
     );
 
-    return Material(
+    final card = Material(
       color: SyncognixColors.cardBg(context, highlighted: highlighted),
       shape: shape,
       clipBehavior: Clip.antiAlias,
       child: onTap == null
           ? Padding(padding: padding, child: child)
           : InkWell(
-              onTap: onTap,
+              onTap: () {
+                HapticFeedback.selectionClick();
+                onTap?.call();
+              },
               child: Padding(padding: padding, child: child),
             ),
     );
+    return onTap == null ? card : SpringTapScale(pressedScale: 0.98, child: card);
   }
 }
 

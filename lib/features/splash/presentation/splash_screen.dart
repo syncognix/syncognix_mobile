@@ -4,6 +4,12 @@ import '../../../core/services/app_services.dart';
 import '../../../core/theme/syncognix_theme.dart';
 import '../../../core/widgets/syncognix_widgets.dart';
 
+/// Syncognix V1.5 Iconic Launch Screen
+/// Ultra-clean Apple/Linear-inspired 2-stage brand choreography:
+/// Stage 1: Bold pure floating 'S' SVG mark on full-bleed dark/light canvas
+/// Stage 2: Smooth spatial morph into bold pure 'syncognix' SVG wordmark
+/// Top Edge: Signature slim luminous emerald-gradient accent bar
+/// Zero boxes, zero spinners, zero visual clutter.
 class SplashScreen extends StatefulWidget {
   const SplashScreen({super.key});
 
@@ -14,69 +20,82 @@ class SplashScreen extends StatefulWidget {
 class _SplashScreenState extends State<SplashScreen>
     with SingleTickerProviderStateMixin {
   late final AnimationController _controller;
-  late final Animation<double> _topBarProgress;
+  late final Animation<double> _topBarWidth;
+  late final Animation<double> _markOpacity;
   late final Animation<double> _markScale;
-  late final Animation<double> _markFade;
-  late final Animation<double> _wordmarkFade;
-  late final Animation<Offset> _wordmarkSlide;
-  late final Animation<double> _taglineFade;
-  late final Animation<double> _glowPulse;
+  late final Animation<double> _wordmarkOpacity;
+  late final Animation<double> _wordmarkScale;
 
   @override
   void initState() {
     super.initState();
     _controller = AnimationController(
       vsync: this,
-      duration: const Duration(milliseconds: 1450),
+      duration: const Duration(milliseconds: 1600),
     );
 
-    _topBarProgress = CurvedAnimation(
-      parent: _controller,
-      curve: const Interval(0.0, 0.92, curve: Curves.easeInOutCubic),
-    );
-
-    _markScale = Tween<double>(begin: 0.72, end: 1.0).animate(
+    // Sleek emerald bar starts on the left edge (like the brand mockup) and glides smoothly across
+    _topBarWidth = Tween<double>(begin: 0.24, end: 1.0).animate(
       CurvedAnimation(
         parent: _controller,
-        curve: const Interval(0.0, 0.45, curve: Curves.easeOutBack),
+        curve: const Interval(0.0, 0.96, curve: Cubic(0.22, 1.0, 0.36, 1.0)),
       ),
     );
 
-    _markFade = CurvedAnimation(
-      parent: _controller,
-      curve: const Interval(0.0, 0.30, curve: Curves.easeOut),
-    );
-
-    _wordmarkFade = CurvedAnimation(
-      parent: _controller,
-      curve: const Interval(0.35, 0.72, curve: Curves.easeOutCubic),
-    );
-
-    _wordmarkSlide = Tween<Offset>(
-      begin: const Offset(0, 0.22),
-      end: Offset.zero,
-    ).animate(
-      CurvedAnimation(
-        parent: _controller,
-        curve: const Interval(0.35, 0.75, curve: Curves.easeOutCubic),
+    // Stage 1: Iconic S-Mark fades in, holds with quiet confidence, then gracefully yields
+    _markOpacity = TweenSequence<double>([
+      TweenSequenceItem(
+        tween: Tween(begin: 0.0, end: 1.0)
+            .chain(CurveTween(curve: Curves.easeOutCubic)),
+        weight: 22,
       ),
-    );
+      TweenSequenceItem(
+        tween: ConstantTween(1.0),
+        weight: 28,
+      ),
+      TweenSequenceItem(
+        tween: Tween(begin: 1.0, end: 0.0)
+            .chain(CurveTween(curve: Curves.easeInCubic)),
+        weight: 16,
+      ),
+      TweenSequenceItem(
+        tween: ConstantTween(0.0),
+        weight: 34,
+      ),
+    ]).animate(_controller);
 
-    _taglineFade = CurvedAnimation(
+    _markScale = TweenSequence<double>([
+      TweenSequenceItem(
+        tween: Tween(begin: 0.84, end: 1.0)
+            .chain(CurveTween(curve: const Cubic(0.16, 1.0, 0.3, 1.0))),
+        weight: 42,
+      ),
+      TweenSequenceItem(
+        tween: Tween(begin: 1.0, end: 0.88)
+            .chain(CurveTween(curve: Curves.easeInCubic)),
+        weight: 24,
+      ),
+      TweenSequenceItem(
+        tween: ConstantTween(0.88),
+        weight: 34,
+      ),
+    ]).animate(_controller);
+
+    // Stage 2: Bold transparent 'syncognix' SVG wordmark smoothly reveals dead-center
+    _wordmarkOpacity = CurvedAnimation(
       parent: _controller,
-      curve: const Interval(0.58, 0.92, curve: Curves.easeOut),
+      curve: const Interval(0.56, 0.82, curve: Curves.easeOutCubic),
     );
 
-    _glowPulse = Tween<double>(begin: 0.55, end: 1.0).animate(
+    _wordmarkScale = Tween<double>(begin: 0.91, end: 1.0).animate(
       CurvedAnimation(
         parent: _controller,
-        curve: const Interval(0.10, 0.85, curve: Curves.easeInOut),
+        curve: const Interval(0.56, 0.88, curve: Cubic(0.16, 1.0, 0.3, 1.0)),
       ),
     );
 
     _controller.forward();
 
-    // Initialize backend services after the first frame paints so startup never drops frames.
     WidgetsBinding.instance.addPostFrameCallback((_) {
       _bootstrap();
     });
@@ -88,10 +107,10 @@ class _SplashScreenState extends State<SplashScreen>
         AppServices.instance
             .initialize()
             .timeout(const Duration(seconds: 4), onTimeout: () {}),
-        Future<void>.delayed(const Duration(milliseconds: 1450)),
+        Future<void>.delayed(const Duration(milliseconds: 1750)),
       ]);
     } catch (_) {
-      await Future<void>.delayed(const Duration(milliseconds: 1100));
+      await Future<void>.delayed(const Duration(milliseconds: 1300));
     }
     if (mounted) {
       context.go('/');
@@ -113,34 +132,7 @@ class _SplashScreenState extends State<SplashScreen>
       backgroundColor: bgColor,
       body: Stack(
         children: [
-          // Subtle ambient radial brand glow behind the centerpiece
-          Positioned.fill(
-            child: AnimatedBuilder(
-              animation: _glowPulse,
-              builder: (context, _) {
-                return DecoratedBox(
-                  decoration: BoxDecoration(
-                    gradient: RadialGradient(
-                      center: const Alignment(0, -0.06),
-                      radius: 0.78,
-                      colors: [
-                        SyncognixColors.brandFrom.withValues(
-                          alpha: (isDark ? 0.16 : 0.10) * _glowPulse.value,
-                        ),
-                        SyncognixColors.brandTo.withValues(
-                          alpha: (isDark ? 0.05 : 0.03) * _glowPulse.value,
-                        ),
-                        bgColor.withValues(alpha: 0),
-                      ],
-                      stops: const [0.0, 0.45, 1.0],
-                    ),
-                  ),
-                );
-              },
-            ),
-          ),
-
-          // Signature emerald-gradient top accent progress bar (matches brand motion spec)
+          // Signature slim top-edge emerald accent bar matching the brand sample screens
           Positioned(
             top: 0,
             left: 0,
@@ -148,122 +140,72 @@ class _SplashScreenState extends State<SplashScreen>
             child: SafeArea(
               bottom: false,
               child: AnimatedBuilder(
-                animation: _topBarProgress,
-                builder: (context, _) {
-                  return Align(
-                    alignment: Alignment.centerLeft,
-                    child: FractionallySizedBox(
-                      widthFactor: 0.22 + (0.78 * _topBarProgress.value),
-                      child: Container(
-                        height: 3.5,
-                        decoration: BoxDecoration(
-                          gradient: const LinearGradient(
-                            colors: [
-                              SyncognixColors.brandFrom,
-                              SyncognixColors.primaryGreen,
-                              SyncognixColors.brandTo,
-                            ],
-                          ),
-                          borderRadius: const BorderRadius.horizontal(
-                            right: Radius.circular(999),
-                          ),
-                          boxShadow: [
-                            BoxShadow(
-                              color: SyncognixColors.brandFrom
-                                  .withValues(alpha: isDark ? 0.65 : 0.35),
-                              blurRadius: 12,
-                              spreadRadius: 0.5,
-                            ),
+                animation: _topBarWidth,
+                builder: (context, _) => Align(
+                  alignment: Alignment.centerLeft,
+                  child: FractionallySizedBox(
+                    widthFactor: _topBarWidth.value,
+                    child: Container(
+                      height: 3.0,
+                      decoration: BoxDecoration(
+                        gradient: const LinearGradient(
+                          colors: [
+                            SyncognixColors.mint,
+                            SyncognixColors.brandFrom,
+                            SyncognixColors.brandTo,
                           ],
                         ),
+                        borderRadius: const BorderRadius.horizontal(
+                          right: Radius.circular(999),
+                        ),
+                        boxShadow: [
+                          BoxShadow(
+                            color: SyncognixColors.brandFrom.withValues(
+                              alpha: isDark ? 0.55 : 0.28,
+                            ),
+                            blurRadius: 10,
+                          ),
+                        ],
                       ),
                     ),
-                  );
-                },
+                  ),
+                ),
               ),
             ),
           ),
 
-          // Centerpiece: S Monogram + Transparent Wordmark + Tagline
+          // Dead-center pure Stage 1 (Bold S Mark) -> Stage 2 (Bold syncognix Wordmark)
           Center(
             child: Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 32),
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  FadeTransition(
-                    opacity: _markFade,
-                    child: ScaleTransition(
-                      scale: _markScale,
-                      child: const SyncognixMark(
-                        size: 86,
-                        showContainer: true,
-                        glowing: true,
+              padding: const EdgeInsets.symmetric(horizontal: 36),
+              child: AnimatedBuilder(
+                animation: _controller,
+                builder: (context, _) {
+                  return Stack(
+                    alignment: Alignment.center,
+                    children: [
+                      // Stage 1: Pure bold floating S monogram (no box, no border, no clutter)
+                      Opacity(
+                        opacity: _markOpacity.value,
+                        child: Transform.scale(
+                          scale: _markScale.value,
+                          child: const SyncognixMark(
+                            size: 112,
+                            showContainer: false,
+                          ),
+                        ),
                       ),
-                    ),
-                  ),
-                  const SizedBox(height: 26),
-                  FadeTransition(
-                    opacity: _wordmarkFade,
-                    child: SlideTransition(
-                      position: _wordmarkSlide,
-                      child: const SyncognixWordmark(height: 44),
-                    ),
-                  ),
-                  const SizedBox(height: 18),
-                  FadeTransition(
-                    opacity: _taglineFade,
-                    child: Text(
-                      'INNOVATE · TRANSFORM · THRIVE',
-                      textAlign: TextAlign.center,
-                      style: TextStyle(
-                        color: SyncognixColors.accentLabel(context),
-                        fontSize: 11.5,
-                        fontWeight: FontWeight.w700,
-                        letterSpacing: 2.6,
+                      // Stage 2: Pure bold floating syncognix SVG wordmark
+                      Opacity(
+                        opacity: _wordmarkOpacity.value,
+                        child: Transform.scale(
+                          scale: _wordmarkScale.value,
+                          child: const SyncognixWordmark(height: 46),
+                        ),
                       ),
-                    ),
-                  ),
-                ],
-              ),
-            ),
-          ),
-
-          // Minimal footer pulse indicator
-          Positioned(
-            left: 0,
-            right: 0,
-            bottom: 40,
-            child: SafeArea(
-              top: false,
-              child: FadeTransition(
-                opacity: _taglineFade,
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    SizedBox(
-                      width: 22,
-                      height: 22,
-                      child: CircularProgressIndicator(
-                        strokeWidth: 2.0,
-                        color: isDark
-                            ? SyncognixColors.primaryGreen
-                            : SyncognixColors.brandTo,
-                      ),
-                    ),
-                    const SizedBox(height: 12),
-                    Text(
-                      'syncognix.com',
-                      style: TextStyle(
-                        color: SyncognixColors.textSecondary(context)
-                            .withValues(alpha: 0.72),
-                        fontSize: 11.5,
-                        fontWeight: FontWeight.w500,
-                        letterSpacing: 0.6,
-                      ),
-                    ),
-                  ],
-                ),
+                    ],
+                  );
+                },
               ),
             ),
           ),

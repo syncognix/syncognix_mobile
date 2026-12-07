@@ -36,7 +36,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
     final auth = ref.watch(authProvider);
 
     return Scaffold(
-      appBar: AppBar(title: const SyncognixWordmark(height: 20)),
+      appBar: AppBar(title: const SyncognixWordmark(height: 28)),
       body: ResponsiveContent(
         maxWidth: 560,
         child: ListView(

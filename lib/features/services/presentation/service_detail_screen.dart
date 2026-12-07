@@ -2,7 +2,9 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import '../../../core/services/app_services.dart';
+import '../../../core/services/google_play_billing_service.dart';
 import '../../../core/theme/syncognix_theme.dart';
+import '../../../core/widgets/syncognix_motion.dart';
 import '../../../core/widgets/syncognix_widgets.dart';
 import '../data/services_repository.dart';
 import '../models/service_models.dart';
@@ -22,14 +24,6 @@ class ServiceDetailScreen extends ConsumerStatefulWidget {
 }
 
 class _ServiceDetailScreenState extends ConsumerState<ServiceDetailScreen> {
-  final _discountController = TextEditingController();
-
-  @override
-  void dispose() {
-    _discountController.dispose();
-    super.dispose();
-  }
-
   @override
   Widget build(BuildContext context) {
     final catalogAsync = ref.watch(servicesCatalogProvider);
@@ -73,8 +67,79 @@ class _ServiceDetailScreenState extends ConsumerState<ServiceDetailScreen> {
           return ListView(
             padding: const EdgeInsets.fromLTRB(20, 12, 20, 36),
             children: [
-              SyncognixBadge(label: 'Services · ${category?.shortTitle ?? widget.categorySlug}'),
-              const SizedBox(height: 12),
+              ClipRRect(
+                borderRadius: BorderRadius.circular(22),
+                child: SizedBox(
+                  height: 196,
+                  width: double.infinity,
+                  child: Stack(
+                    fit: StackFit.expand,
+                    children: [
+                      SyncognixEditorialImage(
+                        networkUrl: service.imageUrl,
+                        fallbackAsset: categoryAssetPath(service.categorySlug),
+                        fit: BoxFit.cover,
+                      ),
+                      DecoratedBox(
+                        decoration: BoxDecoration(
+                          gradient: LinearGradient(
+                            begin: Alignment.topCenter,
+                            end: Alignment.bottomCenter,
+                            colors: [
+                              Colors.black.withValues(alpha: 0.14),
+                              const Color(0xFF07110D).withValues(alpha: 0.86),
+                            ],
+                          ),
+                        ),
+                      ),
+                      const Positioned(
+                        top: 12,
+                        right: 12,
+                        child: SyncognixMark(
+                          size: 32,
+                          showContainer: true,
+                          forceWhite: true,
+                        ),
+                      ),
+                      Positioned(
+                        left: 16,
+                        right: 16,
+                        bottom: 14,
+                        child: Wrap(
+                          spacing: 8,
+                          runSpacing: 6,
+                          children: [
+                            Container(
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 10,
+                                vertical: 5,
+                              ),
+                              decoration: BoxDecoration(
+                                color: const Color(0xFF07110D)
+                                    .withValues(alpha: 0.80),
+                                borderRadius: BorderRadius.circular(999),
+                                border: Border.all(
+                                  color: SyncognixColors.primaryGreen
+                                      .withValues(alpha: 0.45),
+                                ),
+                              ),
+                              child: Text(
+                                'Services · ${category?.shortTitle ?? widget.categorySlug}',
+                                style: const TextStyle(
+                                  color: SyncognixColors.accentText,
+                                  fontSize: 11.5,
+                                  fontWeight: FontWeight.w700,
+                                ),
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+              const SizedBox(height: 16),
               Text(
                 service.title,
                 style: Theme.of(context).textTheme.headlineLarge?.copyWith(fontSize: 27),
@@ -349,14 +414,14 @@ class _ServiceDetailScreenState extends ConsumerState<ServiceDetailScreen> {
             ],
             const SizedBox(height: 14),
             SyncognixPrimaryButton(
-              label: 'Get started — ${pkg.formattedPrice}',
-              icon: Icons.lock_outline_rounded,
+              label: 'Purchase via Google Play — ${pkg.formattedPrice}',
+              icon: Icons.shop_rounded,
               fullWidth: true,
               onPressed: () => _openCheckoutSheet(context, service, pkg),
             ),
             const SizedBox(height: 8),
             Text(
-              'Secure USD checkout powered by Whop. Scope confirmed in writing at kickoff.',
+              'Secure in-app billing powered by Google Play. Scope confirmed in writing at kickoff.',
               style: TextStyle(color: SyncognixColors.textSecondary(context), fontSize: 11.5),
             ),
           ],
@@ -370,73 +435,24 @@ class _ServiceDetailScreenState extends ConsumerState<ServiceDetailScreen> {
     ServiceItem service,
     ServicePackage pkg,
   ) {
-    showModalBottomSheet(
-      context: context,
-      backgroundColor: SyncognixColors.cardBg(context),
-      isScrollControlled: true,
-      shape: const RoundedRectangleBorder(
-        borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
-      ),
-      builder: (ctx) => SafeArea(
-        top: false,
-        child: Padding(
-          padding: EdgeInsets.fromLTRB(
-            20,
-            20,
-            20,
-            MediaQuery.viewInsetsOf(ctx).bottom + 24,
-          ),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(
-                '${service.title} · ${pkg.name}',
-                style: TextStyle(
-                  color: SyncognixColors.textPrimary(ctx),
-                  fontWeight: FontWeight.w700,
-                  fontSize: 17,
-                ),
-              ),
-              const SizedBox(height: 6),
-              Text(
-                'USD ${pkg.formattedPrice} — Secure checkout via Whop',
-                style: TextStyle(
-                  color: SyncognixColors.brandAccent(ctx),
-                  fontWeight: FontWeight.w600,
-                  fontSize: 14,
-                ),
-              ),
-              const SizedBox(height: 16),
-              TextField(
-                controller: _discountController,
-                decoration: const InputDecoration(
-                  labelText: 'Discount code (optional)',
-                  hintText: 'Enter your code',
-                ),
-              ),
-              const SizedBox(height: 16),
-              SyncognixPrimaryButton(
-                label: 'Continue to Whop Checkout',
-                icon: Icons.open_in_new_rounded,
-                fullWidth: true,
-                onPressed: () {
-                  Navigator.pop(ctx);
-                  AppServices.instance.openExternalUrl('${service.url}#pricing');
-                },
-              ),
-              const SizedBox(height: 10),
-              SyncognixOutlineButton(
-                label: 'Inquire via Project Brief Instead',
-                fullWidth: true,
-                onPressed: () {
-                  Navigator.pop(ctx);
-                  context.push('/start');
-                },
-              ),
-            ],
-          ),
+    final isSub = pkg.billing.contains('/mo') || pkg.billing.contains('month');
+    final tierFallback = pkg.popular
+        ? 'syncognix_tier_growth'
+        : (pkg.price >= 2500 ? 'syncognix_tier_scale' : 'syncognix_tier_starter');
+    showGooglePlayCheckoutSheet(
+      context,
+      ref,
+      PlayPurchaseItem(
+        productId: PlayPurchaseItem.buildProductId(
+          'syncognix_svc',
+          service.slug,
+          pkg.name,
         ),
+        fallbackTierId: isSub ? 'syncognix_sub_monthly_core' : tierFallback,
+        title: '${service.title} · ${pkg.name}',
+        subtitle: 'Google Play In-App Purchase',
+        displayPrice: 'USD ${pkg.formattedPrice}',
+        isSubscription: isSub,
       ),
     );
   }

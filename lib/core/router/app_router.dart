@@ -14,6 +14,7 @@ import '../../features/services/presentation/service_detail_screen.dart';
 import '../../features/services/presentation/services_screen.dart';
 import '../../features/splash/presentation/splash_screen.dart';
 import '../theme/syncognix_theme.dart';
+import '../widgets/liquid_glass_nav_bar.dart';
 import '../widgets/syncognix_widgets.dart';
 
 final appRouterProvider = Provider<GoRouter>((ref) {
@@ -21,7 +22,16 @@ final appRouterProvider = Provider<GoRouter>((ref) {
     initialLocation: '/splash',
     errorBuilder: (_, __) => const HomeScreen(),
     routes: [
-      GoRoute(path: '/splash', builder: (_, __) => const SplashScreen()),
+      GoRoute(
+        path: '/splash',
+        pageBuilder: (context, state) => CustomTransitionPage(
+          key: state.pageKey,
+          child: const SplashScreen(),
+          transitionDuration: const Duration(milliseconds: 420),
+          transitionsBuilder: (context, animation, secondaryAnimation, child) =>
+              FadeTransition(opacity: animation, child: child),
+        ),
+      ),
       GoRoute(
         path: '/login-callback',
         redirect: (_, __) => ref.read(authProvider).pendingPasswordRecovery
@@ -29,8 +39,25 @@ final appRouterProvider = Provider<GoRouter>((ref) {
             : '/projects',
       ),
       StatefulShellRoute.indexedStack(
-        builder: (context, state, navigationShell) {
-          return _AppShell(navigationShell: navigationShell);
+        pageBuilder: (context, state, navigationShell) {
+          return CustomTransitionPage(
+            key: state.pageKey,
+            child: _AppShell(navigationShell: navigationShell),
+            transitionDuration: const Duration(milliseconds: 520),
+            transitionsBuilder: (context, animation, secondaryAnimation, child) {
+              final curved = CurvedAnimation(
+                parent: animation,
+                curve: const Cubic(0.16, 1.0, 0.3, 1.0),
+              );
+              return FadeTransition(
+                opacity: curved,
+                child: ScaleTransition(
+                  scale: Tween<double>(begin: 0.985, end: 1.0).animate(curved),
+                  child: child,
+                ),
+              );
+            },
+          );
         },
         branches: [
           StatefulShellBranch(
@@ -137,7 +164,7 @@ class _AppShell extends ConsumerWidget {
                       children: [
                         InkWell(
                           onTap: () => navigationShell.goBranch(0),
-                          child: const SyncognixWordmark(height: 24),
+                          child: const SyncognixWordmark(height: 30),
                         ),
                         const SizedBox(width: 16),
                         Expanded(
@@ -180,38 +207,48 @@ class _AppShell extends ConsumerWidget {
     }
 
     return Scaffold(
-      body: navigationShell,
-      bottomNavigationBar: NavigationBar(
-        selectedIndex: navigationShell.currentIndex,
-        onDestinationSelected: (index) => navigationShell.goBranch(
-          index,
-          initialLocation: index == navigationShell.currentIndex,
-        ),
-        destinations: const [
-          NavigationDestination(
-            icon: Icon(Icons.home_outlined),
-            selectedIcon: Icon(Icons.home_rounded),
-            label: 'Home',
-          ),
-          NavigationDestination(
-            icon: Icon(Icons.grid_view_outlined),
-            selectedIcon: Icon(Icons.grid_view_rounded),
-            label: 'Services',
-          ),
-          NavigationDestination(
-            icon: Icon(Icons.work_outline_rounded),
-            selectedIcon: Icon(Icons.work_rounded),
-            label: 'Projects',
-          ),
-          NavigationDestination(
-            icon: Icon(Icons.support_agent_outlined),
-            selectedIcon: Icon(Icons.support_agent_rounded),
-            label: 'Support',
-          ),
-          NavigationDestination(
-            icon: Icon(Icons.person_outline_rounded),
-            selectedIcon: Icon(Icons.person_rounded),
-            label: 'Account',
+      extendBody: true,
+      body: Stack(
+        children: [
+          navigationShell,
+          Positioned(
+            left: 0,
+            right: 0,
+            bottom: 0,
+            child: LiquidGlassNavBar(
+              currentIndex: navigationShell.currentIndex,
+              onTap: (index) => navigationShell.goBranch(
+                index,
+                initialLocation: index == navigationShell.currentIndex,
+              ),
+              items: const [
+                LiquidGlassNavItem(
+                  icon: Icons.home_outlined,
+                  activeIcon: Icons.home_rounded,
+                  label: 'Home',
+                ),
+                LiquidGlassNavItem(
+                  icon: Icons.grid_view_outlined,
+                  activeIcon: Icons.grid_view_rounded,
+                  label: 'Services',
+                ),
+                LiquidGlassNavItem(
+                  icon: Icons.work_outline_rounded,
+                  activeIcon: Icons.work_rounded,
+                  label: 'Projects',
+                ),
+                LiquidGlassNavItem(
+                  icon: Icons.support_agent_outlined,
+                  activeIcon: Icons.support_agent_rounded,
+                  label: 'Support',
+                ),
+                LiquidGlassNavItem(
+                  icon: Icons.person_outline_rounded,
+                  activeIcon: Icons.person_rounded,
+                  label: 'Account',
+                ),
+              ],
+            ),
           ),
         ],
       ),

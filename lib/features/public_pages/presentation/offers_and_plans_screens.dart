@@ -1,14 +1,15 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
-import '../../../core/services/app_services.dart';
+import '../../../core/services/google_play_billing_service.dart';
 import '../../../core/theme/syncognix_theme.dart';
 import '../../../core/widgets/syncognix_widgets.dart';
 
-class EngagementPlansScreen extends StatelessWidget {
+class EngagementPlansScreen extends ConsumerWidget {
   const EngagementPlansScreen({super.key});
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     const plans = [
       (
         'Focused project',
@@ -106,10 +107,26 @@ class EngagementPlansScreen extends StatelessWidget {
                     ),
                     const SizedBox(height: 14),
                     SyncognixPrimaryButton(
-                      label: 'Start ${p.$2}',
-                      icon: Icons.lock_outline_rounded,
+                      label: 'Start ${p.$2} via Google Play',
+                      icon: Icons.shop_rounded,
                       fullWidth: true,
-                      onPressed: () => AppServices.instance.openExternalUrl('https://syncognix.com/plans#plans'),
+                      onPressed: () => showGooglePlayCheckoutSheet(
+                        context,
+                        ref,
+                        PlayPurchaseItem(
+                          productId: PlayPurchaseItem.buildProductId(
+                            'syncognix_plan',
+                            p.$2,
+                          ),
+                          fallbackTierId: p.$3.contains('/mo')
+                              ? 'syncognix_sub_monthly_core'
+                              : 'syncognix_plan_launch',
+                          title: '${p.$2} Engagement Plan',
+                          subtitle: p.$1,
+                          displayPrice: p.$3,
+                          isSubscription: p.$3.contains('/mo'),
+                        ),
+                      ),
                     ),
                   ],
                 ),
@@ -128,14 +145,15 @@ class EngagementPlansScreen extends StatelessWidget {
   }
 }
 
-class ExclusiveOffersScreen extends StatefulWidget {
+class ExclusiveOffersScreen extends ConsumerStatefulWidget {
   const ExclusiveOffersScreen({super.key});
 
   @override
-  State<ExclusiveOffersScreen> createState() => _ExclusiveOffersScreenState();
+  ConsumerState<ExclusiveOffersScreen> createState() =>
+      _ExclusiveOffersScreenState();
 }
 
-class _ExclusiveOffersScreenState extends State<ExclusiveOffersScreen> {
+class _ExclusiveOffersScreenState extends ConsumerState<ExclusiveOffersScreen> {
   int _tab = 0;
 
   @override
@@ -251,10 +269,26 @@ class _ExclusiveOffersScreenState extends State<ExclusiveOffersScreen> {
                   ),
                   const SizedBox(height: 12),
                   SyncognixPrimaryButton(
-                    label: 'Choose ${item.$1}',
-                    icon: Icons.open_in_new_rounded,
+                    label: 'Choose ${item.$1} · Google Play',
+                    icon: Icons.shop_rounded,
                     fullWidth: true,
-                    onPressed: () => AppServices.instance.openExternalUrl('https://syncognix.com/exclusive-offers'),
+                    onPressed: () => showGooglePlayCheckoutSheet(
+                      context,
+                      ref,
+                      PlayPurchaseItem(
+                        productId: PlayPurchaseItem.buildProductId(
+                          'syncognix_offer',
+                          item.$1,
+                        ),
+                        fallbackTierId: item.$2.contains('/mo')
+                            ? 'syncognix_sub_monthly_core'
+                            : 'syncognix_tier_growth',
+                        title: item.$1,
+                        subtitle: 'Syncognix Exclusive Offer',
+                        displayPrice: item.$2,
+                        isSubscription: item.$2.contains('/mo'),
+                      ),
+                    ),
                   ),
                 ],
               ),

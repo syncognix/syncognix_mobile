@@ -1,7 +1,7 @@
 name: syncognix_mobile
 description: "Syncognix — Native Flutter mobile application for Android and iOS recreating syncognix.com and the complete Syncognix Client Portal."
 publish_to: 'none'
-version: 1.0.0+1
+version: 1.5.0+2
 
 environment:
   sdk: ^3.5.0
@@ -14,6 +14,7 @@ dependencies:
   supabase_flutter: ^2.8.1
   google_fonts: ^6.2.1
   flutter_svg: ^2.0.17
+  in_app_purchase: ^3.2.0
   url_launcher: ^6.3.1
   file_picker: ^8.1.4
   local_auth: ^2.3.0
@@ -27,9 +28,9 @@ dev_dependencies:
 flutter:
   uses-material-design: true
   assets:
-    - assets/brand/icon.svg
-    - assets/brand/wordmark_white.svg
-    - assets/brand/wordmark_dark.svg
-    - assets/brand/s_mark_white.svg
-    - assets/brand/s_mark_dark.svg
+    - assets/brand/
+    - assets/images/v15/
+    - assets/images/categories/
+    - assets/images/sections/
+    - assets/partners/
     - assets/data/services_catalog.json

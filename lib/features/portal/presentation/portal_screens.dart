@@ -6,6 +6,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import '../../../core/config/app_config.dart';
 import '../../../core/services/app_services.dart';
+import '../../../core/services/google_play_billing_service.dart';
 import '../../../core/theme/syncognix_theme.dart';
 import '../../../core/theme/theme_provider.dart';
 import '../../../core/widgets/syncognix_widgets.dart';
@@ -25,7 +26,7 @@ class ProjectsTabScreen extends ConsumerWidget {
         body: ResponsiveContent(
           maxWidth: 720,
           child: ListView(
-            padding: const EdgeInsets.all(20),
+            padding: const EdgeInsets.fromLTRB(20, 20, 20, 120),
             children: [
               const Row(
                 children: [
@@ -95,7 +96,7 @@ class ProjectsTabScreen extends ConsumerWidget {
         child: RefreshIndicator(
           onRefresh: () async => ref.invalidate(portalProjectsProvider),
           child: ListView(
-            padding: const EdgeInsets.fromLTRB(20, 12, 20, 32),
+            padding: const EdgeInsets.fromLTRB(20, 12, 20, 120),
             children: [
               Row(
                 children: [
@@ -257,7 +258,7 @@ class ProjectDetailScreen extends ConsumerWidget {
             ref.invalidate(portalBriefingsProvider(projectId));
           },
           child: ListView(
-            padding: const EdgeInsets.all(20),
+            padding: const EdgeInsets.fromLTRB(20, 20, 20, 120),
             children: [
               if (project != null)
                 SyncognixCard(
@@ -583,21 +584,60 @@ class BillingScreen extends ConsumerWidget {
             ref.invalidate(portalInvoicesProvider);
           },
           child: ListView(
-            padding: const EdgeInsets.all(20),
+            padding: const EdgeInsets.fromLTRB(20, 20, 20, 120),
             children: [
               SyncognixCard(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text('Subscriptions & Payment Methods', style: TextStyle(color: SyncognixColors.textPrimary(context), fontWeight: FontWeight.w700, fontSize: 16)),
+                    Row(
+                      children: [
+                        Icon(Icons.shop_rounded, color: SyncognixColors.brandAccent(context)),
+                        const SizedBox(width: 10),
+                        Expanded(
+                          child: Text(
+                            'Google Play Billing & Subscriptions',
+                            style: TextStyle(
+                              color: SyncognixColors.textPrimary(context),
+                              fontWeight: FontWeight.w700,
+                              fontSize: 16,
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
                     const SizedBox(height: 6),
-                    Text('Manage active renewals and payment cards securely via Whop.', style: TextStyle(color: SyncognixColors.textSecondary(context), fontSize: 13.5)),
+                    Text(
+                      'All in-app plans, renewals, and payment methods are secured and managed natively through Google Play.',
+                      style: TextStyle(color: SyncognixColors.textSecondary(context), fontSize: 13.5),
+                    ),
                     const SizedBox(height: 12),
-                    SyncognixOutlineButton(
-                      label: 'Manage Billing on Whop',
+                    SyncognixPrimaryButton(
+                      label: 'Manage Subscriptions in Google Play',
                       icon: Icons.open_in_new_rounded,
                       fullWidth: true,
-                      onPressed: () => AppServices.instance.openExternalUrl('https://whop.com/hub'),
+                      onPressed: () => AppServices.instance.openExternalUrl(
+                        GooglePlayBillingNotifier.playSubscriptionsUrl,
+                      ),
+                    ),
+                    const SizedBox(height: 10),
+                    SyncognixOutlineButton(
+                      label: 'Restore Google Play Purchases',
+                      icon: Icons.restore_rounded,
+                      fullWidth: true,
+                      onPressed: () async {
+                        final err = await ref
+                            .read(playBillingProvider.notifier)
+                            .restorePurchases();
+                        if (!context.mounted) return;
+                        ScaffoldMessenger.of(context).showSnackBar(
+                          SnackBar(
+                            content: Text(
+                              err ?? 'Checked Google Play for previous purchases.',
+                            ),
+                          ),
+                        );
+                      },
                     ),
                   ],
                 ),
@@ -787,7 +827,7 @@ class _SupportTabScreenState extends ConsumerState<SupportTabScreen> {
         child: RefreshIndicator(
           onRefresh: () async => ref.invalidate(portalTicketsProvider),
           child: ListView(
-            padding: const EdgeInsets.fromLTRB(20, 12, 20, 32),
+            padding: const EdgeInsets.fromLTRB(20, 12, 20, 120),
             children: [
               const SyncognixBadge(label: '24/7 Human support'),
               const SizedBox(height: 12),

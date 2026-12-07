@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import '../../../core/theme/syncognix_theme.dart';
+import '../../../core/widgets/syncognix_motion.dart';
 import '../../../core/widgets/syncognix_widgets.dart';
 import '../data/services_repository.dart';
 
@@ -38,13 +39,74 @@ class CategoryServicesScreen extends ConsumerWidget {
           return ListView(
             padding: const EdgeInsets.fromLTRB(20, 12, 20, 32),
             children: [
-              SyncognixBadge(label: 'Services · ${category.shortTitle}'),
-              const SizedBox(height: 12),
-              Text(
-                category.title,
-                style: Theme.of(context).textTheme.headlineLarge?.copyWith(fontSize: 28),
+              ClipRRect(
+                borderRadius: BorderRadius.circular(20),
+                child: SizedBox(
+                  height: 176,
+                  width: double.infinity,
+                  child: Stack(
+                    fit: StackFit.expand,
+                    children: [
+                      Image.asset(
+                        categoryAssetPath(category.slug),
+                        fit: BoxFit.cover,
+                        filterQuality: FilterQuality.medium,
+                      ),
+                      DecoratedBox(
+                        decoration: BoxDecoration(
+                          gradient: LinearGradient(
+                            begin: Alignment.topCenter,
+                            end: Alignment.bottomCenter,
+                            colors: [
+                              Colors.black.withValues(alpha: 0.16),
+                              const Color(0xFF07110D).withValues(alpha: 0.88),
+                            ],
+                          ),
+                        ),
+                      ),
+                      const Positioned(
+                        top: 12,
+                        right: 12,
+                        child: SyncognixMark(
+                          size: 32,
+                          showContainer: true,
+                          forceWhite: true,
+                        ),
+                      ),
+                      Positioned(
+                        left: 16,
+                        right: 16,
+                        bottom: 14,
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            Text(
+                              'SERVICES · ${category.shortTitle.toUpperCase()}',
+                              style: const TextStyle(
+                                color: SyncognixColors.primaryGreen,
+                                fontSize: 11,
+                                fontWeight: FontWeight.w700,
+                                letterSpacing: 1.0,
+                              ),
+                            ),
+                            const SizedBox(height: 4),
+                            Text(
+                              category.title,
+                              style: const TextStyle(
+                                color: SyncognixColors.white,
+                                fontSize: 23,
+                                fontWeight: FontWeight.w700,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
               ),
-              const SizedBox(height: 8),
+              const SizedBox(height: 14),
               Text(
                 category.description,
                 style: Theme.of(context).textTheme.bodyMedium?.copyWith(fontSize: 14.5),

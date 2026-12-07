@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import '../../../core/theme/syncognix_theme.dart';
+import '../../../core/widgets/syncognix_motion.dart';
 import '../../../core/widgets/syncognix_widgets.dart';
 import '../data/services_repository.dart';
 import '../models/service_models.dart';
@@ -139,60 +140,137 @@ class _ServicesScreenState extends ConsumerState<ServicesScreen> {
                     separatorBuilder: (_, __) => const SizedBox(height: 12),
                     itemBuilder: (context, index) {
                       final cat = catalog.categories[index];
-                      return SyncognixCard(
+                      return SpringTapScale(
                         onTap: () => context.push('/services/${cat.slug}'),
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Row(
+                        pressedScale: 0.98,
+                        child: ClipRRect(
+                          borderRadius: BorderRadius.circular(18),
+                          child: Container(
+                            decoration: BoxDecoration(
+                              color: SyncognixColors.cardBg(context),
+                              borderRadius: BorderRadius.circular(18),
+                              border: Border.all(
+                                color: SyncognixColors.border(context),
+                              ),
+                            ),
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
                               children: [
-                                Expanded(
-                                  child: Text(
-                                    cat.title,
-                                    style: TextStyle(
-                                      color: SyncognixColors.textPrimary(context),
-                                      fontWeight: FontWeight.w700,
-                                      fontSize: 16.5,
-                                    ),
+                                SizedBox(
+                                  height: 132,
+                                  width: double.infinity,
+                                  child: Stack(
+                                    fit: StackFit.expand,
+                                    children: [
+                                      Image.asset(
+                                        categoryAssetPath(cat.slug),
+                                        fit: BoxFit.cover,
+                                        filterQuality: FilterQuality.medium,
+                                      ),
+                                      DecoratedBox(
+                                        decoration: BoxDecoration(
+                                          gradient: LinearGradient(
+                                            begin: Alignment.topCenter,
+                                            end: Alignment.bottomCenter,
+                                            colors: [
+                                              Colors.black.withValues(alpha: 0.14),
+                                              const Color(0xFF07110D)
+                                                  .withValues(alpha: 0.78),
+                                            ],
+                                          ),
+                                        ),
+                                      ),
+                                      const Positioned(
+                                        top: 10,
+                                        right: 10,
+                                        child: SyncognixMark(
+                                          size: 28,
+                                          showContainer: true,
+                                          forceWhite: true,
+                                        ),
+                                      ),
+                                      Positioned(
+                                        left: 12,
+                                        bottom: 10,
+                                        child: Container(
+                                          padding: const EdgeInsets.symmetric(
+                                            horizontal: 10,
+                                            vertical: 4,
+                                          ),
+                                          decoration: BoxDecoration(
+                                            color: const Color(0xFF07110D)
+                                                .withValues(alpha: 0.78),
+                                            borderRadius:
+                                                BorderRadius.circular(999),
+                                            border: Border.all(
+                                              color: SyncognixColors.primaryGreen
+                                                  .withValues(alpha: 0.45),
+                                            ),
+                                          ),
+                                          child: Text(
+                                            cat.minPrice > 0
+                                                ? '${cat.serviceCount} services · From \$${cat.minPrice}'
+                                                : '${cat.serviceCount} services',
+                                            style: const TextStyle(
+                                              color: SyncognixColors.accentText,
+                                              fontSize: 11.5,
+                                              fontWeight: FontWeight.w700,
+                                            ),
+                                          ),
+                                        ),
+                                      ),
+                                    ],
                                   ),
                                 ),
-                                Icon(Icons.arrow_forward_ios_rounded,
-                                    size: 15, color: SyncognixColors.brandAccent(context)),
-                              ],
-                            ),
-                            const SizedBox(height: 6),
-                            Text(
-                              cat.description,
-                              style: TextStyle(
-                                color: SyncognixColors.textSecondary(context),
-                                fontSize: 13.5,
-                              ),
-                              maxLines: 2,
-                              overflow: TextOverflow.ellipsis,
-                            ),
-                            const SizedBox(height: 10),
-                            Row(
-                              children: [
-                                SyncognixBadge(label: '${cat.serviceCount} services'),
-                                const SizedBox(width: 8),
-                                if (cat.minPrice > 0)
-                                  Text(
-                                    'From \$${cat.minPrice}',
-                                    style: TextStyle(
-                                      color: SyncognixColors.accentLabel(context),
-                                      fontWeight: FontWeight.w600,
-                                      fontSize: 12.5,
-                                    ),
+                                Padding(
+                                  padding: const EdgeInsets.all(14),
+                                  child: Column(
+                                    crossAxisAlignment: CrossAxisAlignment.start,
+                                    children: [
+                                      Row(
+                                        children: [
+                                          Expanded(
+                                            child: Text(
+                                              cat.title,
+                                              style: TextStyle(
+                                                color: SyncognixColors.textPrimary(
+                                                    context),
+                                                fontWeight: FontWeight.w700,
+                                                fontSize: 16.5,
+                                              ),
+                                            ),
+                                          ),
+                                          Icon(
+                                            Icons.arrow_forward_ios_rounded,
+                                            size: 15,
+                                            color:
+                                                SyncognixColors.brandAccent(context),
+                                          ),
+                                        ],
+                                      ),
+                                      const SizedBox(height: 5),
+                                      Text(
+                                        cat.description,
+                                        style: TextStyle(
+                                          color:
+                                              SyncognixColors.textSecondary(context),
+                                          fontSize: 13.5,
+                                        ),
+                                        maxLines: 2,
+                                        overflow: TextOverflow.ellipsis,
+                                      ),
+                                    ],
                                   ),
+                                ),
                               ],
                             ),
-                          ],
+                          ),
                         ),
                       );
                     },
                   ),
                 ),
-                const SliverToBoxAdapter(child: SizedBox(height: 28)),
+                const SliverToBoxAdapter(child: SizedBox(height: 112)),
               ] else ...[
                 SliverToBoxAdapter(
                   child: Padding(
@@ -208,7 +286,7 @@ class _ServicesScreenState extends ConsumerState<ServicesScreen> {
                   ),
                 ),
                 SliverPadding(
-                  padding: const EdgeInsets.fromLTRB(20, 0, 20, 28),
+                  padding: const EdgeInsets.fromLTRB(20, 0, 20, 112),
                   sliver: SliverList.separated(
                     itemCount: filtered.length,
                     separatorBuilder: (_, __) => const SizedBox(height: 10),
