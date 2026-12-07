@@ -13,6 +13,7 @@ dependencies:
   go_router: ^14.6.2
   supabase_flutter: ^2.8.1
   google_fonts: ^6.2.1
+  flutter_svg: ^2.0.17
   url_launcher: ^6.3.1
   file_picker: ^8.1.4
   local_auth: ^2.3.0
@@ -26,5 +27,9 @@ dev_dependencies:
 flutter:
   uses-material-design: true
   assets:
-    - assets/brand/Syncognix-Logo.jpeg
+    - assets/brand/icon.svg
+    - assets/brand/wordmark_white.svg
+    - assets/brand/wordmark_dark.svg
+    - assets/brand/s_mark_white.svg
+    - assets/brand/s_mark_dark.svg
     - assets/data/services_catalog.json

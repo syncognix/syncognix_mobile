@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_svg/flutter_svg.dart';
 import '../theme/syncognix_theme.dart';
 import '../theme/theme_provider.dart';
 
@@ -10,36 +11,84 @@ class SyncognixWordmark extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final isDark = SyncognixColors.isDark(context);
-    final dpr = MediaQuery.devicePixelRatioOf(context);
-    final img = Image.asset(
-      'assets/brand/Syncognix-Logo.jpeg',
-      height: height,
-      cacheHeight: (height * dpr).round().clamp(32, 512),
-      filterQuality: FilterQuality.medium,
-      fit: BoxFit.contain,
-      semanticLabel: 'Syncognix',
+    final asset = isDark
+        ? 'assets/brand/wordmark_white.svg'
+        : 'assets/brand/wordmark_dark.svg';
+
+    return AnimatedSwitcher(
+      duration: const Duration(milliseconds: 300),
+      switchInCurve: Curves.easeOutCubic,
+      switchOutCurve: Curves.easeInCubic,
+      child: SvgPicture.asset(
+        asset,
+        key: ValueKey(asset),
+        height: height,
+        fit: BoxFit.contain,
+        semanticsLabel: 'Syncognix',
+      ),
+    );
+  }
+}
+
+class SyncognixMark extends StatelessWidget {
+  final double size;
+  final bool showContainer;
+  final bool glowing;
+
+  const SyncognixMark({
+    super.key,
+    this.size = 40,
+    this.showContainer = false,
+    this.glowing = false,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final isDark = SyncognixColors.isDark(context);
+    final asset = isDark
+        ? 'assets/brand/s_mark_white.svg'
+        : 'assets/brand/s_mark_dark.svg';
+
+    final img = AnimatedSwitcher(
+      duration: const Duration(milliseconds: 300),
+      child: SvgPicture.asset(
+        asset,
+        key: ValueKey(asset),
+        height: showContainer ? size * 0.56 : size,
+        fit: BoxFit.contain,
+        semanticsLabel: 'Syncognix Mark',
+      ),
     );
 
-    return AnimatedContainer(
-      duration: const Duration(milliseconds: 360),
-      curve: Curves.easeInOutCubic,
-      padding: EdgeInsets.symmetric(
-        horizontal: isDark ? 10 : 4,
-        vertical: isDark ? 4 : 2,
-      ),
+    if (!showContainer) return img;
+
+    return Container(
+      width: size,
+      height: size,
+      alignment: Alignment.center,
       decoration: BoxDecoration(
-        color: isDark ? SyncognixColors.white : Colors.transparent,
-        borderRadius: BorderRadius.circular(8),
+        color: isDark
+            ? SyncognixColors.surfaceElevated
+            : SyncognixColors.lightSurface,
+        borderRadius: BorderRadius.circular(size * 0.28),
         border: Border.all(
-          color: isDark
-              ? SyncognixColors.primaryGreen.withValues(alpha: 0.45)
-              : Colors.transparent,
+          color: SyncognixColors.primaryGreen
+              .withValues(alpha: isDark ? 0.38 : 0.30),
+          width: 1.2,
         ),
+        boxShadow: glowing
+            ? [
+                BoxShadow(
+                  color: SyncognixColors.primaryGreen
+                      .withValues(alpha: isDark ? 0.24 : 0.16),
+                  blurRadius: 24,
+                  spreadRadius: 1,
+                  offset: const Offset(0, 6),
+                ),
+              ]
+            : null,
       ),
-      child: ClipRRect(
-        borderRadius: BorderRadius.circular(4),
-        child: img,
-      ),
+      child: img,
     );
   }
 }

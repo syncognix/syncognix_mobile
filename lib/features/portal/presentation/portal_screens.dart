@@ -27,8 +27,14 @@ class ProjectsTabScreen extends ConsumerWidget {
           child: ListView(
             padding: const EdgeInsets.all(20),
             children: [
-              const SyncognixBadge(label: 'Syncognix Client Portal'),
-              const SizedBox(height: 12),
+              const Row(
+                children: [
+                  SyncognixMark(size: 48, showContainer: true, glowing: true),
+                  SizedBox(width: 14),
+                  SyncognixBadge(label: 'Syncognix Client Portal'),
+                ],
+              ),
+              const SizedBox(height: 14),
               Text(
                 'One clear view of everything we are building together.',
                 style: Theme.of(context).textTheme.headlineMedium?.copyWith(fontSize: 24),
@@ -962,11 +968,7 @@ class AccountTabScreen extends ConsumerWidget {
               highlighted: auth.isAuthenticated,
               child: Row(
                 children: [
-                  CircleAvatar(
-                    radius: 26,
-                    backgroundColor: SyncognixColors.accentSoftBg(context),
-                    child: Icon(Icons.person_outline_rounded, color: SyncognixColors.brandAccent(context), size: 28),
-                  ),
+                  const SyncognixMark(size: 52, showContainer: true),
                   const SizedBox(width: 14),
                   Expanded(
                     child: Column(

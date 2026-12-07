@@ -42,8 +42,14 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
         child: ListView(
           padding: const EdgeInsets.fromLTRB(20, 12, 20, 32),
           children: [
-            const SyncognixBadge(label: 'Client portal'),
-            const SizedBox(height: 12),
+            const Row(
+              children: [
+                SyncognixMark(size: 48, showContainer: true, glowing: true),
+                SizedBox(width: 14),
+                SyncognixBadge(label: 'Client portal'),
+              ],
+            ),
+            const SizedBox(height: 14),
             Text('Welcome back.', style: Theme.of(context).textTheme.headlineLarge?.copyWith(fontSize: 28)),
             const SizedBox(height: 6),
             Text(
@@ -262,8 +268,14 @@ class _SignUpScreenState extends ConsumerState<SignUpScreen> {
         child: ListView(
           padding: const EdgeInsets.fromLTRB(20, 12, 20, 32),
           children: [
-            const SyncognixBadge(label: 'Your Syncognix workspace'),
-            const SizedBox(height: 12),
+            const Row(
+              children: [
+                SyncognixMark(size: 48, showContainer: true, glowing: true),
+                SizedBox(width: 14),
+                SyncognixBadge(label: 'Your Syncognix workspace'),
+              ],
+            ),
+            const SizedBox(height: 14),
             Text('Let’s get you connected.', style: Theme.of(context).textTheme.headlineLarge?.copyWith(fontSize: 27)),
             const SizedBox(height: 6),
             Text(
