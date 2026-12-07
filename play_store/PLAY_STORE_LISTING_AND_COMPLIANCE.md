@@ -144,16 +144,24 @@ Google Play requires **real app screenshots** captured from the installed releas
 ### 4.6 App Access (Reviewer Instructions)
 Because the Client Portal requires authentication, Google Play Console's **App Access** section requires selecting **"All or some functionality is restricted"** and providing working demo credentials:
 - **Instruction Name:** `Client Portal Demo Account`
-- **Username / Email:** `<OWNER: Create demo@syncognix.com in Supabase Auth>`
-- **Password:** `<OWNER: Set strong demo password and seed 1 sample project, milestone, document, invoice, and ticket>`
+- **Username / Email:** `demo@syncognix.com`
+- **Password:** `<Enter your current demo@syncognix.com password directly in Play Console — never commit passwords to Git>`
 - **Instructions for Reviewers:**
   ```text
   1. Launch the app and browse the public Home, Services (146 items), Plans, About, and Project Brief screens without signing in.
-  2. Tap the "Portal" tab (or Sign In) and log in with the provided demo credentials to test Overview, Projects, Documents, Billing, Support Tickets, and Account settings.
-  3. Please avoid deleting the shared demo account during automated review, or note that Account → Delete Account & Data is available for user-initiated deletion testing.
+  2. Tap the "Portal" tab (or Sign In) and log in with demo@syncognix.com and the provided password to review Overview, Projects, Documents, Billing, Support Tickets, and Account settings.
+  3. Please avoid deleting the shared demo account during automated review; Account → Delete Account & Data is available for user-initiated deletion verification.
   ```
 
-### 4.7 Permissions & Third-Party SDK Summary
+### 4.7 Initial Release Notes (`en-US`, max 500 chars)
+```text
+Initial Android release of Syncognix (v1.0.0):
+• Explore 146 digital services across 11 categories, engagement plans, and a guided 5-step Project Brief.
+• Registered clients can track projects, milestones, tasks, weekly briefings, invoices, documents, and support tickets in the Client Portal.
+• Supports dark & light themes, optional biometric lock, and in-app account management and deletion.
+```
+
+### 4.8 Permissions & Third-Party SDK Summary
 Verified from `aapt2 dump badging` on the compiled release APK:
 - `android.permission.INTERNET` — Supabase API, auth, and HTTPS web links.
 - `android.permission.ACCESS_NETWORK_STATE` — Connectivity checks.
@@ -201,13 +209,11 @@ Verified from `aapt2 dump badging` on the compiled release APK:
 
 ## 7. Pre-Submission Owner Checklist
 
-Complete each step before promoting to Google Play Production:
-
-- [ ] **Run SQL Migration in Supabase:** Execute the updated `supabase/schema.sql` (specifically the `public.delete_own_account()` function) in the Supabase SQL Editor so in-app account deletion deletes `auth.users` and `client-documents` files immediately.
-- [ ] **Verify Supabase Auth Redirect URLs:** In Supabase Dashboard → *Authentication → URL Configuration*, ensure `syncognix://login-callback/` is listed under **Redirect URLs** so email verification and password recovery deep links open the app cleanly.
-- [ ] **Live Device QA (Android 10–16):** Install `build/app/outputs/flutter-apk/app-release.apk` on at least one **Android 10 (API 29)** device/emulator and one **Android 14/15/16 (API 34–36)** device to test sign-in, password reset deep link, file upload/download, biometric toggle, theme switching, offline error recovery, and account deletion. *(Note: Local development machine had no connected physical devices or API 29–35 emulator images during build verification.)*
-- [ ] **Capture Real Store Screenshots:** Take phone (and optional tablet) screenshots of the installed release build using synthetic demo data.
-- [ ] **Create Play Reviewer Demo Account:** Create a dedicated demo client user in Supabase Auth with sample project/billing/document records and enter credentials in Play Console → *App Access*.
-- [ ] **Add Web Account Deletion Instructions:** Confirm `https://syncognix.com/privacy` (or `/delete-account`) states how users can delete their Syncognix account and data from the web as well as inside the app.
-- [ ] **Back Up Upload Keystore & Passwords:** Securely archive `D:\Syncognix\Mobile Apps\.signing\syncognix-upload-keystore.jks` and the credentials in `android/key.properties`.
-- [ ] **Start with Internal Testing Track:** Upload `build/app/outputs/bundle/release/app-release.aab` to Google Play Console's **Internal Testing** track first to inspect Play's automated Pre-Launch Report across real Android 10–16 devices before submitting to Production.
+- [x] **Run Account Deletion SQL Migration:** Executed `supabase/migrations/001_delete_own_account.sql` in Supabase SQL Editor.
+- [x] **Configure Supabase Auth Redirect URL:** Added `syncognix://login-callback/` under Supabase *Authentication → URL Configuration → Redirect URLs*.
+- [x] **Create Synthetic Play Reviewer Demo Account:** Created `demo@syncognix.com` with synthetic organization/project/billing/ticket records.
+- [x] **Verify & Back Up Production Upload Keystore:** Verified signed `.aab`/`.apk` (`CN=Syncognix`) and backed up keystore + credentials offline.
+- [ ] **Publish Web Account Deletion Section Live:** Confirm the new **Account and Data Deletion** section is published live on `https://syncognix.com/privacy` (or `/delete-account`).
+- [ ] **Capture Real Store Screenshots:** Capture 2–8 phone screenshots (and optional 7"/10" tablet screenshots) from the installed release build using `demo@syncognix.com`.
+- [ ] **Enter Listing, Graphics & Policy Forms in Play Console:** Copy all verified text, upload graphics/screenshots, and complete App Content (Privacy Policy, Data Safety, IARC, Target Audience, Ads, App Access).
+- [ ] **Upload to Internal Testing First:** Upload `build/app/outputs/bundle/release/app-release.aab` to **Internal Testing** and review Google Play's automated Pre-Launch Report across real Android 10–16 devices before submitting to Production.
