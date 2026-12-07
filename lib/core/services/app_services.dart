@@ -1,43 +1,27 @@
 import 'dart:async';
 import 'package:flutter/foundation.dart';
 import 'package:local_auth/local_auth.dart';
-import 'package:supabase_flutter/supabase_flutter.dart';
 import 'package:url_launcher/url_launcher.dart';
-import '../config/app_config.dart';
+import 'syncognix_api_client.dart';
 
 class AppServices {
   AppServices._();
   static final AppServices instance = AppServices._();
 
   final LocalAuthentication localAuth = LocalAuthentication();
+  final SyncognixApiClient api = SyncognixApiClient();
 
-  bool _supabaseReady = false;
+  bool _initialized = false;
   Future<void>? _initFuture;
-  bool get isSupabaseReady => _supabaseReady;
-
-  SupabaseClient? get supabase =>
-      _supabaseReady ? Supabase.instance.client : null;
+  bool get isReady => _initialized;
 
   Future<void> initialize() {
     return _initFuture ??= _doInitialize();
   }
 
   Future<void> _doInitialize() async {
-    if (AppConfig.isSupabaseConfigured) {
-      await Supabase.initialize(
-        url: AppConfig.supabaseUrl,
-        publishableKey: AppConfig.supabaseAnonKey,
-        authOptions: const FlutterAuthClientOptions(
-          authFlowType: AuthFlowType.pkce,
-        ),
-      );
-      _supabaseReady = true;
-    } else if (kDebugMode) {
-      debugPrint(
-        '[Syncognix] Running without Supabase credentials. '
-        'Provide --dart-define=SUPABASE_URL and --dart-define=SUPABASE_ANON_KEY to enable live auth & portal data.',
-      );
-    }
+    await api.loadSession();
+    _initialized = true;
   }
 
   Future<bool> canUseBiometrics() async {
@@ -98,12 +82,13 @@ class AppServices {
   /// Converts low-level network/backend exceptions into clear user-facing copy.
   static String friendlyErrorMessage(
     Object error, {
-    String fallback = 'Something went wrong. Please check your connection and try again.',
+    String fallback =
+        'Something went wrong. Please check your connection and try again.',
   }) {
     if (error is TimeoutException) {
       return 'The request timed out. Please check your internet connection and try again.';
     }
-    if (error is AuthException) {
+    if (error is ApiException) {
       return error.message;
     }
     if (error is StateError) {
@@ -116,12 +101,6 @@ class AppServices {
         text.contains('connection refused') ||
         text.contains('clientexception')) {
       return 'No internet connection. Please reconnect and try again.';
-    }
-    if (error is PostgrestException) {
-      if (error.code == '42501') {
-        return 'You do not have permission to perform this action.';
-      }
-      return fallback;
     }
     return fallback;
   }

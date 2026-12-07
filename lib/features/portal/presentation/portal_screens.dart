@@ -45,7 +45,7 @@ class ProjectsTabScreen extends ConsumerWidget {
                 'Sign in to track live project progress, milestones, tasks, weekly briefings, shared documents, invoices, subscriptions, and support tickets.',
                 style: TextStyle(color: SyncognixColors.textSecondary(context), fontSize: 14.5),
               ),
-              if (!AppConfig.isSupabaseConfigured) ...[
+              if (!AppConfig.isBackendConfigured) ...[
                 const SizedBox(height: 14),
                 const BackendConfigBanner(featureName: 'Client Portal'),
               ],
@@ -127,7 +127,7 @@ class ProjectsTabScreen extends ConsumerWidget {
       ),
       body: ResponsiveContent(
         child: RefreshIndicator(
-          onRefresh: () async => ref.invalidate(portalProjectsProvider),
+          onRefresh: () async => ref.invalidate(portalSnapshotProvider),
           child: ListView(
             padding: const EdgeInsets.fromLTRB(20, 12, 20, 148),
             children: [
@@ -327,9 +327,7 @@ class ProjectDetailScreen extends ConsumerWidget {
       body: ResponsiveContent(
         child: RefreshIndicator(
           onRefresh: () async {
-            ref.invalidate(portalMilestonesProvider(projectId));
-            ref.invalidate(portalTasksProvider(projectId));
-            ref.invalidate(portalBriefingsProvider(projectId));
+            ref.invalidate(portalSnapshotProvider);
           },
           child: ListView(
             padding: const EdgeInsets.fromLTRB(20, 20, 20, 120),
@@ -534,7 +532,7 @@ class _DocumentsScreenState extends ConsumerState<DocumentsScreen> {
         return;
       }
       await ref.read(portalRepositoryProvider).uploadDocumentBytes(bytes, picked.name);
-      ref.invalidate(portalDocumentsProvider);
+      ref.invalidate(portalSnapshotProvider);
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Document uploaded securely.')));
       }
@@ -582,7 +580,7 @@ class _DocumentsScreenState extends ConsumerState<DocumentsScreen> {
       ),
       body: ResponsiveContent(
         child: RefreshIndicator(
-          onRefresh: () async => ref.invalidate(portalDocumentsProvider),
+          onRefresh: () async => ref.invalidate(portalSnapshotProvider),
           child: docsAsync.when(
             loading: () => const Center(child: CircularProgressIndicator()),
             error: (e, _) => ListView(
@@ -654,8 +652,7 @@ class BillingScreen extends ConsumerWidget {
       body: ResponsiveContent(
         child: RefreshIndicator(
           onRefresh: () async {
-            ref.invalidate(portalSubscriptionsProvider);
-            ref.invalidate(portalInvoicesProvider);
+            ref.invalidate(portalSnapshotProvider);
           },
           child: ListView(
             padding: const EdgeInsets.fromLTRB(20, 20, 20, 120),
@@ -811,7 +808,7 @@ class NotificationsScreen extends ConsumerWidget {
       appBar: AppBar(title: const Text('Notifications')),
       body: ResponsiveContent(
         child: RefreshIndicator(
-          onRefresh: () async => ref.invalidate(portalNotificationsProvider),
+          onRefresh: () async => ref.invalidate(portalSnapshotProvider),
           child: notifAsync.when(
             loading: () => const Center(child: CircularProgressIndicator()),
             error: (e, _) => ListView(
@@ -846,7 +843,7 @@ class NotificationsScreen extends ConsumerWidget {
                         onTap: () async {
                           if (!n.read) {
                             await ref.read(portalRepositoryProvider).markNotificationRead(n.id);
-                            ref.invalidate(portalNotificationsProvider);
+                            ref.invalidate(portalSnapshotProvider);
                           }
                         },
                         child: Column(
@@ -899,7 +896,7 @@ class _SupportTabScreenState extends ConsumerState<SupportTabScreen> {
       appBar: AppBar(title: const Text('Client Support')),
       body: ResponsiveContent(
         child: RefreshIndicator(
-          onRefresh: () async => ref.invalidate(portalTicketsProvider),
+          onRefresh: () async => ref.invalidate(portalSnapshotProvider),
           child: ListView(
             padding: const EdgeInsets.fromLTRB(20, 12, 20, 148),
             children: [
@@ -945,7 +942,7 @@ class _SupportTabScreenState extends ConsumerState<SupportTabScreen> {
                                 );
                             _subjectCtrl.clear();
                             _msgCtrl.clear();
-                            ref.invalidate(portalTicketsProvider);
+                            ref.invalidate(portalSnapshotProvider);
                             if (context.mounted) {
                               ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Support ticket submitted.')));
                             }
@@ -1199,11 +1196,17 @@ class AccountTabScreen extends ConsumerWidget {
         initialFirst: userMeta['first_name']?.toString() ?? '',
         initialLast: userMeta['last_name']?.toString() ?? '',
         initialCompany: userMeta['company_name']?.toString() ?? '',
-        onSave: (first, last, company) => ref.read(portalRepositoryProvider).updateUserProfile(
-              firstName: first,
-              lastName: last,
-              companyName: company,
-            ),
+        onSave: (first, last, company) async {
+          final updated = await ref.read(portalRepositoryProvider).updateUserProfile(
+                firstName: first,
+                lastName: last,
+                companyName: company,
+              );
+          if (updated != null) {
+            ref.read(authProvider.notifier).syncUser(updated);
+          }
+          ref.invalidate(portalSnapshotProvider);
+        },
       ),
     );
   }

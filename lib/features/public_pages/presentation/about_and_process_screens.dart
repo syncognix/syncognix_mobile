@@ -718,7 +718,7 @@ class LegalScreen extends StatelessWidget {
             (
               Icons.lock_outline_rounded,
               'Encryption & Row-Level Access',
-              'All network traffic uses HTTPS/TLS. Client Portal records are isolated per user via strict Supabase row-level security.',
+              'All network traffic uses HTTPS/TLS. Client Portal records are isolated per workspace via strict server-side authentication and access controls.',
             ),
             (
               Icons.shop_rounded,

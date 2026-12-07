@@ -27,10 +27,6 @@ void main() {
     SharedPreferences.setMockInitialValues({});
   });
 
-  tearDown(() {
-    AppServices.instance.supabase?.auth.stopAutoRefresh();
-  });
-
   test('Services catalog loads cleanly with zero UTF-8 mojibake', () {
     expect(loadedCatalog.categories.length, 11);
     expect(loadedCatalog.services.length, 146);
@@ -153,7 +149,6 @@ void main() {
     expect(find.text('Account & Settings'), findsOneWidget);
 
     expect(tester.takeException(), isNull);
-    AppServices.instance.supabase?.auth.stopAutoRefresh();
   });
 
   testWidgets(
@@ -204,8 +199,6 @@ void main() {
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 450));
     expect(tester.takeException(), isNull);
-
-    AppServices.instance.supabase?.auth.stopAutoRefresh();
   });
 
   testWidgets('Wide tablet layout renders top navigation bar & SyncPulse without overflow',
@@ -233,6 +226,5 @@ void main() {
     expect(find.byType(SyncPulseFloatingButton), findsOneWidget);
     expect(find.textContaining('146'), findsNothing);
     expect(tester.takeException(), isNull);
-    AppServices.instance.supabase?.auth.stopAutoRefresh();
   });
 }

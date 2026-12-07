@@ -1,7 +1,7 @@
 import 'dart:typed_data';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:supabase_flutter/supabase_flutter.dart';
 import '../../../core/services/app_services.dart';
+import '../../../core/services/syncognix_api_client.dart';
 import '../../auth/providers/auth_provider.dart';
 
 class PortalProject {
@@ -27,7 +27,7 @@ class PortalProject {
         id: m['id'].toString(),
         name: m['name'] as String? ?? 'Untitled Project',
         status: m['status'] as String? ?? 'active',
-        phase: m['phase'] as String? ?? 'Discovery',
+        phase: (m['phase'] ?? m['current_phase'] ?? 'Discovery').toString(),
         progress: (m['progress'] as num?)?.toInt() ?? 0,
         leadName: m['lead_name'] as String?,
         updatedAt: DateTime.tryParse(m['updated_at']?.toString() ?? ''),
@@ -36,12 +36,14 @@ class PortalProject {
 
 class PortalMilestone {
   final String id;
+  final String projectId;
   final String title;
   final String status;
   final DateTime? dueDate;
 
   const PortalMilestone({
     required this.id,
+    this.projectId = '',
     required this.title,
     required this.status,
     this.dueDate,
@@ -49,6 +51,7 @@ class PortalMilestone {
 
   factory PortalMilestone.fromMap(Map<String, dynamic> m) => PortalMilestone(
         id: m['id'].toString(),
+        projectId: m['project_id']?.toString() ?? '',
         title: m['title'] as String? ?? '',
         status: m['status'] as String? ?? 'pending',
         dueDate: DateTime.tryParse(m['due_date']?.toString() ?? ''),
@@ -57,6 +60,7 @@ class PortalMilestone {
 
 class PortalTask {
   final String id;
+  final String projectId;
   final String title;
   final String status;
   final String? assignee;
@@ -64,6 +68,7 @@ class PortalTask {
 
   const PortalTask({
     required this.id,
+    this.projectId = '',
     required this.title,
     required this.status,
     this.assignee,
@@ -72,6 +77,7 @@ class PortalTask {
 
   factory PortalTask.fromMap(Map<String, dynamic> m) => PortalTask(
         id: m['id'].toString(),
+        projectId: m['project_id']?.toString() ?? '',
         title: m['title'] as String? ?? '',
         status: m['status'] as String? ?? 'todo',
         assignee: m['assignee'] as String?,
@@ -81,12 +87,14 @@ class PortalTask {
 
 class PortalBriefing {
   final String id;
+  final String projectId;
   final String title;
   final String summary;
   final DateTime? publishedAt;
 
   const PortalBriefing({
     required this.id,
+    this.projectId = '',
     required this.title,
     required this.summary,
     this.publishedAt,
@@ -94,6 +102,7 @@ class PortalBriefing {
 
   factory PortalBriefing.fromMap(Map<String, dynamic> m) => PortalBriefing(
         id: m['id'].toString(),
+        projectId: m['project_id']?.toString() ?? '',
         title: m['title'] as String? ?? 'Weekly Briefing',
         summary: m['summary'] as String? ?? '',
         publishedAt: DateTime.tryParse(m['published_at']?.toString() ?? ''),
@@ -118,7 +127,7 @@ class PortalDocument {
   factory PortalDocument.fromMap(Map<String, dynamic> m) => PortalDocument(
         id: m['id'].toString(),
         name: m['name'] as String? ?? 'Document',
-        storagePath: m['storage_path'] as String? ?? '',
+        storagePath: (m['storage_path'] ?? m['id'] ?? '').toString(),
         category: m['category'] as String?,
         createdAt: DateTime.tryParse(m['created_at']?.toString() ?? ''),
       );
@@ -144,9 +153,10 @@ class PortalInvoice {
   factory PortalInvoice.fromMap(Map<String, dynamic> m) => PortalInvoice(
         id: m['id'].toString(),
         invoiceNumber: m['invoice_number'] as String? ?? m['id'].toString(),
-        amountUsd: (m['amount_usd'] as num?)?.toDouble() ?? 0,
+        amountUsd:
+            ((m['amount_usd'] ?? m['amount_due']) as num?)?.toDouble() ?? 0,
         status: m['status'] as String? ?? 'open',
-        paymentUrl: m['payment_url'] as String?,
+        paymentUrl: (m['payment_url'] ?? m['hosted_invoice_url']) as String?,
         dueDate: DateTime.tryParse(m['due_date']?.toString() ?? ''),
       );
 }
@@ -170,14 +180,19 @@ class PortalSubscription {
     this.renewsAt,
   });
 
-  factory PortalSubscription.fromMap(Map<String, dynamic> m) => PortalSubscription(
+  factory PortalSubscription.fromMap(Map<String, dynamic> m) =>
+      PortalSubscription(
         id: m['id'].toString(),
-        planName: m['plan_name'] as String? ?? 'Engagement Plan',
-        amountUsd: (m['amount_usd'] as num?)?.toDouble() ?? 0,
-        interval: m['billing_interval'] as String? ?? 'month',
+        planName: (m['plan_name'] ?? m['service_name'] ?? 'Engagement Plan')
+            .toString(),
+        amountUsd: ((m['amount_usd'] ?? m['amount']) as num?)?.toDouble() ?? 0,
+        interval: (m['billing_interval'] ?? m['billing_cycle'] ?? 'month')
+            .toString(),
         status: m['status'] as String? ?? 'active',
         manageUrl: m['manage_url'] as String?,
-        renewsAt: DateTime.tryParse(m['renews_at']?.toString() ?? ''),
+        renewsAt: DateTime.tryParse(
+          (m['renews_at'] ?? m['renewal_date'])?.toString() ?? '',
+        ),
       );
 }
 
@@ -198,12 +213,13 @@ class PortalNotification {
     this.createdAt,
   });
 
-  factory PortalNotification.fromMap(Map<String, dynamic> m) => PortalNotification(
+  factory PortalNotification.fromMap(Map<String, dynamic> m) =>
+      PortalNotification(
         id: m['id'].toString(),
         title: m['title'] as String? ?? '',
-        body: m['body'] as String? ?? '',
-        category: m['category'] as String? ?? 'update',
-        read: m['read'] as bool? ?? false,
+        body: (m['body'] ?? m['message'] ?? '').toString(),
+        category: (m['category'] ?? m['type'] ?? 'update').toString(),
+        read: m['read'] == true || m['read_at'] != null,
         createdAt: DateTime.tryParse(m['created_at']?.toString() ?? ''),
       );
 }
@@ -230,152 +246,101 @@ class PortalTicket {
         subject: m['subject'] as String? ?? '',
         status: m['status'] as String? ?? 'open',
         priority: m['priority'] as String? ?? 'normal',
-        message: m['message'] as String? ?? '',
+        message: (m['message'] ?? m['description'] ?? '').toString(),
         createdAt: DateTime.tryParse(m['created_at']?.toString() ?? ''),
       );
 }
 
+class PortalSnapshot {
+  final List<PortalProject> projects;
+  final List<PortalMilestone> milestones;
+  final List<PortalTask> tasks;
+  final List<PortalBriefing> briefings;
+  final List<PortalDocument> documents;
+  final List<PortalInvoice> invoices;
+  final List<PortalSubscription> subscriptions;
+  final List<PortalNotification> notifications;
+  final List<PortalTicket> tickets;
+
+  const PortalSnapshot({
+    this.projects = const [],
+    this.milestones = const [],
+    this.tasks = const [],
+    this.briefings = const [],
+    this.documents = const [],
+    this.invoices = const [],
+    this.subscriptions = const [],
+    this.notifications = const [],
+    this.tickets = const [],
+  });
+
+  factory PortalSnapshot.fromMap(Map<String, dynamic> data) {
+    List<T> parseList<T>(String key, T Function(Map<String, dynamic>) fn) {
+      final raw = data[key];
+      if (raw is! List) return const [];
+      return raw
+          .whereType<Map>()
+          .map((e) => fn(Map<String, dynamic>.from(e)))
+          .toList();
+    }
+
+    return PortalSnapshot(
+      projects: parseList('projects', PortalProject.fromMap),
+      milestones: parseList('milestones', PortalMilestone.fromMap),
+      tasks: parseList('tasks', PortalTask.fromMap),
+      briefings: parseList('briefings', PortalBriefing.fromMap),
+      documents: parseList('documents', PortalDocument.fromMap),
+      invoices: parseList('invoices', PortalInvoice.fromMap),
+      subscriptions: parseList('subscriptions', PortalSubscription.fromMap),
+      notifications: parseList('notifications', PortalNotification.fromMap),
+      tickets: parseList('tickets', PortalTicket.fromMap),
+    );
+  }
+}
+
 class PortalRepository {
-  SupabaseClient? get _client => AppServices.instance.supabase;
+  SyncognixApiClient get _api => AppServices.instance.api;
 
-  Future<List<PortalProject>> fetchProjects() async {
-    final c = _client;
-    if (c == null || c.auth.currentUser == null) return [];
-    final rows = await c
-        .from('projects')
-        .select()
-        .order('updated_at', ascending: false);
-    return (rows as List).map((e) => PortalProject.fromMap(e)).toList();
-  }
-
-  Future<List<PortalMilestone>> fetchMilestones(String projectId) async {
-    final c = _client;
-    if (c == null || c.auth.currentUser == null) return [];
-    final rows = await c
-        .from('project_milestones')
-        .select()
-        .eq('project_id', projectId)
-        .order('due_date', ascending: true);
-    return (rows as List).map((e) => PortalMilestone.fromMap(e)).toList();
-  }
-
-  Future<List<PortalTask>> fetchTasks(String projectId) async {
-    final c = _client;
-    if (c == null || c.auth.currentUser == null) return [];
-    final rows = await c
-        .from('project_tasks')
-        .select()
-        .eq('project_id', projectId)
-        .order('due_date', ascending: true);
-    return (rows as List).map((e) => PortalTask.fromMap(e)).toList();
-  }
-
-  Future<List<PortalBriefing>> fetchBriefings(String projectId) async {
-    final c = _client;
-    if (c == null || c.auth.currentUser == null) return [];
-    final rows = await c
-        .from('weekly_briefings')
-        .select()
-        .eq('project_id', projectId)
-        .order('published_at', ascending: false);
-    return (rows as List).map((e) => PortalBriefing.fromMap(e)).toList();
-  }
-
-  Future<List<PortalDocument>> fetchDocuments() async {
-    final c = _client;
-    if (c == null || c.auth.currentUser == null) return [];
-    final rows = await c
-        .from('documents')
-        .select()
-        .order('created_at', ascending: false);
-    return (rows as List).map((e) => PortalDocument.fromMap(e)).toList();
-  }
-
-  /// Maximum upload size (25 MB) to protect devices with limited RAM.
+  /// Maximum upload size (25 MB) matching Hostinger MySQL `document_files` limit.
   static const int maxUploadBytes = 25 * 1024 * 1024;
 
-  /// Cross-platform (Web, Android, iOS) file upload using binary bytes.
+  Future<PortalSnapshot> fetchSnapshot() async {
+    if (!_api.isAuthenticated) return const PortalSnapshot();
+    final data = await _api.getJson('/portal');
+    return PortalSnapshot.fromMap(data);
+  }
+
+  /// Cross-platform (Web, Android, iOS) file upload to Hostinger MySQL (`document_files`).
   Future<void> uploadDocumentBytes(Uint8List bytes, String fileName) async {
-    final c = _client;
-    final uid = c?.auth.currentUser?.id;
-    if (c == null || uid == null) {
+    if (!_api.isAuthenticated) {
       throw StateError('Please sign in to upload documents.');
     }
     if (bytes.lengthInBytes > maxUploadBytes) {
       throw StateError('File exceeds the 25 MB upload limit.');
     }
-    final safeName = fileName.replaceAll(RegExp(r'[^a-zA-Z0-9._-]'), '_');
-    final path = '$uid/${DateTime.now().millisecondsSinceEpoch}_$safeName';
-    await c.storage.from('client-documents').uploadBinary(path, bytes);
-    try {
-      await c.from('documents').insert({
-        'user_id': uid,
-        'name': fileName,
-        'storage_path': path,
-        'size_bytes': bytes.lengthInBytes,
-        'category': 'Client Upload',
-      });
-    } catch (_) {
-      // Best-effort cleanup so failed DB inserts do not leave orphaned storage objects.
-      try {
-        await c.storage.from('client-documents').remove([path]);
-      } catch (_) {}
-      rethrow;
-    }
+    await _api.uploadMultipartBytes(
+      '/documents',
+      bytes: bytes,
+      filename: fileName,
+    );
   }
 
-  Future<String> getDocumentDownloadUrl(String storagePath) async {
-    final c = _client;
-    if (c == null || c.auth.currentUser == null) {
+  /// Requests a short-lived HMAC-signed download URL from Hostinger MySQL API.
+  Future<String> getDocumentDownloadUrl(String documentId) async {
+    if (!_api.isAuthenticated) {
       throw StateError('Please sign in to download documents.');
     }
-    return c.storage.from('client-documents').createSignedUrl(storagePath, 300);
-  }
-
-  Future<List<PortalInvoice>> fetchInvoices() async {
-    final c = _client;
-    if (c == null || c.auth.currentUser == null) return [];
-    final rows = await c
-        .from('invoices')
-        .select()
-        .order('due_date', ascending: false);
-    return (rows as List).map((e) => PortalInvoice.fromMap(e)).toList();
-  }
-
-  Future<List<PortalSubscription>> fetchSubscriptions() async {
-    final c = _client;
-    if (c == null || c.auth.currentUser == null) return [];
-    final rows = await c
-        .from('subscriptions')
-        .select()
-        .order('renews_at', ascending: true);
-    return (rows as List).map((e) => PortalSubscription.fromMap(e)).toList();
-  }
-
-  Future<List<PortalNotification>> fetchNotifications() async {
-    final c = _client;
-    if (c == null || c.auth.currentUser == null) return [];
-    final rows = await c
-        .from('notifications')
-        .select()
-        .order('created_at', ascending: false);
-    return (rows as List).map((e) => PortalNotification.fromMap(e)).toList();
+    final res = await _api.postJson('/documents/$documentId', const {});
+    final url = res['url']?.toString() ?? '';
+    if (url.isEmpty) {
+      throw StateError('Download link could not be generated.');
+    }
+    return url;
   }
 
   Future<void> markNotificationRead(String id) async {
-    final c = _client;
-    if (c == null || c.auth.currentUser == null) return;
-    await c.from('notifications').update({'read': true}).eq('id', id);
-  }
-
-  Future<List<PortalTicket>> fetchTickets() async {
-    final c = _client;
-    if (c == null || c.auth.currentUser == null) return [];
-    final rows = await c
-        .from('support_tickets')
-        .select()
-        .order('created_at', ascending: false);
-    return (rows as List).map((e) => PortalTicket.fromMap(e)).toList();
+    if (!_api.isAuthenticated) return;
+    await _api.postJson('/notifications/$id/read', const {});
   }
 
   Future<void> createTicket({
@@ -383,47 +348,36 @@ class PortalRepository {
     required String message,
     String priority = 'normal',
   }) async {
-    final c = _client;
-    final uid = c?.auth.currentUser?.id;
-    if (c == null || uid == null) {
+    if (!_api.isAuthenticated) {
       throw StateError('Please sign in to open a support ticket.');
     }
-    await c.from('support_tickets').insert({
-      'user_id': uid,
+    await _api.postJson('/tickets', {
       'subject': subject.trim(),
       'message': message.trim(),
       'priority': priority,
-      'status': 'open',
     });
   }
 
-  Future<void> updateUserProfile({
+  Future<SyncognixUser?> updateUserProfile({
     required String firstName,
     required String lastName,
     required String companyName,
   }) async {
-    final c = _client;
-    final user = c?.auth.currentUser;
-    if (c == null || user == null) {
+    if (!_api.isAuthenticated) {
       throw StateError('Please sign in to update your profile.');
     }
-    await c.auth.updateUser(
-      UserAttributes(
-        data: {
-          'first_name': firstName.trim(),
-          'last_name': lastName.trim(),
-          'company_name': companyName.trim(),
-        },
-      ),
-    );
-    await c.from('profiles').upsert({
-      'id': user.id,
-      'email': user.email,
+    final res = await _api.patchJson('/profile', {
       'first_name': firstName.trim(),
       'last_name': lastName.trim(),
       'company_name': companyName.trim(),
-      'updated_at': DateTime.now().toIso8601String(),
     });
+    final userMap = res['user'] as Map<String, dynamic>?;
+    if (userMap != null) {
+      final updated = SyncognixUser.fromMap(userMap);
+      await _api.updateCachedUser(updated);
+      return updated;
+    }
+    return null;
   }
 }
 
@@ -431,59 +385,65 @@ final portalRepositoryProvider = Provider<PortalRepository>((ref) {
   return PortalRepository();
 });
 
-final portalProjectsProvider = FutureProvider<List<PortalProject>>((ref) {
+final portalSnapshotProvider = FutureProvider<PortalSnapshot>((ref) {
   final userId = ref.watch(authProvider.select((s) => s.user?.id));
-  if (userId == null) return Future.value(const []);
-  return ref.read(portalRepositoryProvider).fetchProjects();
+  if (userId == null) return Future.value(const PortalSnapshot());
+  return ref.read(portalRepositoryProvider).fetchSnapshot();
 });
 
-final portalDocumentsProvider = FutureProvider<List<PortalDocument>>((ref) {
-  final userId = ref.watch(authProvider.select((s) => s.user?.id));
-  if (userId == null) return Future.value(const []);
-  return ref.read(portalRepositoryProvider).fetchDocuments();
+final portalProjectsProvider = FutureProvider<List<PortalProject>>((ref) async {
+  final snap = await ref.watch(portalSnapshotProvider.future);
+  return snap.projects;
 });
 
-final portalInvoicesProvider = FutureProvider<List<PortalInvoice>>((ref) {
-  final userId = ref.watch(authProvider.select((s) => s.user?.id));
-  if (userId == null) return Future.value(const []);
-  return ref.read(portalRepositoryProvider).fetchInvoices();
+final portalDocumentsProvider =
+    FutureProvider<List<PortalDocument>>((ref) async {
+  final snap = await ref.watch(portalSnapshotProvider.future);
+  return snap.documents;
 });
 
-final portalSubscriptionsProvider = FutureProvider<List<PortalSubscription>>((ref) {
-  final userId = ref.watch(authProvider.select((s) => s.user?.id));
-  if (userId == null) return Future.value(const []);
-  return ref.read(portalRepositoryProvider).fetchSubscriptions();
+final portalInvoicesProvider = FutureProvider<List<PortalInvoice>>((ref) async {
+  final snap = await ref.watch(portalSnapshotProvider.future);
+  return snap.invoices;
 });
 
-final portalNotificationsProvider = FutureProvider<List<PortalNotification>>((ref) {
-  final userId = ref.watch(authProvider.select((s) => s.user?.id));
-  if (userId == null) return Future.value(const []);
-  return ref.read(portalRepositoryProvider).fetchNotifications();
+final portalSubscriptionsProvider =
+    FutureProvider<List<PortalSubscription>>((ref) async {
+  final snap = await ref.watch(portalSnapshotProvider.future);
+  return snap.subscriptions;
 });
 
-final portalTicketsProvider = FutureProvider<List<PortalTicket>>((ref) {
-  final userId = ref.watch(authProvider.select((s) => s.user?.id));
-  if (userId == null) return Future.value(const []);
-  return ref.read(portalRepositoryProvider).fetchTickets();
+final portalNotificationsProvider =
+    FutureProvider<List<PortalNotification>>((ref) async {
+  final snap = await ref.watch(portalSnapshotProvider.future);
+  return snap.notifications;
+});
+
+final portalTicketsProvider = FutureProvider<List<PortalTicket>>((ref) async {
+  final snap = await ref.watch(portalSnapshotProvider.future);
+  return snap.tickets;
 });
 
 final portalMilestonesProvider =
-    FutureProvider.family<List<PortalMilestone>, String>((ref, projectId) {
-  final userId = ref.watch(authProvider.select((s) => s.user?.id));
-  if (userId == null) return Future.value(const []);
-  return ref.read(portalRepositoryProvider).fetchMilestones(projectId);
+    FutureProvider.family<List<PortalMilestone>, String>((ref, projectId) async {
+  final snap = await ref.watch(portalSnapshotProvider.future);
+  return snap.milestones
+      .where((m) => m.projectId.isEmpty || m.projectId == projectId)
+      .toList();
 });
 
 final portalTasksProvider =
-    FutureProvider.family<List<PortalTask>, String>((ref, projectId) {
-  final userId = ref.watch(authProvider.select((s) => s.user?.id));
-  if (userId == null) return Future.value(const []);
-  return ref.read(portalRepositoryProvider).fetchTasks(projectId);
+    FutureProvider.family<List<PortalTask>, String>((ref, projectId) async {
+  final snap = await ref.watch(portalSnapshotProvider.future);
+  return snap.tasks
+      .where((t) => t.projectId.isEmpty || t.projectId == projectId)
+      .toList();
 });
 
 final portalBriefingsProvider =
-    FutureProvider.family<List<PortalBriefing>, String>((ref, projectId) {
-  final userId = ref.watch(authProvider.select((s) => s.user?.id));
-  if (userId == null) return Future.value(const []);
-  return ref.read(portalRepositoryProvider).fetchBriefings(projectId);
+    FutureProvider.family<List<PortalBriefing>, String>((ref, projectId) async {
+  final snap = await ref.watch(portalSnapshotProvider.future);
+  return snap.briefings
+      .where((b) => b.projectId.isEmpty || b.projectId == projectId)
+      .toList();
 });

@@ -56,7 +56,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
               'Sign in to see delivery progress, weekly briefings, selected services, files, billing, and support.',
               style: TextStyle(color: SyncognixColors.textSecondary(context), fontSize: 14),
             ),
-            if (!AppConfig.isSupabaseConfigured) ...[
+            if (!AppConfig.isBackendConfigured) ...[
               const SizedBox(height: 14),
               const BackendConfigBanner(featureName: 'Client Portal Authentication'),
             ],
@@ -282,7 +282,7 @@ class _SignUpScreenState extends ConsumerState<SignUpScreen> {
               'Create a secure account. Your team can connect your services and active work after you confirm your email.',
               style: TextStyle(color: SyncognixColors.textSecondary(context), fontSize: 14),
             ),
-            if (!AppConfig.isSupabaseConfigured) ...[
+            if (!AppConfig.isBackendConfigured) ...[
               const SizedBox(height: 14),
               const BackendConfigBanner(featureName: 'Account Registration'),
             ],
@@ -471,13 +471,16 @@ class UpdatePasswordScreen extends ConsumerStatefulWidget {
 
 class _UpdatePasswordScreenState extends ConsumerState<UpdatePasswordScreen> {
   final _formKey = GlobalKey<FormState>();
+  final _currentPassCtrl = TextEditingController();
   final _newPassCtrl = TextEditingController();
   final _confirmPassCtrl = TextEditingController();
+  bool _obscureCurrent = true;
   bool _obscureNew = true;
   bool _obscureConfirm = true;
 
   @override
   void dispose() {
+    _currentPassCtrl.dispose();
     _newPassCtrl.dispose();
     _confirmPassCtrl.dispose();
     super.dispose();
@@ -508,6 +511,21 @@ class _UpdatePasswordScreenState extends ConsumerState<UpdatePasswordScreen> {
                 key: _formKey,
                 child: Column(
                   children: [
+                    TextFormField(
+                      controller: _currentPassCtrl,
+                      obscureText: _obscureCurrent,
+                      textInputAction: TextInputAction.next,
+                      autofillHints: const [AutofillHints.password],
+                      decoration: InputDecoration(
+                        labelText: 'Current password *',
+                        suffixIcon: IconButton(
+                          icon: Icon(_obscureCurrent ? Icons.visibility_outlined : Icons.visibility_off_outlined),
+                          onPressed: () => setState(() => _obscureCurrent = !_obscureCurrent),
+                        ),
+                      ),
+                      validator: (v) => (v == null || v.isEmpty) ? 'Enter your current password' : null,
+                    ),
+                    const SizedBox(height: 12),
                     TextFormField(
                       controller: _newPassCtrl,
                       obscureText: _obscureNew,
@@ -546,7 +564,10 @@ class _UpdatePasswordScreenState extends ConsumerState<UpdatePasswordScreen> {
                         if (!_formKey.currentState!.validate()) return;
                         final err = await ref
                             .read(authProvider.notifier)
-                            .updatePassword(_newPassCtrl.text);
+                            .updatePassword(
+                              currentPassword: _currentPassCtrl.text,
+                              newPassword: _newPassCtrl.text,
+                            );
                         if (!context.mounted) return;
                         if (err == null) {
                           ScaffoldMessenger.of(context).showSnackBar(

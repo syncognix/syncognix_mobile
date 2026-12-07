@@ -34,48 +34,36 @@ class _ContactScreenState extends State<ContactScreen> {
   Future<void> _submit() async {
     if (!_formKey.currentState!.validate()) return;
     setState(() => _submitting = true);
-    final client = AppServices.instance.supabase;
-    if (client != null) {
-      try {
-        await client.from('contact_messages').insert({
+    try {
+      await AppServices.instance.api.postJson(
+        '/contact',
+        {
           'name': _nameCtrl.text.trim(),
           'email': _emailCtrl.text.trim(),
           'phone': _phoneCtrl.text.trim(),
           'subject': _subjectCtrl.text.trim(),
           'message': _messageCtrl.text.trim(),
-        });
-        if (!mounted) return;
-        setState(() {
-          _submitting = false;
-          _submitted = true;
-        });
-        return;
-      } catch (e) {
-        if (!mounted) return;
-        setState(() => _submitting = false);
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text(AppServices.friendlyErrorMessage(e, fallback: 'Could not send message. Please try again.'))),
-        );
-        return;
-      }
-    }
-    if (!mounted) return;
-    setState(() => _submitting = false);
-    if (mounted) {
+        },
+        auth: false,
+      );
+      if (!mounted) return;
+      setState(() {
+        _submitting = false;
+        _submitted = true;
+      });
+    } catch (e) {
+      if (!mounted) return;
+      setState(() => _submitting = false);
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
+        SnackBar(
           content: Text(
-            'Opening your email app to send directly to contact@syncognix.com.',
+            AppServices.friendlyErrorMessage(
+              e,
+              fallback: 'Could not send message. Please try again.',
+            ),
           ),
         ),
       );
-      final subject = Uri.encodeComponent(_subjectCtrl.text.trim().isEmpty
-          ? 'Syncognix Inquiry from ${_nameCtrl.text.trim()}'
-          : _subjectCtrl.text.trim());
-      final body = Uri.encodeComponent(
-        'Name: ${_nameCtrl.text.trim()}\nEmail: ${_emailCtrl.text.trim()}\nPhone: ${_phoneCtrl.text.trim()}\n\n${_messageCtrl.text.trim()}',
-      );
-      AppServices.instance.openExternalUrl('mailto:${AppConfig.contactEmail}?subject=$subject&body=$body');
     }
   }
 
@@ -303,12 +291,10 @@ class _ProjectBriefScreenState extends State<ProjectBriefScreen> {
 
   Future<void> _submitBrief() async {
     setState(() => _submitting = true);
-    final client = AppServices.instance.supabase;
-    if (client != null) {
-      try {
-        final uid = client.auth.currentUser?.id;
-        await client.from('project_briefs').insert({
-          if (uid != null) 'user_id': uid,
+    try {
+      await AppServices.instance.api.postJson(
+        '/brief',
+        {
           'name': _nameCtrl.text.trim(),
           'email': _emailCtrl.text.trim(),
           'phone': _phoneCtrl.text.trim(),
@@ -320,35 +306,26 @@ class _ProjectBriefScreenState extends State<ProjectBriefScreen> {
           'project_detail': _detailCtrl.text.trim(),
           'timeline': _timeline,
           'budget': _budget,
-        });
-        if (!mounted) return;
-        setState(() {
-          _submitting = false;
-          _submitted = true;
-        });
-        return;
-      } catch (e) {
-        if (!mounted) return;
-        setState(() => _submitting = false);
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text(AppServices.friendlyErrorMessage(e, fallback: 'Could not submit project brief. Please try again.'))),
-        );
-        return;
-      }
-    }
-    if (!mounted) return;
-    setState(() => _submitting = false);
-    if (mounted) {
+        },
+        auth: AppServices.instance.api.isAuthenticated,
+      );
+      if (!mounted) return;
+      setState(() {
+        _submitting = false;
+        _submitted = true;
+      });
+    } catch (e) {
+      if (!mounted) return;
+      setState(() => _submitting = false);
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text('Opening your email app with your completed project brief.'),
+        SnackBar(
+          content: Text(
+            AppServices.friendlyErrorMessage(
+              e,
+              fallback: 'Could not submit project brief. Please try again.',
+            ),
+          ),
         ),
-      );
-      final body = Uri.encodeComponent(
-        'Name: ${_nameCtrl.text}\nEmail: ${_emailCtrl.text}\nPhone: ${_phoneCtrl.text}\nCompany: ${_companyCtrl.text}\nDirection: $_direction\nStage: $_stage\nTimeline: $_timeline\nBudget: $_budget\nOutcome: ${_outcomeCtrl.text}\nDetails: ${_detailCtrl.text}',
-      );
-      AppServices.instance.openExternalUrl(
-        'mailto:${AppConfig.contactEmail}?subject=Project%20Brief%20—%20${Uri.encodeComponent(_direction ?? "Syncognix")}&body=$body',
       );
     }
   }

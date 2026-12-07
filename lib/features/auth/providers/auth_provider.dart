@@ -1,13 +1,12 @@
 import 'dart:async';
-import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:shared_preferences/shared_preferences.dart';
-import 'package:supabase_flutter/supabase_flutter.dart';
 import '../../../core/config/app_config.dart';
 import '../../../core/services/app_services.dart';
+import '../../../core/services/syncognix_api_client.dart';
 
 class AuthStateData {
-  final User? user;
+  final SyncognixUser? user;
   final bool loading;
   final String? error;
   final bool biometricEnabled;
@@ -24,7 +23,7 @@ class AuthStateData {
   bool get isAuthenticated => user != null;
 
   AuthStateData copyWith({
-    User? user,
+    SyncognixUser? user,
     bool clearUser = false,
     bool? loading,
     String? error,
@@ -56,67 +55,48 @@ class AccountDeletionResult {
 }
 
 class AuthNotifier extends StateNotifier<AuthStateData> {
-  StreamSubscription<AuthState>? _sub;
-
-  static const String _serviceUnavailableMsg =
-      'Client portal service is temporarily unavailable. Please try again shortly or contact ${AppConfig.supportEmail}.';
-
   AuthNotifier() : super(const AuthStateData()) {
     _init();
   }
+
+  SyncognixApiClient get _api => AppServices.instance.api;
 
   Future<void> _init() async {
     await AppServices.instance.initialize();
     final prefs = await SharedPreferences.getInstance();
     final bioEnabled = prefs.getBool('biometric_enabled') ?? false;
-    final client = AppServices.instance.supabase;
-    if (client != null) {
-      state = state.copyWith(
-        user: client.auth.currentUser,
-        biometricEnabled: bioEnabled,
-      );
-      _sub = client.auth.onAuthStateChange.listen((data) {
-        final isRecovery = data.event == AuthChangeEvent.passwordRecovery;
-        state = state.copyWith(
-          user: data.session?.user,
-          clearUser: data.session?.user == null,
-          pendingPasswordRecovery:
-              isRecovery ? true : (data.session?.user == null ? false : null),
-        );
-      });
-    } else {
-      state = state.copyWith(biometricEnabled: bioEnabled);
-    }
-  }
+    final cached = _api.currentUser;
+    if (!mounted) return;
+    state = state.copyWith(
+      user: cached,
+      biometricEnabled: bioEnabled,
+    );
 
-  String _friendlyAuthError(AuthException e) {
-    final msg = e.message.toLowerCase();
-    if (msg.contains('error sending confirmation email') ||
-        msg.contains('error sending magic link') ||
-        msg.contains('error sending recovery email')) {
-      return 'We could not send the email right now. Please try again in a few minutes or contact ${AppConfig.supportEmail}.';
+    // Silently refresh session from Hostinger MySQL API if a token is stored
+    if (_api.token != null && _api.token!.isNotEmpty) {
+      try {
+        final data = await _api.getJson('/auth/session');
+        if (!mounted) return;
+        final userMap = data['user'] as Map<String, dynamic>?;
+        if (userMap != null) {
+          final freshUser = SyncognixUser.fromMap(userMap);
+          await _api.updateCachedUser(freshUser);
+          if (!mounted) return;
+          state = state.copyWith(user: freshUser);
+        }
+      } on ApiException catch (e) {
+        if (e.statusCode == 401) {
+          await _api.clearSession();
+          if (!mounted) return;
+          state = state.copyWith(clearUser: true);
+        }
+      } catch (_) {
+        // Keep cached user when offline.
+      }
     }
-    if (msg.contains('invalid login credentials')) {
-      return 'Incorrect email or password. Please check your credentials and try again.';
-    }
-    if (msg.contains('email not confirmed')) {
-      return 'Please confirm your email address using the link we sent before signing in.';
-    }
-    if (msg.contains('user already registered')) {
-      return 'An account with this email already exists. Try signing in instead.';
-    }
-    if (msg.contains('rate limit') || msg.contains('too many requests')) {
-      return 'Too many attempts. Please wait a moment before trying again.';
-    }
-    if (msg.contains('same password') || msg.contains('different from the old')) {
-      return 'Please choose a new password that is different from your current password.';
-    }
-    return e.message;
   }
 
   Future<String?> signInWithPassword(String email, String password) async {
-    final client = AppServices.instance.supabase;
-    if (client == null) return _serviceUnavailableMsg;
     if (!AppServices.isValidEmail(email)) {
       return 'Please enter a valid email address.';
     }
@@ -125,51 +105,54 @@ class AuthNotifier extends StateNotifier<AuthStateData> {
     }
     state = state.copyWith(loading: true, clearError: true);
     try {
-      final res = await client.auth.signInWithPassword(
-        email: email.trim(),
-        password: password,
+      final data = await _api.postJson(
+        '/auth/login',
+        {'email': email.trim(), 'password': password},
+        auth: false,
       );
-      state = state.copyWith(user: res.user, loading: false);
+      final token = data['token']?.toString() ?? '';
+      final userMap = data['user'] as Map<String, dynamic>?;
+      if (token.isEmpty || userMap == null) {
+        throw const ApiException(
+          500,
+          'Unexpected response from Syncognix server. Please try again.',
+        );
+      }
+      final user = SyncognixUser.fromMap(userMap);
+      await _api.saveSession(token, user);
+      if (!mounted) return null;
+      state = state.copyWith(user: user, loading: false);
       return null;
-    } on AuthException catch (e) {
-      final msg = _friendlyAuthError(e);
-      state = state.copyWith(loading: false, error: msg);
-      return msg;
     } catch (e) {
       final msg = AppServices.friendlyErrorMessage(
         e,
-        fallback: 'Unable to sign in. Please check your connection and try again.',
+        fallback:
+            'Unable to sign in. Please check your credentials and try again.',
       );
-      state = state.copyWith(loading: false, error: msg);
+      if (mounted) state = state.copyWith(loading: false, error: msg);
       return msg;
     }
   }
 
   Future<String?> sendMagicLink(String email) async {
-    final client = AppServices.instance.supabase;
-    if (client == null) return _serviceUnavailableMsg;
     if (!AppServices.isValidEmail(email)) {
       return 'Please enter a valid account email address.';
     }
     state = state.copyWith(loading: true, clearError: true);
     try {
-      await client.auth.signInWithOtp(
-        email: email.trim(),
-        shouldCreateUser: false,
-        emailRedirectTo: kIsWeb ? null : AppConfig.authCallbackUrl,
+      await _api.postJson(
+        '/auth/magic-link',
+        {'email': email.trim()},
+        auth: false,
       );
-      state = state.copyWith(loading: false);
+      if (mounted) state = state.copyWith(loading: false);
       return null;
-    } on AuthException catch (e) {
-      final msg = _friendlyAuthError(e);
-      state = state.copyWith(loading: false, error: msg);
-      return msg;
     } catch (e) {
       final msg = AppServices.friendlyErrorMessage(
         e,
         fallback: 'Unable to send sign-in link right now. Please try again.',
       );
-      state = state.copyWith(loading: false, error: msg);
+      if (mounted) state = state.copyWith(loading: false, error: msg);
       return msg;
     }
   }
@@ -181,107 +164,98 @@ class AuthNotifier extends StateNotifier<AuthStateData> {
     required String email,
     required String password,
   }) async {
-    final client = AppServices.instance.supabase;
-    if (client == null) return _serviceUnavailableMsg;
     if (!AppServices.isValidEmail(email)) {
       return 'Please enter a valid work email address.';
     }
     state = state.copyWith(loading: true, clearError: true);
     try {
-      final res = await client.auth.signUp(
-        email: email.trim(),
-        password: password,
-        emailRedirectTo: kIsWeb ? null : AppConfig.authCallbackUrl,
-        data: {
+      await _api.postJson(
+        '/auth/register',
+        {
           'first_name': firstName.trim(),
           'last_name': lastName.trim(),
           'company_name': company.trim(),
+          'email': email.trim(),
+          'password': password,
         },
+        auth: false,
       );
-      state = state.copyWith(user: res.user, loading: false);
+      if (mounted) state = state.copyWith(loading: false);
       return null;
-    } on AuthException catch (e) {
-      final msg = _friendlyAuthError(e);
-      state = state.copyWith(loading: false, error: msg);
-      return msg;
     } catch (e) {
       final msg = AppServices.friendlyErrorMessage(
         e,
         fallback: 'Unable to create your account right now. Please try again.',
       );
-      state = state.copyWith(loading: false, error: msg);
+      if (mounted) state = state.copyWith(loading: false, error: msg);
       return msg;
     }
   }
 
   Future<String?> resetPassword(String email) async {
-    final client = AppServices.instance.supabase;
-    if (client == null) return _serviceUnavailableMsg;
     if (!AppServices.isValidEmail(email)) {
       return 'Please enter a valid account email address.';
     }
     state = state.copyWith(loading: true, clearError: true);
     try {
-      await client.auth.resetPasswordForEmail(
-        email.trim(),
-        redirectTo: kIsWeb ? null : AppConfig.authCallbackUrl,
+      await _api.postJson(
+        '/auth/forgot-password',
+        {'email': email.trim()},
+        auth: false,
       );
-      state = state.copyWith(loading: false);
+      if (mounted) state = state.copyWith(loading: false);
       return null;
-    } on AuthException catch (e) {
-      final msg = _friendlyAuthError(e);
-      state = state.copyWith(loading: false, error: msg);
-      return msg;
     } catch (e) {
       final msg = AppServices.friendlyErrorMessage(
         e,
         fallback: 'Unable to send reset email right now. Please try again.',
       );
-      state = state.copyWith(loading: false, error: msg);
+      if (mounted) state = state.copyWith(loading: false, error: msg);
       return msg;
     }
   }
 
-  Future<String?> updatePassword(String newPassword) async {
-    final client = AppServices.instance.supabase;
-    if (client == null || client.auth.currentUser == null) {
-      return 'Please sign in or open your recovery link before setting a new password.';
+  Future<String?> updatePassword({
+    required String currentPassword,
+    required String newPassword,
+  }) async {
+    if (!_api.isAuthenticated) {
+      return 'Please sign in before changing your password.';
+    }
+    if (currentPassword.isEmpty) {
+      return 'Please enter your current password.';
     }
     if (newPassword.length < 8) {
       return 'Password must be at least 8 characters long.';
     }
     state = state.copyWith(loading: true, clearError: true);
     try {
-      final res = await client.auth.updateUser(
-        UserAttributes(password: newPassword),
-      );
-      state = state.copyWith(
-        user: res.user ?? state.user,
-        loading: false,
-        pendingPasswordRecovery: false,
-      );
+      await _api.postJson('/auth/password', {
+        'current_password': currentPassword,
+        'new_password': newPassword,
+      });
+      if (mounted) {
+        state = state.copyWith(loading: false, pendingPasswordRecovery: false);
+      }
       return null;
-    } on AuthException catch (e) {
-      final msg = _friendlyAuthError(e);
-      state = state.copyWith(loading: false, error: msg);
-      return msg;
     } catch (e) {
       final msg = AppServices.friendlyErrorMessage(
         e,
         fallback: 'Unable to update password right now. Please try again.',
       );
-      state = state.copyWith(loading: false, error: msg);
+      if (mounted) state = state.copyWith(loading: false, error: msg);
       return msg;
     }
   }
 
-  /// Permanently deletes the signed-in user's account via the `delete_own_account`
-  /// Supabase RPC when deployed, or records an authenticated high-priority account
-  /// deletion request in `support_tickets` and signs the user out cleanly.
+  void syncUser(SyncognixUser user) {
+    state = state.copyWith(user: user);
+  }
+
+  /// Permanently deletes the signed-in user's account in Hostinger MySQL
+  /// (Better Auth tables + profile retirement) via DELETE /api/mobile/auth/account.
   Future<AccountDeletionResult> deleteAccount() async {
-    final client = AppServices.instance.supabase;
-    final user = client?.auth.currentUser;
-    if (client == null || user == null) {
+    if (!_api.isAuthenticated) {
       return const AccountDeletionResult(
         success: false,
         deletedImmediately: false,
@@ -291,38 +265,10 @@ class AuthNotifier extends StateNotifier<AuthStateData> {
 
     state = state.copyWith(loading: true, clearError: true);
     try {
-      await client.rpc('delete_own_account');
+      final res = await _api.deleteJson('/auth/account');
       await _clearLocalSessionPreferences();
-      try {
-        await client.auth.signOut();
-      } catch (_) {}
-      state = state.copyWith(
-        clearUser: true,
-        clearError: true,
-        loading: false,
-        biometricEnabled: false,
-        pendingPasswordRecovery: false,
-      );
-      return const AccountDeletionResult(
-        success: true,
-        deletedImmediately: true,
-        message: 'Your Syncognix account and associated portal data have been permanently deleted.',
-      );
-    } catch (_) {
-      // Fallback: submit an authenticated deletion request ticket so the request
-      // is recorded and honored even before the SQL RPC is deployed on Supabase.
-      try {
-        final platform = kIsWeb ? 'web' : defaultTargetPlatform.name;
-        await client.from('support_tickets').insert({
-          'user_id': user.id,
-          'subject': 'Account Deletion Request',
-          'message':
-              'User (${user.email ?? user.id}) requested permanent deletion of their Syncognix Client Portal account and associated personal data from the Syncognix app ($platform).',
-          'priority': 'high',
-          'status': 'open',
-        });
-        await _clearLocalSessionPreferences();
-        await client.auth.signOut();
+      await _api.clearSession();
+      if (mounted) {
         state = state.copyWith(
           clearUser: true,
           clearError: true,
@@ -330,25 +276,25 @@ class AuthNotifier extends StateNotifier<AuthStateData> {
           biometricEnabled: false,
           pendingPasswordRecovery: false,
         );
-        return const AccountDeletionResult(
-          success: true,
-          deletedImmediately: false,
-          message:
-              'Your account deletion request has been submitted and you have been signed out. Our team will complete permanent deletion and confirm by email.',
-        );
-      } catch (e) {
-        final msg = AppServices.friendlyErrorMessage(
-          e,
-          fallback:
-              'Could not submit your account deletion request right now. Please try again or email ${AppConfig.supportEmail}.',
-        );
-        state = state.copyWith(loading: false, error: msg);
-        return AccountDeletionResult(
-          success: false,
-          deletedImmediately: false,
-          message: msg,
-        );
       }
+      return AccountDeletionResult(
+        success: true,
+        deletedImmediately: res['deletedImmediately'] == true,
+        message: res['message']?.toString() ??
+            'Your Syncognix account and associated portal data have been permanently deleted.',
+      );
+    } catch (e) {
+      final msg = AppServices.friendlyErrorMessage(
+        e,
+        fallback:
+            'Could not delete your account right now. Please try again or email ${AppConfig.supportEmail}.',
+      );
+      if (mounted) state = state.copyWith(loading: false, error: msg);
+      return AccountDeletionResult(
+        success: false,
+        deletedImmediately: false,
+        message: msg,
+      );
     }
   }
 
@@ -364,23 +310,19 @@ class AuthNotifier extends StateNotifier<AuthStateData> {
   }
 
   Future<void> signOut() async {
-    final client = AppServices.instance.supabase;
-    if (client != null) {
-      try {
-        await client.auth.signOut();
-      } catch (_) {}
+    try {
+      if (_api.token != null && _api.token!.isNotEmpty) {
+        await _api.postJson('/auth/logout', const {});
+      }
+    } catch (_) {}
+    await _api.clearSession();
+    if (mounted) {
+      state = state.copyWith(
+        clearUser: true,
+        clearError: true,
+        pendingPasswordRecovery: false,
+      );
     }
-    state = state.copyWith(
-      clearUser: true,
-      clearError: true,
-      pendingPasswordRecovery: false,
-    );
-  }
-
-  @override
-  void dispose() {
-    _sub?.cancel();
-    super.dispose();
   }
 }
 

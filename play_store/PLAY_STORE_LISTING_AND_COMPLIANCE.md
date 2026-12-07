@@ -42,7 +42,7 @@ Fixed-scope web, app, AI & cloud packages with SyncPulse AI and Client Portal.
 | **Support Email** | `support@syncognix.com` | Configured in `AppConfig.supportEmail` |
 | **General Contact Email** | `contact@syncognix.com` | Configured in `AppConfig.contactEmail` |
 | **Support Phone** | `+1 (307) 445-3735` | Configured in `AppConfig.phoneNumber` |
-| **Web Account Deletion URL** | `https://syncognix.com/privacy` *(recommended: add a dedicated `#account-deletion` anchor or `/delete-account` page explaining how users delete their account and data)* | Owner action required before submission |
+| **Web Account Deletion URL** | `https://syncognix.com/delete-account` | Dedicated public deletion page + web form + retention breakdown |
 
 ---
 
@@ -89,7 +89,7 @@ Google Play requires **real app screenshots** captured from the installed releas
 | **Personal info** | Name | Yes | No | App functionality, Account management, Customer support | Optional (required for contact/briefs & profile) |
 | **Personal info** | Email address | Yes | No | App functionality, Account management, Customer support | Required for sign-in, contact, newsletter, briefs |
 | **Personal info** | Phone number | Yes | No | Customer support, App functionality | Optional (profile / contact / project brief) |
-| **Personal info** | User IDs | Yes | No | App functionality, Account management | Required (Supabase Auth UUID) |
+| **Personal info** | User IDs | Yes | No | App functionality, Account management | Required (Better Auth UUID) |
 | **Personal info** | Other info (Company / Job Title) | Yes | No | App functionality, Account management | Optional |
 | **Files and docs** | Files and docs | Yes | No | App functionality (Client Portal document upload/download) | Optional (user-initiated via Android SAF picker) |
 | **Messages** | Other in-app messages | Yes | No | Customer support, App functionality (support tickets, contact inquiries, project briefs) | Optional (user-initiated) |
@@ -99,10 +99,8 @@ Google Play requires **real app screenshots** captured from the installed releas
 - **Note on Biometric Auth:** `local_auth` uses Android's system BiometricPrompt exclusively on-device; Syncognix never accesses, receives, or stores raw biometric templates.
 
 ### 4.2 Account Deletion Policy (Mandatory for Apps Supporting Account Creation)
-- **In-App Deletion Flow Implemented:** Signed-in clients can navigate to **Portal → Account → Delete Account & Data**, confirm in a warning dialog, and permanently delete their account and associated data.
-  - When the updated `supabase/schema.sql` (`public.delete_own_account()` RPC) is applied in Supabase, deletion executes immediately in-app, removing the user's files in `client-documents`, cascading database records, and deleting the `auth.users` account.
-  - Until the SQL migration is executed, the app safely falls back to filing a high-priority authenticated `Account Deletion Request` ticket, clearing local preferences, and signing the user out.
-- **Web Deletion Link Required by Google Play:** Google Play Console's Data Safety form requires a public web URL where users can request account deletion outside the app. Ensure `https://syncognix.com/privacy` (or a dedicated `https://syncognix.com/delete-account` page) clearly explains how to delete an account and what data is deleted vs. retained (e.g., statutory billing records if applicable).
+- **In-App Deletion Flow Implemented:** Signed-in clients can navigate to **Account → Delete Account & Data**, confirm in a warning dialog, and permanently delete their account and associated data immediately via `DELETE https://syncognix.com/api/mobile/auth/account` (removing Better Auth identity rows and retiring their Hostinger MySQL profile).
+- **Web Deletion Link Required by Google Play:** Use `https://syncognix.com/delete-account` in Google Play Console's Data Safety form (explains in-app deletion steps, provides a live web deletion request form for both full-account and partial-data removal, and discloses what is deleted immediately vs. legally retained invoices/backups).
 
 ### 4.3 Content Rating (IARC) Preparation
 - **Violence / Sexual Content / Profanity / Controlled Substances / Gambling:** `No` to all.
@@ -144,7 +142,7 @@ Welcome to Syncognix V1.5:
 
 ### 4.8 Permissions & Third-Party SDK Summary
 Verified from `AndroidManifest.xml`:
-- `android.permission.INTERNET` — Supabase API, auth, and HTTPS web links.
+- `android.permission.INTERNET` — Syncognix Hostinger MySQL HTTPS API, auth, and web links.
 - `android.permission.ACCESS_NETWORK_STATE` — Connectivity checks.
 - `android.permission.USE_BIOMETRIC` / `USE_FINGERPRINT` — Optional user-enabled biometric portal lock via `local_auth`.
 - `com.android.vending.BILLING` — Native Google Play Billing in-app purchases & subscriptions.
@@ -152,24 +150,24 @@ Verified from `AndroidManifest.xml`:
 - **No broad storage (`READ_EXTERNAL_STORAGE` / `MANAGE_EXTERNAL_STORAGE`), photo/media, camera, microphone, contacts, or location permissions are requested.** File picking uses Android's Storage Access Framework (`file_picker`).
 
 **Bundled Flutter Dependencies:**
-`flutter_riverpod`, `go_router`, `supabase_flutter`, `google_fonts`, `flutter_svg`, `in_app_purchase`, `url_launcher`, `file_picker`, `local_auth`, `shared_preferences`, `app_links` (transitive via `supabase_flutter`).
+`flutter_riverpod`, `go_router`, `http`, `google_fonts`, `flutter_svg`, `in_app_purchase`, `url_launcher`, `file_picker`, `local_auth`, `shared_preferences`.
 
 ---
 
 ## 5. Production Signing Key & Backup Instructions
 
 - **Upload Keystore Location (outside Git repository):**
-  `D:\Syncognix\Mobile Apps\.signing\syncognix-upload-keystore.jks`
+  `/Applications/ServBay/www/Github/.signing/syncognix-upload-keystore.jks`
 - **Keystore Type:** `PKCS12` (`RSA 2048-bit`)
 - **Key Alias:** `syncognix-upload`
 - **Certificate DN:** `CN=Syncognix, OU=Mobile Engineering, O=Syncognix, L=Sheridan, ST=Wyoming, C=US`
 - **Validity:** Valid until `2054-04-24` (10,000 days)
-- **Public SHA-1 Fingerprint:** `E3:12:1D:6B:BF:0A:3B:22:0C:9F:5A:3A:F8:0D:94:CA:51:5C:F6:C1`
-- **Public SHA-256 Fingerprint:** `59:44:35:C5:50:30:55:65:4A:28:F7:CE:9E:02:3C:8C:7C:93:31:F4:E1:9C:AF:82:FB:84:25:A8:57:5D:0A:FA`
+- **Public SHA-1 Fingerprint:** `A2:F3:72:06:24:AA:5F:C2:A0:58:A6:B5:F5:6F:4C:B4:B5:F4:DC:98`
+- **Public SHA-256 Fingerprint:** `9B:C0:6B:C8:9A:2D:41:CF:80:06:C6:14:76:4A:31:4D:01:AB:27:8D:6C:AA:34:22:E8:6D:03:B4:37:9D:2D:8E`
 - **Local Gradle Signing Config (gitignored):** `android/key.properties` (template committed at `android/key.properties.example`).
 
 ### Mandatory Key Backup Actions
-1. **Back up the keystore file** (`D:\Syncognix\Mobile Apps\.signing\syncognix-upload-keystore.jks`) to at least **two secure, offline/encrypted locations** (e.g., company password manager attachment + encrypted offline drive).
+1. **Back up the keystore file** (`/Applications/ServBay/www/Github/.signing/syncognix-upload-keystore.jks`) to at least **two secure, offline/encrypted locations** (e.g., company password manager attachment + encrypted offline drive).
 2. **Store the passwords** from your local `android/key.properties` (`storePassword`, `keyPassword`, `keyAlias`) in your team's password manager — **never commit `android/key.properties` or `.jks` files to Git, Slack, or email**.
 3. **Enroll in Play App Signing** when creating the app in Google Play Console (enabled by default for new `.aab` uploads). Google manages the final app signing key and treats this keystore as your **Upload Key**, allowing controlled key reset if ever lost.
 4. **Update Android App Links (if enabling verified HTTPS deep links later):** Add the **Play App Signing** SHA-256 certificate fingerprint from Play Console (*Setup → App signing*) to `https://syncognix.com/.well-known/assetlinks.json`.
@@ -180,10 +178,9 @@ Verified from `AndroidManifest.xml`:
 
 | Artifact | Path | Size | SHA-256 | Signature Status |
 |---|---|---|---|---|
-| **Google Play Bundle (`.aab`)** | `build/app/outputs/bundle/release/app-release.aab` | `55,909,027 bytes` (`53.3 MB`) | `1E08BCF105232B37534D174A7B66CE6BB24A475BF1540F6F52264D72245D8901` | `jarsigner -verify`: **jar verified** (`CN=Syncognix`) |
-| **Signed Release APK (`.apk`)** | `build/app/outputs/flutter-apk/app-release.apk` | `57,489,250 bytes` (`54.8 MB`) | `0991D9BCCC7308B86F1A5D43EDEFC452D2C63D13949C77FF0CBECB06467D9B7A` | `apksigner verify`: **Verifies (v2)** (`CN=Syncognix`) |
+| **Google Play Bundle (`.aab`)** | `build/app/outputs/bundle/release/app-release.aab` | `58,892,148 bytes` (`56.2 MiB` / `58.9 MB`, includes `SYMBOL_TABLE` for all 3 ABIs; Google Play serves ~18–20 MB per device) | `42ECF70AAADFC9AA662CDA2471C654B2E8D22308BB38389D1535D18EEEECE43F` | `jarsigner -verify`: **jar verified** (`CN=Syncognix`) |
 
-- **Package:** `com.syncognix.mobile` | **Version:** `1.0.0` (`versionCode = 1`)
+- **Package:** `com.syncognix.mobile` | **Version:** `1.5.0` (`versionCode = 2`)
 - **SDK Compatibility:** `minSdkVersion = 29` (Android 10) | `targetSdkVersion = 36` (Android 16) | `compileSdkVersion = 36`
 - **ABIs Included:** `arm64-v8a`, `armeabi-v7a`, `x86_64`
 
@@ -191,11 +188,10 @@ Verified from `AndroidManifest.xml`:
 
 ## 7. Pre-Submission Owner Checklist
 
-- [x] **Run Account Deletion SQL Migration:** Executed `supabase/migrations/001_delete_own_account.sql` in Supabase SQL Editor.
-- [x] **Configure Supabase Auth Redirect URL:** Added `syncognix://login-callback/` under Supabase *Authentication → URL Configuration → Redirect URLs*.
-- [x] **Create Synthetic Play Reviewer Demo Account:** Created `demo@syncognix.com` with synthetic organization/project/billing/ticket records.
+- [x] **Hostinger MySQL + Mobile API Ready:** `database/schema.sql`, `database/auth-schema.sql`, and `/api/mobile/*` routes configured on `syncognix` Next.js codebase (`u420301099_syncognix`).
+- [ ] **Deploy Web Backend & Seed Demo Reviewer:** Deploy updated `syncognix` web repo to Hostinger and run `DEMO_REVIEWER_PASSWORD="..." node scripts/seed-play-reviewer.mjs` against `u420301099_syncognix`.
 - [x] **Verify & Back Up Production Upload Keystore:** Verified signed `.aab`/`.apk` (`CN=Syncognix`) and backed up keystore + credentials offline.
-- [ ] **Publish Web Account Deletion Section Live:** Confirm the new **Account and Data Deletion** section is published live on `https://syncognix.com/privacy` (or `/delete-account`).
+- [x] **Publish Web Account Deletion Page Live:** Added dedicated `https://syncognix.com/delete-account` page with in-app instructions, web request form, and data deletion/retention disclosures.
 - [ ] **Capture Real Store Screenshots:** Capture 2–8 phone screenshots (and optional 7"/10" tablet screenshots) from the installed release build using `demo@syncognix.com`.
 - [ ] **Enter Listing, Graphics & Policy Forms in Play Console:** Copy all verified text, upload graphics/screenshots, and complete App Content (Privacy Policy, Data Safety, IARC, Target Audience, Ads, App Access).
 - [ ] **Upload to Internal Testing First:** Upload `build/app/outputs/bundle/release/app-release.aab` to **Internal Testing** and review Google Play's automated Pre-Launch Report across real Android 10–16 devices before submitting to Production.

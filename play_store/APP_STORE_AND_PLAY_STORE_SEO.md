@@ -103,7 +103,7 @@ Welcome to Syncognix V1.5:
 *(Reuse the clean Google Play Full Description above, replacing "Google Play Billing" with "Apple In-App Purchase" / "App Store Subscriptions" to satisfy Apple Guideline 3.1.1 & 2.3.10 — never mention "Google Play" in iOS App Store metadata!)*
 
 ### Apple App Privacy Nutrition Labels
-- **Data Linked to You (Not Used to Track You):** Contact Info (Name, Email, Phone), User ID (Supabase UUID), User Content (Project briefs, support tickets, portal files).
+- **Data Linked to You (Not Used to Track You):** Contact Info (Name, Email, Phone), User ID (Better Auth UUID), User Content (Project briefs, support tickets, portal files).
 - **Data Not Collected:** Location, Contacts, Browsing History, Diagnostics/Crash Ad SDKs, Advertising Data.
 
 ---
@@ -217,6 +217,7 @@ These items require your private accounts, keys, or admin credentials and cannot
    - Run once in Terminal: `sudo xcode-select -s /Applications/Xcode.app/Contents/Developer`
    - Open `ios/Runner.xcworkspace` in Xcode, set **Bundle Identifier** to `com.syncognix.mobile`, select your **Apple Developer Team**, add **Associated Domains** (`applinks:syncognix.com`), and enable **In-App Purchase** capability.
    - Register matching IAP & Subscription SKUs in **App Store Connect**, upload the build via Xcode Organizer / Transporter, and paste the Apple ASO copy + 100-char keywords above.
-5. **Website & Supabase Live Confirmations:**
+5. **Hostinger Website & MySQL Deploy (`u420301099_syncognix`):**
+   - Deploy the updated `/Applications/ServBay/www/Github/syncognix` Next.js build (with `app/api/mobile/*` and `bearer()` Better Auth plugin) to Hostinger.
+   - Run `npm run db:migrate` (if not already up to date) and seed your reviewer account with `DEMO_REVIEWER_PASSWORD="YourStrongPassword!2026" node scripts/seed-play-reviewer.mjs`.
    - Publish `/.well-known/assetlinks.json`, `/.well-known/apple-app-site-association`, and a visible **Account Deletion** section on `https://syncognix.com/privacy`.
-   - Apply the hardened RLS policies from `supabase/schema.sql` (`profiles` `INSERT` + `UPDATE` `with check`) in your live Supabase SQL Editor.

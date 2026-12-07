@@ -1,30 +1,31 @@
 /// Runtime configuration for Syncognix Web, Android & iOS.
 ///
-/// Uses the public Supabase URL and Publishable Key (protected by Row Level
-/// Security). Can still be overridden at build time via `--dart-define`.
+/// Connects securely over HTTPS to Syncognix's Next.js + Hostinger MySQL API
+/// (`https://syncognix.com/api/mobile/*`). Can be overridden at build time via
+/// `--dart-define=SITE_BASE_URL=...` or `--dart-define=API_BASE_URL=...`.
 ///
-/// SECURITY: Never embed a Supabase `service_role` or `sb_secret_` key here.
+/// SECURITY: Database credentials never exist in the mobile app. All MySQL
+/// queries run strictly on the server behind Better Auth Bearer tokens.
 class AppConfig {
   const AppConfig._();
 
-  static const String supabaseUrl = String.fromEnvironment(
-    'SUPABASE_URL',
-    defaultValue: 'https://gedmamhxqbwiauisqtjk.supabase.co',
-  );
-  static const String supabaseAnonKey = String.fromEnvironment(
-    'SUPABASE_ANON_KEY',
-    defaultValue: 'sb_publishable_TJgotowPxD90TuPmzzWO9g_uCMc99W8',
-  );
   static const String siteBaseUrl = String.fromEnvironment(
     'SITE_BASE_URL',
     defaultValue: 'https://syncognix.com',
   );
+
+  static const String apiBaseUrl = String.fromEnvironment(
+    'API_BASE_URL',
+    defaultValue: '$siteBaseUrl/api/mobile',
+  );
+
+  static const String syncPulseApiUrl = '$siteBaseUrl/api/syncpulse';
+
   static const String deepLinkScheme = 'syncognix';
   static const String deepLinkHost = 'syncognix.com';
   static const String authCallbackUrl = '$deepLinkScheme://login-callback/';
 
-  static bool get isSupabaseConfigured =>
-      supabaseUrl.isNotEmpty && supabaseAnonKey.isNotEmpty;
+  static bool get isBackendConfigured => apiBaseUrl.trim().isNotEmpty;
 
   static const String privacyPolicyUrl = '$siteBaseUrl/privacy';
   static const String termsOfServiceUrl = '$siteBaseUrl/terms';

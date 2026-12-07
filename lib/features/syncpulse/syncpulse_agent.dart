@@ -5,6 +5,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 import 'package:go_router/go_router.dart';
+import '../../core/services/app_services.dart';
 import '../../core/theme/syncognix_theme.dart';
 import '../../core/widgets/right_side_drawer.dart';
 import '../../core/widgets/syncognix_motion.dart';
@@ -381,23 +382,76 @@ class _SyncPulseConversationState
     }
   }
 
-  void _sendPrompt(String raw) {
+  Future<void> _sendPrompt(String raw) async {
     final text = raw.trim();
     if (text.isEmpty) return;
     _inputCtrl.clear();
 
     final catalog = ref.read(servicesCatalogProvider).valueOrNull;
-    final reply = _buildReply(text, catalog);
+    final localReply = _buildReply(text, catalog);
+
+    // Show user message immediately and try live SyncPulse LLM on syncognix.com;
+    // fall back instantaneously to our grounded local matcher if offline.
+    final history = _messages
+        .where((m) => m.text.isNotEmpty)
+        .take(6)
+        .map((m) => {
+              'role': m.fromUser ? 'user' : 'assistant',
+              'content': m.text,
+            })
+        .toList();
 
     setState(() {
       _messages.add(_PulseMessage(fromUser: true, text: text));
-      _messages.add(reply);
     });
+    _scrollToBottom();
 
+    _PulseMessage finalReply = localReply;
+    try {
+      final live = await AppServices.instance.api.askSyncPulse(
+        message: text,
+        history: history,
+      );
+      final answer = live['answer']?.toString().trim() ?? '';
+      if (answer.isNotEmpty) {
+        final rawActions = live['actions'];
+        String? route = localReply.quickRoute;
+        String? routeLabel = localReply.quickRouteLabel;
+        if (rawActions is List && rawActions.isNotEmpty) {
+          final first = rawActions.first;
+          if (first is Map) {
+            final href = first['href']?.toString() ?? '';
+            final label = first['label']?.toString() ?? '';
+            if (href.startsWith('/') && label.isNotEmpty) {
+              route = href;
+              routeLabel = label;
+            }
+          }
+        }
+        finalReply = _PulseMessage(
+          fromUser: false,
+          text: answer,
+          matches: localReply.matches,
+          quickRoute: route,
+          quickRouteLabel: routeLabel,
+        );
+      }
+    } catch (_) {
+      // Offline or unreachable: use grounded local Syncognix catalog matcher.
+    }
+
+    if (!mounted) return;
+    setState(() {
+      _messages.add(finalReply);
+    });
+    _scrollToBottom();
+  }
+
+  void _scrollToBottom() {
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (_scrollCtrl.hasClients) {
         _scrollCtrl.animateTo(
-          _scrollCtrl.position.maxScrollExtent + 120,
+          _scrollCtrl.position.maxScrollExtent + 160,
           duration: const Duration(milliseconds: 280),
           curve: Curves.easeOutCubic,
         );

@@ -277,7 +277,7 @@ class GooglePlayBillingNotifier extends StateNotifier<PlayBillingState> {
           if (purchase.pendingCompletePurchase && iap != null) {
             await iap.completePurchase(purchase);
           }
-          await _recordOrderInSupabase(purchase);
+          await _recordOrderInBackend(purchase);
           if (!mounted) return;
           state = state.copyWith(
             purchasePending: false,
@@ -318,18 +318,15 @@ class GooglePlayBillingNotifier extends StateNotifier<PlayBillingState> {
     }
   }
 
-  Future<void> _recordOrderInSupabase(PurchaseDetails purchase) async {
-    final client = AppServices.instance.supabase;
-    final uid = client?.auth.currentUser?.id;
-    if (client == null || uid == null) return;
+  Future<void> _recordOrderInBackend(PurchaseDetails purchase) async {
+    final api = AppServices.instance.api;
+    if (!api.isAuthenticated) return;
     try {
-      await client.from('support_tickets').insert({
-        'user_id': uid,
-        'subject': 'Google Play Order · ${purchase.productID}',
-        'message':
-            'Confirmed Google Play purchase (Order ID: ${purchase.purchaseID ?? "pending"}, SKU: ${purchase.productID}, Status: ${purchase.status.name}). Ready for kickoff and written scope confirmation.',
-        'priority': 'high',
-        'status': 'open',
+      await api.postJson('/play-orders', {
+        'product_id': purchase.productID,
+        'purchase_id': purchase.purchaseID ?? 'pending',
+        'status': purchase.status.name,
+        'platform': kIsWeb ? 'web' : defaultTargetPlatform.name,
       });
     } catch (_) {
       // Never block purchase completion if optional telemetry log fails.

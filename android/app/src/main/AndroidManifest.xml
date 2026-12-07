@@ -27,10 +27,10 @@
               android:name="io.flutter.embedding.android.NormalTheme"
               android:resource="@style/NormalTheme"
               />
-            <!-- Let app_links / supabase_flutter handle syncognix:// auth callbacks cleanly -->
+            <!-- Enable Flutter GoRouter deep linking for syncognix:// & https://syncognix.com App Links -->
             <meta-data
                 android:name="flutter_deeplinking_enabled"
-                android:value="false" />
+                android:value="true" />
             <intent-filter>
                 <action android:name="android.intent.action.MAIN"/>
                 <category android:name="android.intent.category.LAUNCHER"/>
