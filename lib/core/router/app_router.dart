@@ -13,6 +13,7 @@ import '../../features/services/presentation/category_services_screen.dart';
 import '../../features/services/presentation/service_detail_screen.dart';
 import '../../features/services/presentation/services_screen.dart';
 import '../../features/splash/presentation/splash_screen.dart';
+import '../../features/syncpulse/syncpulse_agent.dart';
 import '../theme/syncognix_theme.dart';
 import '../widgets/liquid_glass_nav_bar.dart';
 import '../widgets/syncognix_widgets.dart';
@@ -147,60 +148,69 @@ class _AppShell extends ConsumerWidget {
 
     if (isWide) {
       return Scaffold(
-        body: Column(
+        body: Stack(
           children: [
-            Container(
-              decoration: BoxDecoration(
-                color: SyncognixColors.navBg(context),
-                border: Border(bottom: BorderSide(color: SyncognixColors.border(context))),
-              ),
-              child: SafeArea(
-                bottom: false,
-                child: Container(
-                  height: 64,
-                  padding: const EdgeInsets.symmetric(horizontal: 24),
-                  child: ResponsiveContent(
-                    child: Row(
-                      children: [
-                        InkWell(
-                          onTap: () => navigationShell.goBranch(0),
-                          child: const SyncognixWordmark(height: 30),
-                        ),
-                        const SizedBox(width: 16),
-                        Expanded(
-                          child: SingleChildScrollView(
-                            scrollDirection: Axis.horizontal,
-                            child: Row(
-                              children: [
-                                _TopNavItem('Home', navigationShell.currentIndex == 0, () => navigationShell.goBranch(0)),
-                                _TopNavItem('Services (146)', navigationShell.currentIndex == 1, () => navigationShell.goBranch(1)),
-                                _TopNavItem('Solutions', false, () => context.push('/solutions')),
-                                _TopNavItem('Offers', false, () => context.push('/exclusive-offers')),
-                                _TopNavItem('Plans', false, () => context.push('/plans')),
-                                _TopNavItem('Portal', navigationShell.currentIndex == 2, () => navigationShell.goBranch(2)),
-                                _TopNavItem('Support', navigationShell.currentIndex == 3, () => navigationShell.goBranch(3)),
-                                _TopNavItem('Account', navigationShell.currentIndex == 4, () => navigationShell.goBranch(4)),
-                              ],
+            Column(
+              children: [
+                Container(
+                  decoration: BoxDecoration(
+                    color: SyncognixColors.navBg(context),
+                    border: Border(bottom: BorderSide(color: SyncognixColors.border(context))),
+                  ),
+                  child: SafeArea(
+                    bottom: false,
+                    child: Container(
+                      height: 64,
+                      padding: const EdgeInsets.symmetric(horizontal: 24),
+                      child: ResponsiveContent(
+                        child: Row(
+                          children: [
+                            InkWell(
+                              onTap: () => navigationShell.goBranch(0),
+                              child: const SyncognixWordmark(height: 30),
                             ),
-                          ),
+                            const SizedBox(width: 16),
+                            Expanded(
+                              child: SingleChildScrollView(
+                                scrollDirection: Axis.horizontal,
+                                child: Row(
+                                  children: [
+                                    _TopNavItem('Home', navigationShell.currentIndex == 0, () => navigationShell.goBranch(0)),
+                                    _TopNavItem('Services', navigationShell.currentIndex == 1, () => navigationShell.goBranch(1)),
+                                    _TopNavItem('Solutions', false, () => context.push('/solutions')),
+                                    _TopNavItem('Offers', false, () => context.push('/exclusive-offers')),
+                                    _TopNavItem('Plans', false, () => context.push('/plans')),
+                                    _TopNavItem('Portal', navigationShell.currentIndex == 2, () => navigationShell.goBranch(2)),
+                                    _TopNavItem('Support', navigationShell.currentIndex == 3, () => navigationShell.goBranch(3)),
+                                    _TopNavItem('Account', navigationShell.currentIndex == 4, () => navigationShell.goBranch(4)),
+                                  ],
+                                ),
+                              ),
+                            ),
+                            const SizedBox(width: 8),
+                            const ThemeToggleButton(),
+                            const SizedBox(width: 8),
+                            SizedBox(
+                              height: 38,
+                              child: SyncognixPrimaryButton(
+                                label: 'Start a Project',
+                                onPressed: () => context.push('/start'),
+                              ),
+                            ),
+                          ],
                         ),
-                        const SizedBox(width: 8),
-                        const ThemeToggleButton(),
-                        const SizedBox(width: 8),
-                        SizedBox(
-                          height: 38,
-                          child: SyncognixPrimaryButton(
-                            label: 'Start a Project',
-                            onPressed: () => context.push('/start'),
-                          ),
-                        ),
-                      ],
+                      ),
                     ),
                   ),
                 ),
-              ),
+                Expanded(child: navigationShell),
+              ],
             ),
-            Expanded(child: navigationShell),
+            const Positioned(
+              right: 24,
+              bottom: 24,
+              child: SyncPulseFloatingButton(),
+            ),
           ],
         ),
       );
@@ -211,6 +221,11 @@ class _AppShell extends ConsumerWidget {
       body: Stack(
         children: [
           navigationShell,
+          Positioned(
+            right: 16,
+            bottom: 84 + MediaQuery.paddingOf(context).bottom,
+            child: const SyncPulseFloatingButton(),
+          ),
           Positioned(
             left: 0,
             right: 0,

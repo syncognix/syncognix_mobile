@@ -26,13 +26,13 @@ class ProjectsTabScreen extends ConsumerWidget {
         body: ResponsiveContent(
           maxWidth: 720,
           child: ListView(
-            padding: const EdgeInsets.fromLTRB(20, 20, 20, 120),
+            padding: const EdgeInsets.fromLTRB(20, 20, 20, 148),
             children: [
               const Row(
                 children: [
                   SyncognixMark(size: 48, showContainer: true, glowing: true),
                   SizedBox(width: 14),
-                  SyncognixBadge(label: 'Syncognix Client Portal'),
+                  Flexible(child: SyncognixBadge(label: 'Syncognix Client Portal')),
                 ],
               ),
               const SizedBox(height: 14),
@@ -49,6 +49,39 @@ class ProjectsTabScreen extends ConsumerWidget {
                 const SizedBox(height: 14),
                 const BackendConfigBanner(featureName: 'Client Portal'),
               ],
+              const SizedBox(height: 18),
+              GridView(
+                shrinkWrap: true,
+                physics: const NeverScrollableScrollPhysics(),
+                gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
+                  crossAxisCount: 2,
+                  crossAxisSpacing: 10,
+                  mainAxisSpacing: 10,
+                  mainAxisExtent: 114,
+                ),
+                children: const [
+                  _WorkspaceFeatureCard(
+                    Icons.flag_outlined,
+                    'Live Milestones',
+                    'Track delivery stages',
+                  ),
+                  _WorkspaceFeatureCard(
+                    Icons.article_outlined,
+                    'Weekly Briefs',
+                    'Transparent progress',
+                  ),
+                  _WorkspaceFeatureCard(
+                    Icons.folder_outlined,
+                    'Files Vault',
+                    'Secure cloud assets',
+                  ),
+                  _WorkspaceFeatureCard(
+                    Icons.shop_rounded,
+                    'Play Billing',
+                    'Invoices & plans',
+                  ),
+                ],
+              ),
               const SizedBox(height: 20),
               SyncognixPrimaryButton(
                 label: 'Sign in to Client Portal',
@@ -96,7 +129,7 @@ class ProjectsTabScreen extends ConsumerWidget {
         child: RefreshIndicator(
           onRefresh: () async => ref.invalidate(portalProjectsProvider),
           child: ListView(
-            padding: const EdgeInsets.fromLTRB(20, 12, 20, 120),
+            padding: const EdgeInsets.fromLTRB(20, 12, 20, 148),
             children: [
               Row(
                 children: [
@@ -206,6 +239,47 @@ class ProjectsTabScreen extends ConsumerWidget {
             ],
           ),
         ),
+      ),
+    );
+  }
+}
+
+class _WorkspaceFeatureCard extends StatelessWidget {
+  final IconData icon;
+  final String title;
+  final String subtitle;
+  const _WorkspaceFeatureCard(this.icon, this.title, this.subtitle);
+
+  @override
+  Widget build(BuildContext context) {
+    return SyncognixCard(
+      padding: const EdgeInsets.all(12),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        mainAxisAlignment: MainAxisAlignment.center,
+        children: [
+          Icon(icon, size: 19, color: SyncognixColors.brandAccent(context)),
+          const SizedBox(height: 6),
+          Text(
+            title,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: TextStyle(
+              color: SyncognixColors.textPrimary(context),
+              fontWeight: FontWeight.w700,
+              fontSize: 13,
+            ),
+          ),
+          Text(
+            subtitle,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: TextStyle(
+              color: SyncognixColors.textSecondary(context),
+              fontSize: 11,
+            ),
+          ),
+        ],
       ),
     );
   }
@@ -827,7 +901,7 @@ class _SupportTabScreenState extends ConsumerState<SupportTabScreen> {
         child: RefreshIndicator(
           onRefresh: () async => ref.invalidate(portalTicketsProvider),
           child: ListView(
-            padding: const EdgeInsets.fromLTRB(20, 12, 20, 120),
+            padding: const EdgeInsets.fromLTRB(20, 12, 20, 148),
             children: [
               const SyncognixBadge(label: '24/7 Human support'),
               const SizedBox(height: 12),
@@ -978,7 +1052,7 @@ class AccountTabScreen extends ConsumerWidget {
       body: ResponsiveContent(
         maxWidth: 760,
         child: ListView(
-          padding: const EdgeInsets.fromLTRB(20, 12, 20, 32),
+          padding: const EdgeInsets.fromLTRB(20, 12, 20, 148),
           children: [
             SyncognixCard(
               padding: EdgeInsets.zero,

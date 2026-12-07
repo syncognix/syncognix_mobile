@@ -42,6 +42,20 @@
                 <category android:name="android.intent.category.BROWSABLE" />
                 <data android:scheme="syncognix" />
             </intent-filter>
+            <!-- Verified HTTPS Android App Links for Google Search App Indexing SEO -->
+            <intent-filter android:autoVerify="true">
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+                <data android:scheme="https" android:host="syncognix.com" android:pathPrefix="/services" />
+                <data android:scheme="https" android:host="syncognix.com" android:pathPrefix="/plans" />
+                <data android:scheme="https" android:host="syncognix.com" android:pathPrefix="/exclusive-offers" />
+                <data android:scheme="https" android:host="syncognix.com" android:pathPrefix="/solutions" />
+                <data android:scheme="https" android:host="syncognix.com" android:pathPrefix="/start" />
+                <data android:scheme="https" android:host="syncognix.com" android:pathPrefix="/about" />
+                <data android:scheme="https" android:host="syncognix.com" android:pathPrefix="/how-we-work" />
+                <data android:scheme="https" android:host="syncognix.com" android:pathPrefix="/contact" />
+            </intent-filter>
         </activity>
         <meta-data
             android:name="flutterEmbedding"

@@ -2,12 +2,14 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import '../../../core/theme/syncognix_theme.dart';
-import '../../../core/widgets/liquid_sync_hero.dart';
+import '../../../core/widgets/right_side_drawer.dart';
 import '../../../core/widgets/syncognix_motion.dart';
 import '../../../core/widgets/syncognix_widgets.dart';
+import '../../../core/widgets/syncpulse_hero_card.dart';
 import '../../auth/providers/auth_provider.dart';
 import '../../services/data/services_repository.dart';
 import '../../services/models/service_models.dart';
+import '../../syncpulse/syncpulse_agent.dart';
 
 /// Syncognix V1.5 — Minimalist, Visual-First Steve Jobs Home Experience.
 /// Zero walls of text: Living Liquid Sync Hero, 2-word kinetic quote,
@@ -131,14 +133,18 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
           parent: AlwaysScrollableScrollPhysics(),
         ),
         slivers: [
-          // 1. Living Liquid Sync Hero + 2-Word Kinetic Quote
+          // 1. Hero Idea 3 — SyncPulse & Proof (Architectural Grid + Kinetic Capsule Stage)
           SliverToBoxAdapter(
             child: ResponsiveContent(
-              child: LiquidSyncHero(
-                onStartProject: () => context.push('/start'),
-                onExploreServices: () => context.go('/services'),
+              child: SyncPulseHeroCard(
+                onLaunchSyncPulse: () => showSyncPulseDrawer(context, ref),
               ),
             ),
+          ),
+
+          // 1b. Fiverr / Upwork Conversational Quick-Search Trigger
+          SliverToBoxAdapter(
+            child: ResponsiveContent(child: _buildMarketplaceSearchBar(context)),
           ),
 
           // 2. "What will you build?" — Full-Bleed Photographic Services Carousel + Direct Links
@@ -148,7 +154,14 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
             ),
           ),
 
-          // 3. Instant Intent 2x2 Visual Hero Grid
+          // 3. Fiverr/Contra Curated Popular Services Visual Gig Row
+          SliverToBoxAdapter(
+            child: ResponsiveContent(
+              child: _buildPopularGigsShowcase(context, catalogAsync),
+            ),
+          ),
+
+          // 4. Instant Intent 2x2 Visual Hero Grid
           SliverToBoxAdapter(
             child: ResponsiveContent(child: _buildQuickIntentGrid(context)),
           ),
@@ -171,6 +184,257 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
           // 7. Compact Luxury Brand Footer (with clearance for Floating Liquid Glass Nav Bar)
           SliverToBoxAdapter(
             child: _buildCompactFooter(context, auth.isAuthenticated),
+          ),
+        ],
+      ),
+    );
+  }
+
+  /// Fiverr / Upwork Conversational Search Pill right below the Hero
+  Widget _buildMarketplaceSearchBar(BuildContext context) {
+    final isDark = SyncognixColors.isDark(context);
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(20, 14, 20, 0),
+      child: SpringTapScale(
+        onTap: () => context.go('/services'),
+        pressedScale: 0.985,
+        child: Container(
+          height: 52,
+          padding: const EdgeInsets.symmetric(horizontal: 16),
+          decoration: BoxDecoration(
+            color: SyncognixColors.cardBg(context),
+            borderRadius: BorderRadius.circular(16),
+            border: Border.all(
+              color: SyncognixColors.border(context)
+                  .withValues(alpha: isDark ? 0.9 : 1.0),
+            ),
+            boxShadow: [
+              BoxShadow(
+                color: Colors.black.withValues(alpha: isDark ? 0.18 : 0.05),
+                blurRadius: 14,
+                offset: const Offset(0, 4),
+              ),
+            ],
+          ),
+          child: Row(
+            children: [
+              Icon(
+                Icons.search_rounded,
+                size: 20,
+                color: SyncognixColors.brandAccent(context),
+              ),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Text(
+                  'Search websites, AI agents, branding...',
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(
+                    color: SyncognixColors.textSecondary(context),
+                    fontSize: 14,
+                  ),
+                ),
+              ),
+              Container(
+                padding:
+                    const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+                decoration: BoxDecoration(
+                  color: SyncognixColors.accentSoftBg(context),
+                  borderRadius: BorderRadius.circular(999),
+                ),
+                child: Text(
+                  'Explore',
+                  style: TextStyle(
+                    color: SyncognixColors.brandAccent(context),
+                    fontSize: 11.5,
+                    fontWeight: FontWeight.w700,
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  /// Fiverr Pro / Contra Portfolio-Forward "Popular Services" Horizontal Gig Row
+  Widget _buildPopularGigsShowcase(
+    BuildContext context,
+    AsyncValue<ServicesCatalog> catalogAsync,
+  ) {
+    final catalog = catalogAsync.valueOrNull;
+    if (catalog == null || catalog.services.isEmpty) {
+      return const SizedBox.shrink();
+    }
+    final gigs = <ServiceItem>[];
+    final seenCats = <String>{};
+    for (final s in catalog.services) {
+      if (seenCats.add(s.categorySlug)) {
+        gigs.add(s);
+        if (gigs.length >= 6) break;
+      }
+    }
+
+    return Padding(
+      padding: const EdgeInsets.only(top: 22),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 20),
+            child: Row(
+              children: [
+                Expanded(
+                  child: Text(
+                    'Popular Services',
+                    style: Theme.of(context).textTheme.headlineMedium?.copyWith(
+                          fontSize: 21,
+                          letterSpacing: -0.4,
+                        ),
+                  ),
+                ),
+                const SyncognixBadge(
+                  label: 'Pro Verified',
+                  icon: Icons.verified_rounded,
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(height: 12),
+          SizedBox(
+            height: 228,
+            child: ListView.separated(
+              scrollDirection: Axis.horizontal,
+              padding: const EdgeInsets.symmetric(horizontal: 20),
+              itemCount: gigs.length,
+              separatorBuilder: (_, __) => const SizedBox(width: 12),
+              itemBuilder: (context, i) {
+                final s = gigs[i];
+                return SizedBox(
+                  width: 220,
+                  child: SpringTapScale(
+                    onTap: () =>
+                        context.push('/services/${s.categorySlug}/${s.slug}'),
+                    pressedScale: 0.972,
+                    child: ClipRRect(
+                      borderRadius: BorderRadius.circular(18),
+                      child: Container(
+                        decoration: BoxDecoration(
+                          color: SyncognixColors.cardBg(context),
+                          borderRadius: BorderRadius.circular(18),
+                          border: Border.all(
+                            color: SyncognixColors.border(context),
+                          ),
+                        ),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            SizedBox(
+                              height: 114,
+                              width: double.infinity,
+                              child: Stack(
+                                fit: StackFit.expand,
+                                children: [
+                                  SyncognixEditorialImage(
+                                    networkUrl: s.imageUrl,
+                                    fallbackAsset:
+                                        categoryAssetPath(s.categorySlug),
+                                    fit: BoxFit.cover,
+                                  ),
+                                  Positioned(
+                                    top: 8,
+                                    left: 8,
+                                    child: Container(
+                                      padding: const EdgeInsets.symmetric(
+                                        horizontal: 8,
+                                        vertical: 3,
+                                      ),
+                                      decoration: BoxDecoration(
+                                        color: const Color(0xFF07110D)
+                                            .withValues(alpha: 0.78),
+                                        borderRadius:
+                                            BorderRadius.circular(999),
+                                      ),
+                                      child: const Row(
+                                        mainAxisSize: MainAxisSize.min,
+                                        children: [
+                                          Icon(
+                                            Icons.verified_rounded,
+                                            size: 11,
+                                            color: SyncognixColors.mint,
+                                          ),
+                                          SizedBox(width: 4),
+                                          Text(
+                                            'Pro',
+                                            style: TextStyle(
+                                              color: SyncognixColors.white,
+                                              fontSize: 10.5,
+                                              fontWeight: FontWeight.w700,
+                                            ),
+                                          ),
+                                        ],
+                                      ),
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ),
+                            Expanded(
+                              child: Padding(
+                                padding: const EdgeInsets.all(11),
+                                child: Column(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  children: [
+                                    Text(
+                                      s.title,
+                                      maxLines: 2,
+                                      overflow: TextOverflow.ellipsis,
+                                      style: TextStyle(
+                                        color: SyncognixColors.textPrimary(
+                                            context),
+                                        fontWeight: FontWeight.w700,
+                                        fontSize: 13.5,
+                                        height: 1.22,
+                                      ),
+                                    ),
+                                    const Spacer(),
+                                    Row(
+                                      children: [
+                                        Expanded(
+                                          child: Text(
+                                            s.formattedStartingPrice,
+                                            maxLines: 1,
+                                            overflow: TextOverflow.ellipsis,
+                                            style: TextStyle(
+                                              color: SyncognixColors.brandAccent(
+                                                  context),
+                                              fontWeight: FontWeight.w800,
+                                              fontSize: 13,
+                                            ),
+                                          ),
+                                        ),
+                                        const SizedBox(width: 6),
+                                        Icon(
+                                          Icons.arrow_forward_rounded,
+                                          size: 14,
+                                          color: SyncognixColors.brandAccent(
+                                              context),
+                                        ),
+                                      ],
+                                    ),
+                                  ],
+                                ),
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ),
+                  ),
+                );
+              },
+            ),
           ),
         ],
       ),
@@ -213,7 +477,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                     color: SyncognixColors.brandAccent(context),
                   ),
                   label: Text(
-                    'All 146',
+                    'Explore all',
                     style: TextStyle(
                       color: SyncognixColors.brandAccent(context),
                       fontWeight: FontWeight.w700,
@@ -350,13 +614,18 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                     letterSpacing: 1.3,
                   ),
                 ),
-                const Spacer(),
-                Text(
-                  '11 disciplines · 70+ countries',
-                  style: TextStyle(
-                    color: SyncognixColors.textSecondary(context),
-                    fontSize: 11.5,
-                    fontWeight: FontWeight.w500,
+                const SizedBox(width: 8),
+                Expanded(
+                  child: Text(
+                    'Global studio · 70+ countries',
+                    textAlign: TextAlign.end,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(
+                      color: SyncognixColors.textSecondary(context),
+                      fontSize: 11.5,
+                      fontWeight: FontWeight.w500,
+                    ),
                   ),
                 ),
               ],
@@ -540,7 +809,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
   Widget _buildCompactFooter(BuildContext context, bool isAuthenticated) {
     return Container(
       margin: const EdgeInsets.only(top: 18),
-      padding: const EdgeInsets.fromLTRB(20, 26, 20, 118),
+      padding: const EdgeInsets.fromLTRB(20, 26, 20, 148),
       decoration: BoxDecoration(
         color: SyncognixColors.footerBg(context),
         border: Border(top: BorderSide(color: SyncognixColors.border(context))),
@@ -586,73 +855,63 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
   }
 
   void _showNavigationSheet(BuildContext context, bool isAuthenticated) {
-    showModalBottomSheet(
+    showRightSideDrawer<void>(
       context: context,
-      backgroundColor: SyncognixColors.cardBg(context),
-      shape: const RoundedRectangleBorder(
-        borderRadius: BorderRadius.vertical(top: Radius.circular(26)),
-      ),
-      builder: (ctx) => SafeArea(
-        child: ListView(
-          shrinkWrap: true,
-          padding: const EdgeInsets.all(16),
-          children: [
-            const Padding(
-              padding: EdgeInsets.symmetric(horizontal: 8, vertical: 8),
-              child: Row(
-                children: [
-                  SyncognixWordmark(height: 30),
-                  Spacer(),
-                  SyncognixMark(size: 32, showContainer: true),
-                ],
-              ),
-            ),
-            const Divider(),
-            _NavTile(Icons.grid_view_rounded, 'Services & Pricing (146)', () {
+      title: 'Explore Syncognix',
+      subtitle: 'Studio navigation & client portal',
+      leading: const SyncognixMark(size: 32, showContainer: true),
+      builder: (ctx) => ListView(
+        padding: const EdgeInsets.fromLTRB(12, 12, 12, 24),
+        children: [
+          _NavTile(Icons.auto_awesome_rounded, 'Ask SyncPulse AI', () {
+            Navigator.pop(ctx);
+            showSyncPulseDrawer(context, ref);
+          }),
+          const Divider(height: 20),
+          _NavTile(Icons.grid_view_rounded, 'Services & Pricing', () {
+            Navigator.pop(ctx);
+            context.go('/services');
+          }),
+          _NavTile(Icons.lightbulb_outline, 'Business Solutions', () {
+            Navigator.pop(ctx);
+            context.push('/solutions');
+          }),
+          _NavTile(Icons.local_offer_outlined, 'Exclusive Offers', () {
+            Navigator.pop(ctx);
+            context.push('/exclusive-offers');
+          }),
+          _NavTile(Icons.layers_outlined, 'Engagement Plans', () {
+            Navigator.pop(ctx);
+            context.push('/plans');
+          }),
+          _NavTile(Icons.groups_outlined, 'About Syncognix', () {
+            Navigator.pop(ctx);
+            context.push('/about');
+          }),
+          _NavTile(Icons.route_outlined, 'How We Work', () {
+            Navigator.pop(ctx);
+            context.push('/how-we-work');
+          }),
+          _NavTile(Icons.mail_outline, 'Contact Syncognix', () {
+            Navigator.pop(ctx);
+            context.push('/contact');
+          }),
+          _NavTile(Icons.rocket_launch_outlined, 'Start a Project Brief', () {
+            Navigator.pop(ctx);
+            context.push('/start');
+          }),
+          const Divider(height: 20),
+          _NavTile(
+            isAuthenticated ? Icons.dashboard_outlined : Icons.login_rounded,
+            isAuthenticated
+                ? 'Client Portal Dashboard'
+                : 'Client Portal Sign In',
+            () {
               Navigator.pop(ctx);
-              context.go('/services');
-            }),
-            _NavTile(Icons.lightbulb_outline, 'Business Solutions', () {
-              Navigator.pop(ctx);
-              context.push('/solutions');
-            }),
-            _NavTile(Icons.local_offer_outlined, 'Exclusive Offers', () {
-              Navigator.pop(ctx);
-              context.push('/exclusive-offers');
-            }),
-            _NavTile(Icons.layers_outlined, 'Engagement Plans', () {
-              Navigator.pop(ctx);
-              context.push('/plans');
-            }),
-            _NavTile(Icons.groups_outlined, 'About Syncognix', () {
-              Navigator.pop(ctx);
-              context.push('/about');
-            }),
-            _NavTile(Icons.route_outlined, 'How We Work', () {
-              Navigator.pop(ctx);
-              context.push('/how-we-work');
-            }),
-            _NavTile(Icons.mail_outline, 'Contact Syncognix', () {
-              Navigator.pop(ctx);
-              context.push('/contact');
-            }),
-            _NavTile(Icons.rocket_launch_outlined, 'Start a Project Brief', () {
-              Navigator.pop(ctx);
-              context.push('/start');
-            }),
-            const Divider(),
-            _NavTile(
-              isAuthenticated ? Icons.dashboard_outlined : Icons.login_rounded,
-              isAuthenticated
-                  ? 'Client Portal Dashboard'
-                  : 'Client Portal Sign In',
-              () {
-                Navigator.pop(ctx);
-                context.go(isAuthenticated ? '/projects' : '/auth/login');
-              },
-            ),
-          ],
-        ),
+              context.go(isAuthenticated ? '/projects' : '/auth/login');
+            },
+          ),
+        ],
       ),
     );
   }
@@ -766,7 +1025,7 @@ class _HeroServiceSlideCard extends StatelessWidget {
                         child: Text(
                           category.minPrice > 0
                               ? 'From \$${category.minPrice}'
-                              : '${category.serviceCount} services',
+                              : 'Pro Verified',
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
                           style: const TextStyle(
@@ -811,7 +1070,7 @@ class _HeroServiceSlideCard extends StatelessWidget {
                           ),
                           const SizedBox(height: 3),
                           Text(
-                            '${category.serviceCount} fixed-scope services',
+                            'Pro Verified · Fixed Scope',
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
                             style: TextStyle(

@@ -59,18 +59,13 @@ class EngagementPlansScreen extends ConsumerWidget {
       body: ListView(
         padding: const EdgeInsets.fromLTRB(20, 12, 20, 32),
         children: [
-          const SyncognixBadge(label: 'Ways to work together'),
-          const SizedBox(height: 12),
-          Text(
-            'Start where you are.\nScale when you are ready.',
-            style: Theme.of(context).textTheme.headlineLarge?.copyWith(fontSize: 27),
+          const _EditorialHeroCard(
+            imageAsset: 'assets/images/sections/plans_clear-partnership-path.webp',
+            badge: 'Ways to work together',
+            headline: 'Start where you are.\nScale when ready.',
+            subtitle: 'Compare Launch, Growth, and Continuity plans backed by Google Play Billing.',
           ),
-          const SizedBox(height: 10),
-          Text(
-            'Compare the Launch project package, Growth partnership, and Continuity support plan.',
-            style: TextStyle(color: SyncognixColors.textSecondary(context), fontSize: 14.5),
-          ),
-          const SizedBox(height: 20),
+          const SizedBox(height: 18),
           ...plans.map(
             (p) => Padding(
               padding: const EdgeInsets.only(bottom: 14),
@@ -81,8 +76,19 @@ class EngagementPlansScreen extends ConsumerWidget {
                   children: [
                     Row(
                       children: [
-                        Text(p.$1.toUpperCase(), style: TextStyle(color: SyncognixColors.accentLabel(context), fontSize: 11, fontWeight: FontWeight.w700)),
-                        const Spacer(),
+                        Expanded(
+                          child: Text(
+                            p.$1.toUpperCase(),
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: TextStyle(
+                              color: SyncognixColors.accentLabel(context),
+                              fontSize: 11,
+                              fontWeight: FontWeight.w700,
+                            ),
+                          ),
+                        ),
+                        const SizedBox(width: 8),
                         if (p.$5) const SyncognixBadge(label: 'Most popular'),
                       ],
                     ),
@@ -166,16 +172,11 @@ class _ExclusiveOffersScreenState extends ConsumerState<ExclusiveOffersScreen> {
         child: ListView(
           padding: const EdgeInsets.fromLTRB(20, 12, 20, 32),
           children: [
-          const SyncognixBadge(label: 'Package comparisons'),
-          const SizedBox(height: 12),
-          Text(
-            'Exclusive Offers',
-            style: Theme.of(context).textTheme.headlineLarge?.copyWith(fontSize: 28),
-          ),
-          const SizedBox(height: 8),
-          Text(
-            'Compare prices and inclusions for Google Business Profile, Business Websites, Social Media, and flagship bundles.',
-            style: TextStyle(color: SyncognixColors.textSecondary(context), fontSize: 14),
+          const _EditorialHeroCard(
+            imageAsset: 'assets/images/sections/home_about-partnership.webp',
+            badge: 'Curated Bundles',
+            headline: 'Exclusive Offers',
+            subtitle: 'High-impact packages for local SEO, websites, social channels, and cloud.',
           ),
           const SizedBox(height: 16),
           SizedBox(
@@ -296,5 +297,104 @@ class _ExclusiveOffersScreenState extends ConsumerState<ExclusiveOffersScreen> {
           ),
         )
         .toList();
+  }
+}
+
+class _EditorialHeroCard extends StatelessWidget {
+  final String imageAsset;
+  final String badge;
+  final String headline;
+  final String subtitle;
+
+  const _EditorialHeroCard({
+    required this.imageAsset,
+    required this.badge,
+    required this.headline,
+    required this.subtitle,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return ClipRRect(
+      borderRadius: BorderRadius.circular(22),
+      child: SizedBox(
+        height: 186,
+        width: double.infinity,
+        child: Stack(
+          fit: StackFit.expand,
+          children: [
+            Image.asset(
+              imageAsset,
+              fit: BoxFit.cover,
+              filterQuality: FilterQuality.medium,
+            ),
+            DecoratedBox(
+              decoration: BoxDecoration(
+                gradient: LinearGradient(
+                  begin: Alignment.topCenter,
+                  end: Alignment.bottomCenter,
+                  colors: [
+                    const Color(0xFF060E0B).withValues(alpha: 0.30),
+                    const Color(0xFF060E0B).withValues(alpha: 0.90),
+                  ],
+                ),
+              ),
+            ),
+            const Positioned(
+              top: 12,
+              right: 12,
+              child: SyncognixMark(
+                size: 32,
+                showContainer: true,
+                forceWhite: true,
+              ),
+            ),
+            Positioned(
+              left: 16,
+              right: 16,
+              bottom: 14,
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Text(
+                    badge.toUpperCase(),
+                    style: const TextStyle(
+                      color: SyncognixColors.mint,
+                      fontSize: 10.5,
+                      fontWeight: FontWeight.w700,
+                      letterSpacing: 1.0,
+                    ),
+                  ),
+                  const SizedBox(height: 4),
+                  Text(
+                    headline,
+                    maxLines: 2,
+                    overflow: TextOverflow.ellipsis,
+                    style: const TextStyle(
+                      color: Colors.white,
+                      fontSize: 22,
+                      fontWeight: FontWeight.w800,
+                      height: 1.15,
+                      letterSpacing: -0.4,
+                    ),
+                  ),
+                  const SizedBox(height: 4),
+                  Text(
+                    subtitle,
+                    maxLines: 2,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(
+                      color: SyncognixColors.mist.withValues(alpha: 0.88),
+                      fontSize: 12.5,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
   }
 }

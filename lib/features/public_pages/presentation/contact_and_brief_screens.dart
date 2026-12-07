@@ -386,10 +386,19 @@ class _ProjectBriefScreenState extends State<ProjectBriefScreen> {
                 Row(
                   children: [
                     SyncognixBadge(label: 'Step ${_step + 1} of 5'),
-                    const Spacer(),
-                    Text(
-                      'Brief readiness $_readinessPercent%',
-                      style: TextStyle(color: SyncognixColors.brandAccent(context), fontWeight: FontWeight.w700, fontSize: 12.5),
+                    const SizedBox(width: 8),
+                    Expanded(
+                      child: Text(
+                        'Brief readiness $_readinessPercent%',
+                        textAlign: TextAlign.end,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: TextStyle(
+                          color: SyncognixColors.brandAccent(context),
+                          fontWeight: FontWeight.w700,
+                          fontSize: 12.5,
+                        ),
+                      ),
                     ),
                   ],
                 ),

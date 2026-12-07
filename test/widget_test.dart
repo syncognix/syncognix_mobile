@@ -7,10 +7,11 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'package:syncognix_mobile/core/services/app_services.dart';
 import 'package:syncognix_mobile/core/services/google_play_billing_service.dart';
 import 'package:syncognix_mobile/core/widgets/liquid_glass_nav_bar.dart';
-import 'package:syncognix_mobile/core/widgets/liquid_sync_hero.dart';
 import 'package:syncognix_mobile/core/widgets/syncognix_widgets.dart';
+import 'package:syncognix_mobile/core/widgets/syncpulse_hero_card.dart';
 import 'package:syncognix_mobile/features/services/data/services_repository.dart';
 import 'package:syncognix_mobile/features/services/models/service_models.dart';
+import 'package:syncognix_mobile/features/syncpulse/syncpulse_agent.dart';
 import 'package:syncognix_mobile/main.dart';
 
 void main() {
@@ -30,11 +31,10 @@ void main() {
     AppServices.instance.supabase?.auth.stopAutoRefresh();
   });
 
-  test('Services catalog loads all 11 categories and 146 services cleanly', () {
+  test('Services catalog loads cleanly with zero UTF-8 mojibake', () {
     expect(loadedCatalog.categories.length, 11);
     expect(loadedCatalog.services.length, 146);
 
-    // Ensure zero UTF-8 mojibake in the entire 146-service catalog
     for (final s in loadedCatalog.services) {
       expect(s.title.contains('â€'), isFalse);
       expect(s.description.contains('â€'), isFalse);
@@ -69,7 +69,7 @@ void main() {
   });
 
   testWidgets(
-      'Syncognix V1.5 splash transitions to home, navigates tabs, and toggles theme',
+      'Syncognix V1.5 transitions to SyncPulse Hero 3, opens Right-Side drawers, navigates Liquid Glass tabs, and toggles theme',
       (tester) async {
     await tester.pumpWidget(
       ProviderScope(
@@ -81,7 +81,7 @@ void main() {
     );
     await tester.pump(const Duration(milliseconds: 200));
 
-    // V1.5 Splash renders pure S-Mark & Wordmark choreography (no clutter)
+    // V1.5 Splash renders pure S-Mark & Wordmark choreography
     expect(find.byType(SyncognixMark), findsOneWidget);
     expect(find.byType(SyncognixWordmark), findsOneWidget);
 
@@ -90,37 +90,65 @@ void main() {
     await tester.pump(const Duration(milliseconds: 700));
     await tester.pump(const Duration(milliseconds: 500));
 
-    expect(find.byType(LiquidSyncHero), findsOneWidget);
+    expect(find.byType(SyncPulseHeroCard), findsOneWidget);
     expect(find.byType(LiquidGlassNavBar), findsOneWidget);
+    expect(find.byType(SyncPulseFloatingButton), findsOneWidget);
     expect(find.textContaining('Your next move.'), findsOneWidget);
-    expect(find.text('Home'), findsOneWidget);
-    expect(find.text('Services'), findsOneWidget);
-    expect(find.text('Projects'), findsOneWidget);
-    expect(find.text('Support'), findsOneWidget);
-    expect(find.text('Account'), findsOneWidget);
+    expect(find.textContaining('146'), findsNothing);
 
-    // Toggle theme from Dark -> Light -> Dark
+    // Tap floating SyncPulse AI Support button -> opens Right-Side drawer
+    await tester.tap(find.byType(SyncPulseFloatingButton));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 450));
+    await tester.pump();
+    expect(find.text('SyncPulse AI'), findsOneWidget);
+
+    // Tap a starter prompt inside SyncPulse AI drawer and verify matched services reply
+    await tester.tap(find.text('Shopify + AI workflow'));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 450));
+    expect(find.textContaining('Syncognix Pro packages matching'), findsOneWidget);
+
+    // Close Right-Side drawer
+    await tester.tap(find.byTooltip('Close'));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 400));
+    await tester.pump();
+
+    // Toggle theme from Dark -> Light
     final toggleFinder = find.byIcon(Icons.light_mode_outlined);
     expect(toggleFinder, findsOneWidget);
     await tester.tap(toggleFinder);
+    await tester.pump();
     await tester.pump(const Duration(milliseconds: 600));
     expect(find.byIcon(Icons.dark_mode_outlined), findsOneWidget);
 
-    // Navigate across all bottom navigation tabs
-    await tester.tap(find.text('Services'));
-    await tester.pump(const Duration(milliseconds: 500));
+    // Open Right-Side navigation drawer
+    await tester.tap(find.byTooltip('Explore menu'));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 450));
+    await tester.pump();
     expect(find.text('Services & Pricing'), findsOneWidget);
-    expect(find.text('146 services · 11 disciplines'), findsOneWidget);
+    await tester.tap(find.byTooltip('Close'));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 400));
+    await tester.pump();
 
-    await tester.tap(find.text('Projects'));
+    // Navigate across all Liquid Glass icon tabs via tooltip semantics
+    await tester.tap(find.byTooltip('Services'));
+    await tester.pump(const Duration(milliseconds: 500));
+    expect(find.text('Explore Services'), findsOneWidget);
+    expect(find.textContaining('146'), findsNothing);
+
+    await tester.tap(find.byTooltip('Projects'));
     await tester.pump(const Duration(milliseconds: 500));
     expect(find.text('Projects & Portal'), findsOneWidget);
 
-    await tester.tap(find.text('Support'));
+    await tester.tap(find.byTooltip('Support'));
     await tester.pump(const Duration(milliseconds: 500));
     expect(find.text('Client Support'), findsOneWidget);
 
-    await tester.tap(find.text('Account'));
+    await tester.tap(find.byTooltip('Account'));
     await tester.pump(const Duration(milliseconds: 500));
     expect(find.text('Account & Settings'), findsOneWidget);
 
@@ -128,7 +156,8 @@ void main() {
     AppServices.instance.supabase?.auth.stopAutoRefresh();
   });
 
-  testWidgets('Home layout renders without overflow on compact Android 10 screen',
+  testWidgets(
+      'All main tabs render with ZERO overflow on compact 360x640 screen at 1.3x text scale',
       (tester) async {
     tester.view.physicalSize = const Size(360, 640);
     tester.view.devicePixelRatio = 1.0;
@@ -145,7 +174,7 @@ void main() {
         child: const MediaQuery(
           data: MediaQueryData(
             size: Size(360, 640),
-            textScaler: TextScaler.linear(1.25),
+            textScaler: TextScaler.linear(1.3),
           ),
           child: SyncognixApp(),
         ),
@@ -155,14 +184,31 @@ void main() {
     await tester.pump(const Duration(milliseconds: 700));
     await tester.pump(const Duration(milliseconds: 500));
 
-    expect(find.byType(LiquidSyncHero), findsOneWidget);
+    expect(find.byType(SyncPulseHeroCard), findsOneWidget);
     expect(find.byType(LiquidGlassNavBar), findsOneWidget);
-    expect(find.textContaining('Your next move.'), findsOneWidget);
     expect(tester.takeException(), isNull);
+
+    // Cycle every tab at 360x640 @ 1.3x scale to guarantee zero overflow anywhere
+    for (final tab in ['Services', 'Projects', 'Support', 'Account']) {
+      await tester.tap(find.byTooltip(tab));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 450));
+      final err = tester.takeException();
+      if (err != null) {
+        fail('Overflow/error on $tab tab:\n$err');
+      }
+    }
+
+    // Open SyncPulse AI Right-Side drawer at 360x640 @ 1.3x scale
+    await tester.tap(find.byType(SyncPulseFloatingButton));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 450));
+    expect(tester.takeException(), isNull);
+
     AppServices.instance.supabase?.auth.stopAutoRefresh();
   });
 
-  testWidgets('Wide tablet layout renders top navigation bar without overflow',
+  testWidgets('Wide tablet layout renders top navigation bar & SyncPulse without overflow',
       (tester) async {
     tester.view.physicalSize = const Size(1024, 768);
     tester.view.devicePixelRatio = 1.0;
@@ -183,7 +229,9 @@ void main() {
     await tester.pump(const Duration(milliseconds: 700));
     await tester.pump(const Duration(milliseconds: 500));
 
-    expect(find.text('Services (146)'), findsOneWidget);
+    expect(find.text('Services'), findsWidgets);
+    expect(find.byType(SyncPulseFloatingButton), findsOneWidget);
+    expect(find.textContaining('146'), findsNothing);
     expect(tester.takeException(), isNull);
     AppServices.instance.supabase?.auth.stopAutoRefresh();
   });

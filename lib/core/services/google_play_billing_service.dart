@@ -1,11 +1,11 @@
 import 'dart:async';
-import 'dart:ui';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:in_app_purchase/in_app_purchase.dart';
 import '../theme/syncognix_theme.dart';
+import '../widgets/right_side_drawer.dart';
 import '../widgets/syncognix_widgets.dart';
 import 'app_services.dart';
 
@@ -348,7 +348,7 @@ final playBillingProvider =
   return GooglePlayBillingNotifier();
 });
 
-/// Sleek Liquid-Glass Native Google Play Billing Checkout Sheet.
+/// Sleek Right-Side Liquid-Glass Native Google Play Billing Checkout Drawer.
 Future<void> showGooglePlayCheckoutSheet(
   BuildContext context,
   WidgetRef ref,
@@ -357,231 +357,210 @@ Future<void> showGooglePlayCheckoutSheet(
   // Pre-query live Google Play product price if store is available
   unawaited(ref.read(playBillingProvider.notifier).resolveProduct(item));
 
-  await showModalBottomSheet<void>(
+  await showRightSideDrawer<void>(
     context: context,
-    backgroundColor: Colors.transparent,
-    isScrollControlled: true,
-    builder: (ctx) => _GooglePlayCheckoutSheet(item: item),
+    title: 'Google Play Checkout',
+    subtitle: item.subtitle,
+    leading: const SyncognixMark(size: 32, showContainer: true),
+    builder: (ctx) => _GooglePlayCheckoutDrawerBody(
+      parentContext: context,
+      drawerContext: ctx,
+      item: item,
+    ),
   );
 }
 
-class _GooglePlayCheckoutSheet extends ConsumerWidget {
+class _GooglePlayCheckoutDrawerBody extends ConsumerWidget {
+  final BuildContext parentContext;
+  final BuildContext drawerContext;
   final PlayPurchaseItem item;
-  const _GooglePlayCheckoutSheet({required this.item});
+  const _GooglePlayCheckoutDrawerBody({
+    required this.parentContext,
+    required this.drawerContext,
+    required this.item,
+  });
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final billing = ref.watch(playBillingProvider);
-    final isDark = SyncognixColors.isDark(context);
     final liveProduct = billing.products[item.productId] ??
         billing.products[item.fallbackTierId];
     final priceLabel = liveProduct?.price ?? item.displayPrice;
     final alreadyOwned = billing.purchasedProductIds.contains(item.productId) ||
         billing.purchasedProductIds.contains(item.fallbackTierId);
 
-    return ClipRRect(
-      borderRadius: const BorderRadius.vertical(top: Radius.circular(28)),
-      child: BackdropFilter(
-        filter: ImageFilter.blur(sigmaX: 26, sigmaY: 26),
-        child: Container(
-          decoration: BoxDecoration(
-            color: isDark
-                ? const Color(0xFF0E1713).withValues(alpha: 0.90)
-                : SyncognixColors.white.withValues(alpha: 0.94),
-            borderRadius: const BorderRadius.vertical(top: Radius.circular(28)),
-            border: Border(
-              top: BorderSide(
-                color: isDark
-                    ? Colors.white.withValues(alpha: 0.18)
-                    : SyncognixColors.lightBorder,
-              ),
-            ),
-          ),
-          child: SafeArea(
-            top: false,
-            child: Padding(
-              padding: EdgeInsets.fromLTRB(
-                22,
-                14,
-                22,
-                MediaQuery.viewInsetsOf(context).bottom + 24,
-              ),
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Center(
-                    child: Container(
-                      width: 38,
-                      height: 4,
-                      decoration: BoxDecoration(
-                        color: SyncognixColors.border(context),
-                        borderRadius: BorderRadius.circular(999),
-                      ),
-                    ),
-                  ),
-                  const SizedBox(height: 18),
-                  Row(
-                    children: [
-                      const SyncognixMark(size: 40, showContainer: true),
-                      const SizedBox(width: 12),
-                      Expanded(
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Text(
-                              item.title,
-                              style: TextStyle(
-                                color: SyncognixColors.textPrimary(context),
-                                fontWeight: FontWeight.w700,
-                                fontSize: 17,
-                              ),
-                            ),
-                            Text(
-                              item.subtitle,
-                              style: TextStyle(
-                                color: SyncognixColors.textSecondary(context),
-                                fontSize: 12.5,
-                              ),
-                            ),
-                          ],
-                        ),
-                      ),
-                    ],
-                  ),
-                  const SizedBox(height: 16),
-                  Container(
-                    width: double.infinity,
-                    padding: const EdgeInsets.all(14),
-                    decoration: BoxDecoration(
-                      color: SyncognixColors.surfaceSoftBg(context),
-                      borderRadius: BorderRadius.circular(14),
-                      border: Border.all(
-                        color: SyncognixColors.brandAccent(context)
-                            .withValues(alpha: 0.35),
-                      ),
-                    ),
-                    child: Row(
-                      children: [
-                        Icon(
-                          Icons.shop_rounded,
-                          color: SyncognixColors.brandAccent(context),
-                          size: 22,
-                        ),
-                        const SizedBox(width: 12),
-                        Expanded(
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Text(
-                                priceLabel,
-                                style: TextStyle(
-                                  color: SyncognixColors.textPrimary(context),
-                                  fontWeight: FontWeight.w800,
-                                  fontSize: 18,
-                                ),
-                              ),
-                              Text(
-                                liveProduct != null
-                                    ? 'Live Google Play Billing · Instant confirmation'
-                                    : 'Google Play Billing · SKU: ${item.productId}',
-                                style: TextStyle(
-                                  color: SyncognixColors.textSecondary(context),
-                                  fontSize: 11.5,
-                                ),
-                              ),
-                            ],
-                          ),
-                        ),
-                        if (alreadyOwned)
-                          const SyncognixBadge(label: 'Active'),
-                      ],
-                    ),
-                  ),
-                  const SizedBox(height: 16),
-                  SyncognixPrimaryButton(
-                    label: alreadyOwned
-                        ? 'Purchased via Google Play'
-                        : 'Pay with Google Play',
-                    icon: Icons.verified_user_outlined,
-                    loading: billing.loading || billing.purchasePending,
-                    fullWidth: true,
-                    onPressed: alreadyOwned
-                        ? null
-                        : () async {
-                            final msg = await ref
-                                .read(playBillingProvider.notifier)
-                                .purchaseItem(item);
-                            if (!context.mounted) return;
-                            if (msg != null) {
-                              ScaffoldMessenger.of(context).showSnackBar(
-                                SnackBar(
-                                  content: Text(msg),
-                                  duration: const Duration(seconds: 5),
-                                ),
-                              );
-                            }
-                          },
-                  ),
-                  const SizedBox(height: 10),
-                  SyncognixOutlineButton(
-                    label: 'Customize Scope via Project Brief',
-                    icon: Icons.edit_note_rounded,
-                    fullWidth: true,
-                    onPressed: () {
-                      Navigator.pop(context);
-                      context.push('/start');
-                    },
-                  ),
-                  const SizedBox(height: 12),
-                  Row(
-                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                    children: [
-                      TextButton(
-                        onPressed: () async {
-                          final err = await ref
-                              .read(playBillingProvider.notifier)
-                              .restorePurchases();
-                          if (!context.mounted) return;
-                          ScaffoldMessenger.of(context).showSnackBar(
-                            SnackBar(
-                              content: Text(
-                                err ??
-                                    'Checked Google Play for previous purchases.',
-                              ),
-                            ),
-                          );
-                        },
-                        child: Text(
-                          'Restore purchases',
-                          style: TextStyle(
-                            color: SyncognixColors.accentLabel(context),
-                            fontSize: 12.5,
-                            fontWeight: FontWeight.w600,
-                          ),
-                        ),
-                      ),
-                      TextButton(
-                        onPressed: () => AppServices.instance.openExternalUrl(
-                          GooglePlayBillingNotifier.playSubscriptionsUrl,
-                        ),
-                        child: Text(
-                          'Play Subscriptions',
-                          style: TextStyle(
-                            color: SyncognixColors.accentLabel(context),
-                            fontSize: 12.5,
-                            fontWeight: FontWeight.w600,
-                          ),
-                        ),
-                      ),
-                    ],
-                  ),
-                ],
-              ),
-            ),
+    return ListView(
+      padding: EdgeInsets.fromLTRB(
+        20,
+        18,
+        20,
+        MediaQuery.viewInsetsOf(context).bottom + 24,
+      ),
+      children: [
+        Text(
+          item.title,
+          style: TextStyle(
+            color: SyncognixColors.textPrimary(context),
+            fontWeight: FontWeight.w800,
+            fontSize: 19,
+            letterSpacing: -0.3,
           ),
         ),
-      ),
+        const SizedBox(height: 6),
+        Text(
+          'Protected by native Google Play Billing with written scope confirmation before production starts.',
+          style: TextStyle(
+            color: SyncognixColors.textSecondary(context),
+            fontSize: 13,
+            height: 1.45,
+          ),
+        ),
+        const SizedBox(height: 18),
+        Container(
+          width: double.infinity,
+          padding: const EdgeInsets.all(15),
+          decoration: BoxDecoration(
+            color: SyncognixColors.surfaceSoftBg(context),
+            borderRadius: BorderRadius.circular(16),
+            border: Border.all(
+              color: SyncognixColors.brandAccent(context)
+                  .withValues(alpha: 0.38),
+            ),
+          ),
+          child: Row(
+            children: [
+              Icon(
+                Icons.shop_rounded,
+                color: SyncognixColors.brandAccent(context),
+                size: 24,
+              ),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      priceLabel,
+                      style: TextStyle(
+                        color: SyncognixColors.textPrimary(context),
+                        fontWeight: FontWeight.w800,
+                        fontSize: 18,
+                      ),
+                    ),
+                    const SizedBox(height: 2),
+                    Text(
+                      liveProduct != null
+                          ? 'Live Google Play Billing · Instant confirmation'
+                          : 'Google Play Billing · SKU: ${item.productId}',
+                      style: TextStyle(
+                        color: SyncognixColors.textSecondary(context),
+                        fontSize: 11.5,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              if (alreadyOwned) const SyncognixBadge(label: 'Active'),
+            ],
+          ),
+        ),
+        const SizedBox(height: 18),
+        const Wrap(
+          spacing: 8,
+          runSpacing: 8,
+          children: [
+            SyncognixBadge(
+              label: 'Written Scope',
+              icon: Icons.description_outlined,
+            ),
+            SyncognixBadge(
+              label: 'Play Protected',
+              icon: Icons.verified_user_outlined,
+            ),
+          ],
+        ),
+        const SizedBox(height: 22),
+        SyncognixPrimaryButton(
+          label: alreadyOwned
+              ? 'Purchased via Google Play'
+              : 'Pay with Google Play',
+          icon: Icons.verified_user_outlined,
+          loading: billing.loading || billing.purchasePending,
+          fullWidth: true,
+          onPressed: alreadyOwned
+              ? null
+              : () async {
+                  final msg = await ref
+                      .read(playBillingProvider.notifier)
+                      .purchaseItem(item);
+                  if (!context.mounted) return;
+                  if (msg != null) {
+                    ScaffoldMessenger.of(context).showSnackBar(
+                      SnackBar(
+                        content: Text(msg),
+                        duration: const Duration(seconds: 5),
+                      ),
+                    );
+                  }
+                },
+        ),
+        const SizedBox(height: 10),
+        SyncognixOutlineButton(
+          label: 'Customize Scope via Project Brief',
+          icon: Icons.edit_note_rounded,
+          fullWidth: true,
+          onPressed: () {
+            Navigator.pop(drawerContext);
+            if (parentContext.mounted) {
+              parentContext.push('/start');
+            }
+          },
+        ),
+        const SizedBox(height: 14),
+        Wrap(
+          alignment: WrapAlignment.spaceBetween,
+          spacing: 8,
+          runSpacing: 4,
+          children: [
+            TextButton(
+              onPressed: () async {
+                final err = await ref
+                    .read(playBillingProvider.notifier)
+                    .restorePurchases();
+                if (!context.mounted) return;
+                ScaffoldMessenger.of(context).showSnackBar(
+                  SnackBar(
+                    content: Text(
+                      err ?? 'Checked Google Play for previous purchases.',
+                    ),
+                  ),
+                );
+              },
+              child: Text(
+                'Restore purchases',
+                style: TextStyle(
+                  color: SyncognixColors.accentLabel(context),
+                  fontSize: 12.5,
+                  fontWeight: FontWeight.w600,
+                ),
+              ),
+            ),
+            TextButton(
+              onPressed: () => AppServices.instance.openExternalUrl(
+                GooglePlayBillingNotifier.playSubscriptionsUrl,
+              ),
+              child: Text(
+                'Play Subscriptions',
+                style: TextStyle(
+                  color: SyncognixColors.accentLabel(context),
+                  fontSize: 12.5,
+                  fontWeight: FontWeight.w600,
+                ),
+              ),
+            ),
+          ],
+        ),
+      ],
     );
   }
 }

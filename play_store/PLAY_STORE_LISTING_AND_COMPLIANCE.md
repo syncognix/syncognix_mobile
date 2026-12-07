@@ -19,34 +19,13 @@
   4. `Marketing`
   5. `Design`
 
-### Short Description (max 80 chars — 78 chars)
+### Short Description (max 80 chars — 79 chars)
 ```text
-Explore 146 digital services, submit project briefs, and manage your projects.
+Fixed-scope web, app, AI & cloud packages with SyncPulse AI and Client Portal.
 ```
 
-### Full Description (max 4,000 chars — ~1,750 chars)
-```text
-Syncognix is the official mobile companion for Syncognix LLC — designed for businesses exploring digital services and existing clients managing active engagements on the go.
-
-EXPLORE SERVICES & PLANS
-• Browse 146 digital services across 11 specialized categories, including web and mobile engineering, branding and design, SEO, paid advertising, content systems, automation, and consulting.
-• Search and filter services, inspect deliverables and scope details, and compare starter offers and monthly plans.
-• Submit a structured 5-step Project Brief or contact the Syncognix team directly from the app.
-
-CLIENT PORTAL (FOR REGISTERED CLIENTS)
-• Project Overview: Track active projects, milestones, task status, and weekly briefings in one place.
-• Documents & Deliverables: Upload project assets from your device and download shared client deliverables securely through private signed links.
-• Billing & Subscriptions: Review invoices, payment status, and active subscription summaries.
-• Direct Support: Open and monitor support tickets directly with the Syncognix team.
-• Account Controls: Update your profile, change your password, switch between dark and light themes, enable optional biometric app lock on supported devices, and request or complete permanent account and data deletion from within the app.
-
-SECURITY & PRIVACY
-• Encrypted HTTPS communication for all requests.
-• Row-level access controls ensure signed-in clients can only view their own projects, documents, invoices, and tickets.
-• No third-party advertisements or ad tracking.
-
-Need assistance? Contact support@syncognix.com or visit https://syncognix.com.
-```
+### Full Description (max 4,000 chars)
+*(See `play_store/APP_STORE_AND_PLAY_STORE_SEO.md` for the full V1.5 keyword-optimized Google Play & Apple App Store copy — zero hard-coded service counts, highlighting SyncPulse AI & native Google Play Billing.)*
 
 ### Search Keywords (Internal Reference / ASO)
 `Syncognix, digital agency, client portal, project management, web development, app development, branding, SEO, digital marketing, project brief, business services`
@@ -80,8 +59,8 @@ Need assistance? Contact support@syncognix.com or visit https://syncognix.com.
 Google Play requires **real app screenshots** captured from the installed release build (no stock mockups showing features that do not exist in the app).
 
 - **Phone Screenshots (Mandatory: 2 to 8 PNG/JPG, 16:9 or 9:16, min 320 px, max 3840 px — recommended `1080 × 2400`):**
-  1. `01_home.png` — Home screen (dark theme, hero + quick stats + featured categories)
-  2. `02_services_catalog.png` — Services screen showing search + 11 categories (146 services)
+  1. `01_home.png` — Home screen (dark theme, SyncPulse Hero 3 kinetic stack + Liquid Glass nav)
+  2. `02_services_catalog.png` — Services marketplace showing search, Popular Pro cards & visual disciplines
   3. `03_service_detail.png` — Service detail page showing deliverables and scope
   4. `04_project_brief.png` — 5-Step Project Brief wizard
   5. `05_portal_overview.png` — Client Portal dashboard (using demo client data, no real client PII!)
@@ -129,7 +108,7 @@ Google Play requires **real app screenshots** captured from the installed releas
 - **Violence / Sexual Content / Profanity / Controlled Substances / Gambling:** `No` to all.
 - **User-to-User Interaction:** `No` public social feed or unmoderated user-to-user chat (private client-to-Syncognix support tickets only).
 - **Sharing User Location:** `No`.
-- **In-App Digital Purchases:** `No`.
+- **In-App Digital Purchases:** `Yes` (Native **Google Play Billing** via `in_app_purchase` / `com.android.vending.BILLING`).
 - **Expected Rating:** `Everyone` (ESRB) / `PEGI 3` / `USK 0`.
 
 ### 4.4 Target Audience & Ads
@@ -137,9 +116,9 @@ Google Play requires **real app screenshots** captured from the installed releas
 - **Ads Declaration:** `No, my app does not contain ads.`
 - **News App / Government App / Financial Features / Health App:** `No` to all.
 
-### 4.5 Google Play Payments Policy (External B2B Services)
-- Syncognix does **not** unlock digital-only in-app content via external checkout. All plans, retainers, and invoices shown in the app correspond to **real-world B2B agency, engineering, design, and consulting services** delivered outside the Android app.
-- If prompted during review, explain clearly: *"Syncognix LLC provides custom B2B software engineering, design, and marketing consulting services delivered offline/outside the app. The Client Portal displays real-world project invoices and subscription agreements for existing agency clients."*
+### 4.5 Google Play Billing Compliance
+- All in-app purchases and recurring subscriptions inside Syncognix V1.5 use **native Google Play Billing** (`com.android.vending.BILLING`). No third-party external checkout links (such as Whop) exist inside the app.
+- Activate your SKUs in **Google Play Console → Monetize → Products / Subscriptions** (see `play_store/APP_STORE_AND_PLAY_STORE_SEO.md` Section 7).
 
 ### 4.6 App Access (Reviewer Instructions)
 Because the Client Portal requires authentication, Google Play Console's **App Access** section requires selecting **"All or some functionality is restricted"** and providing working demo credentials:
@@ -148,29 +127,32 @@ Because the Client Portal requires authentication, Google Play Console's **App A
 - **Password:** `<Enter your current demo@syncognix.com password directly in Play Console — never commit passwords to Git>`
 - **Instructions for Reviewers:**
   ```text
-  1. Launch the app and browse the public Home, Services (146 items), Plans, About, and Project Brief screens without signing in.
+  1. Launch the app and browse the public Home, SyncPulse AI drawer, Services marketplace, Plans, About, and Project Brief screens without signing in.
   2. Tap the "Portal" tab (or Sign In) and log in with demo@syncognix.com and the provided password to review Overview, Projects, Documents, Billing, Support Tickets, and Account settings.
   3. Please avoid deleting the shared demo account during automated review; Account → Delete Account & Data is available for user-initiated deletion verification.
   ```
 
-### 4.7 Initial Release Notes (`en-US`, max 500 chars)
+### 4.7 V1.5 Release Notes (`en-US`, max 500 chars)
 ```text
-Initial Android release of Syncognix (v1.0.0):
-• Explore 146 digital services across 11 categories, engagement plans, and a guided 5-step Project Brief.
-• Registered clients can track projects, milestones, tasks, weekly briefings, invoices, documents, and support tickets in the Client Portal.
-• Supports dark & light themes, optional biometric lock, and in-app account management and deletion.
+Welcome to Syncognix V1.5:
+• Introducing SyncPulse AI — instant scope matching & 24/7 studio guidance via our new right-side drawer.
+• True translucent Liquid Glass navigation with fluid spring motion.
+• Upgraded marketplace discovery with interactive Starter / Growth / Scale package tabs.
+• Native Google Play Billing checkout & subscription management.
+• Faster, leaner app size & dark/light polish.
 ```
 
 ### 4.8 Permissions & Third-Party SDK Summary
-Verified from `aapt2 dump badging` on the compiled release APK:
+Verified from `AndroidManifest.xml`:
 - `android.permission.INTERNET` — Supabase API, auth, and HTTPS web links.
 - `android.permission.ACCESS_NETWORK_STATE` — Connectivity checks.
 - `android.permission.USE_BIOMETRIC` / `USE_FINGERPRINT` — Optional user-enabled biometric portal lock via `local_auth`.
+- `com.android.vending.BILLING` — Native Google Play Billing in-app purchases & subscriptions.
 - `com.syncognix.mobile.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION` — Standard AndroidX runtime receiver protection.
 - **No broad storage (`READ_EXTERNAL_STORAGE` / `MANAGE_EXTERNAL_STORAGE`), photo/media, camera, microphone, contacts, or location permissions are requested.** File picking uses Android's Storage Access Framework (`file_picker`).
 
 **Bundled Flutter Dependencies:**
-`flutter_riverpod`, `go_router`, `supabase_flutter`, `google_fonts`, `flutter_svg`, `lucide_icons_flutter`, `url_launcher`, `file_picker`, `local_auth`, `shared_preferences`, `intl`, `app_links` (transitive via `supabase_flutter`).
+`flutter_riverpod`, `go_router`, `supabase_flutter`, `google_fonts`, `flutter_svg`, `in_app_purchase`, `url_launcher`, `file_picker`, `local_auth`, `shared_preferences`, `app_links` (transitive via `supabase_flutter`).
 
 ---
 
