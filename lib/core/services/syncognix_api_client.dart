@@ -298,26 +298,24 @@ class SyncognixApiClient {
     return _parseResponse(res);
   }
 
-  Future<Uint8List> pulseSpeech(
-      String text, String proof, String persona) async {
-    final res = await _http
-        .post(Uri.parse('${AppConfig.syncPulseApiUrl}/voice'),
-            headers: {
-              ..._headers(auth: false),
-              'Origin': Uri.parse(AppConfig.siteBaseUrl).origin
-            },
-            body: jsonEncode({
-              'action': 'speak',
-              'text': text,
-              'proof': proof,
-              'persona': persona
-            }))
-        .timeout(const Duration(seconds: 24));
+  Future<Stream<List<int>>> pulseSpeech(
+      String text, String proof, String persona, Future<void> cancelled) async {
+    final request = http.AbortableRequest(
+        'POST', Uri.parse('${AppConfig.syncPulseApiUrl}/voice'),
+        abortTrigger: cancelled);
+    request.headers.addAll({
+      ..._headers(auth: false),
+      'Origin': Uri.parse(AppConfig.siteBaseUrl).origin
+    });
+    request.body = jsonEncode(
+        {'action': 'speak', 'text': text, 'proof': proof, 'persona': persona});
+    final res = await _http.send(request).timeout(const Duration(seconds: 16));
     if (res.statusCode != 200 ||
-        !(res.headers['content-type'] ?? '').startsWith("audio/")) {
+        !(res.headers['content-type'] ?? '').startsWith('audio/')) {
+      await res.stream.listen(null).cancel();
       throw const ApiException(503, 'Voice unavailable');
     }
-    return res.bodyBytes;
+    return res.stream.timeout(const Duration(seconds: 12));
   }
 
   Future<Map<String, dynamic>> askSyncPulse(

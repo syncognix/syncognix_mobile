@@ -32,12 +32,13 @@ class PulseParticles {
     shell.stir(2 * point.dx / size - 1, 2 * point.dy / size - 1, force);
   }
 
+  double microphone = 0;
   void _advance(double clock, PulseMotion mode) {
     final dt = math.min(.05, (clock - _last + 1) % 1 * 2.4);
     _last = clock;
     final target = switch (mode) {
       PulseMotion.idle => 1.0,
-      PulseMotion.listening => 1.35,
+      PulseMotion.listening => 1.08 + microphone * 1.8,
       PulseMotion.thinking => 2.5,
       PulseMotion.speaking => 1.96 + .39 * math.sin(_phase * 6),
     };
@@ -47,9 +48,11 @@ class PulseParticles {
         ((_speed - 1) * .48 + _kick - _pressure) * (1 - math.exp(-dt * 9));
     final step = dt * _speed;
     _phase += step;
-    final energy = mode == PulseMotion.speaking
-        ? 0.45 + .26 * math.sin(6 * _phase) + .14 * math.sin(11 * _phase)
-        : 0.0;
+    final energy = mode == PulseMotion.listening
+        ? microphone
+        : mode == PulseMotion.speaking
+            ? 0.45 + .26 * math.sin(6 * _phase) + .14 * math.sin(11 * _phase)
+            : 0.0;
     _energy = energy;
     shell.advance(dt, _speed, energy);
     _travel = step;

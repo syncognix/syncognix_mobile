@@ -342,6 +342,27 @@ void main() {
     expect(find.text('Web & Apps'), findsOneWidget);
   });
 
+  for (final size in [const Size(320, 568), const Size(740, 360)]) {
+    testWidgets(
+        'SyncPulse shows permission context before recording and exits cleanly at $size',
+        (tester) async {
+      await show(tester, const SyncPulsePage(), size: size, scale: 1.25);
+      await tester.tap(find.byTooltip('Voice'));
+      await tester.pump();
+      expect(find.textContaining('Audio streams for transcription'),
+          findsOneWidget);
+      expect(find.byTooltip('Speak'), findsOneWidget);
+      expect(find.byTooltip('End voice').hitTestable(), findsOneWidget);
+      expect(find.byTooltip('Speak').hitTestable(), findsOneWidget);
+      await tester.pump();
+      await tester.tap(find.byTooltip('End voice'));
+      await tester.pump();
+      expect(find.byTooltip('Voice'), findsOneWidget);
+      expect(tester.takeException(), isNull);
+      await tester.pumpWidget(const SizedBox());
+    });
+  }
+
   testWidgets('Landscape keyboard keeps the assistant composer on screen',
       (tester) async {
     await show(tester, const HomeScreen(),

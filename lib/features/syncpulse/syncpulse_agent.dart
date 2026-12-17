@@ -1,3 +1,5 @@
+import 'package:just_audio/just_audio.dart';
+import 'pulse_voice.dart';
 import 'dart:math' as math;
 import 'dart:ui' as ui;
 
@@ -22,12 +24,14 @@ class SyncPulseLogo extends StatefulWidget {
   final double size;
   final bool animate;
   final PulseMotion motion;
+  final double level;
 
   const SyncPulseLogo({
     super.key,
     this.size = 38,
     this.animate = true,
     this.motion = PulseMotion.idle,
+    this.level = 0,
   });
 
   @override
@@ -88,6 +92,7 @@ class _SyncPulseLogoState extends State<SyncPulseLogo>
 
   @override
   Widget build(BuildContext context) {
+    _particles.microphone = widget.level;
     final s = widget.size;
     if (s >= 100) {
       return RepaintBoundary(
@@ -301,9 +306,26 @@ class SyncPulsePage extends ConsumerStatefulWidget {
   ConsumerState<SyncPulsePage> createState() => SyncPulsePageState();
 }
 
-class SyncPulsePageState extends ConsumerState<SyncPulsePage> {
+class SyncPulsePageState extends ConsumerState<SyncPulsePage>
+    with WidgetsBindingObserver {
   final _api = AppServices.instance.api;
-  static const _voice = MethodChannel("syncognix/voice");
+  PulseTurn? _turn;
+  AudioPlayer? _player;
+  Completer<void>? _cancelSpeech;
+  String _caption = '', _voiceError = '';
+  double _level = 0;
+  bool _connecting = false, _voiceStarted = false;
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (_voiceMode &&
+        (state == AppLifecycleState.paused ||
+            state == AppLifecycleState.hidden ||
+            state == AppLifecycleState.detached)) {
+      _stop();
+      if (mounted) setState(() => _voiceMode = false);
+    }
+  }
+
   Timer? _timer;
   int _voiceRun = 0, _revision = 0, _sync = 0;
   bool _temporary = false, _voiceMode = false, _clear = false;
@@ -311,15 +333,24 @@ class SyncPulsePageState extends ConsumerState<SyncPulsePage> {
   String _thread = _id();
   String? _lastOwner;
   Map<String, dynamic>? _profile;
-  bool get _android =>
-      !kIsWeb && defaultTargetPlatform == TargetPlatform.android;
+  bool get _nativeVoice =>
+      !kIsWeb &&
+      (defaultTargetPlatform == TargetPlatform.android ||
+          defaultTargetPlatform == TargetPlatform.iOS);
   PulseMotion _motion = PulseMotion.idle;
   void _stop() {
     _motion = PulseMotion.idle;
     _voiceRun++;
-    if (_android) {
-      unawaited(_voice.invokeMethod<void>('stop').catchError((_) {}));
-    }
+    _turn?.cancel();
+    _turn = null;
+    _cancelSpeech?.complete();
+    _cancelSpeech = null;
+    unawaited(_player?.dispose());
+    _player = null;
+    _connecting = false;
+    _caption = '';
+    _level = 0;
+    _voiceError = '';
   }
 
   void _notice(String message) {
@@ -535,122 +566,269 @@ class SyncPulsePageState extends ConsumerState<SyncPulsePage> {
     }
   }
 
+  bool _current(int run) => mounted && _voiceMode && run == _voiceRun;
+
   Future<void> _listen() async {
-    if (_motion == PulseMotion.listening || _sending) return;
+    if (!_voiceMode || _sending || _connecting) return;
+    if (_turn != null) {
+      _turn!.finish();
+      return;
+    }
     _stop();
     final run = _voiceRun;
-    setState(() => _motion = PulseMotion.listening);
+    _voiceStarted = true;
+    final turn = PulseTurn();
+    _turn = turn;
+    setState(() => _connecting = true);
     try {
-      final text = await _voice.invokeMethod<String>('listen');
-      if (mounted && run == _voiceRun && text != null && _voiceMode) {
-        await _sendPrompt(text);
+      final text = await turn.listen(
+          token: () => _api.pulse('/voice', {'action': 'listen'}),
+          ready: () {
+            if (_current(run)) {
+              setState(() {
+                _connecting = false;
+                _motion = PulseMotion.listening;
+              });
+            }
+          },
+          level: (value) {
+            if (_current(run)) {
+              setState(() => _level = .50 * _level + .50 * value);
+            }
+          },
+          caption: (text) {
+            if (_current(run)) setState(() => _caption = text);
+          });
+      if (!_current(run)) return;
+      _turn = null;
+      _level = 0;
+      if (text.isEmpty) {
+        _voiceError = 'I didn’t catch that. Tap the microphone to try again.';
+        return;
       }
-    } catch (_) {
-      _notice('Voice input unavailable. Continue in chat.');
+      _caption = text;
+      await _sendPrompt(text);
+    } catch (e) {
+      if (_current(run)) {
+        _voiceError = e is VoiceFailure
+            ? e.message
+            : 'Voice unavailable. Continue in chat.';
+      }
     } finally {
-      if (mounted && run == _voiceRun) {
-        setState(() => _motion = PulseMotion.idle);
+      if (_current(run)) {
+        setState(() {
+          _connecting = false;
+          _turn = null;
+          _motion = PulseMotion.idle;
+          _caption = '';
+          _level = 0;
+        });
       }
     }
   }
 
   Future<void> _speak(Map<String, dynamic> live) async {
-    if (live['private'] == true || live['speech'] == null) return;
+    if (live['private'] == true || live['speech'] == null || !_voiceMode) {
+      return;
+    }
     final run = ++_voiceRun;
-    setState(() => _motion = PulseMotion.thinking);
+    final cancelled = Completer<void>();
+    _cancelSpeech = cancelled;
+    final player = AudioPlayer();
+    _player = player;
+    setState(() {
+      _caption = '';
+      _motion = PulseMotion.thinking;
+    });
+    var resume = false;
     try {
-      final bytes = await _api.pulseSpeech(
-        live['answer'],
-        live['speech'],
-        _clear ? 'male' : 'female',
-      );
-      if (mounted &&
-          run == _voiceRun &&
-          _voiceMode &&
-          WidgetsBinding.instance.lifecycleState == AppLifecycleState.resumed) {
-        setState(() => _motion = PulseMotion.speaking);
-        await _voice.invokeMethod<void>('speak', bytes);
+      final source = PulseReply(() => _api.pulseSpeech(live['answer'],
+          live['speech'], _clear ? 'male' : 'female', cancelled.future));
+      await player.setAudioSource(source).timeout(const Duration(seconds: 20));
+      if (!_current(run) ||
+          WidgetsBinding.instance.lifecycleState != AppLifecycleState.resumed) {
+        return;
       }
+      setState(() => _motion = PulseMotion.speaking);
+      await player.play().timeout(const Duration(seconds: 90));
+      resume = player.processingState == ProcessingState.completed;
     } catch (_) {
-      if (run == _voiceRun) {
-        _notice("Audio unavailable. Your reply is in chat.");
+      if (_current(run)) {
+        _voiceError = 'Audio unavailable. Your reply is in chat.';
       }
     } finally {
-      if (mounted && run == _voiceRun) {
-        setState(() => _motion = PulseMotion.idle);
+      if (_current(run)) {
+        _player = null;
+        _cancelSpeech = null;
+        cancelled.complete();
+        await player.dispose();
+        if (_current(run)) {
+          setState(() => _motion = PulseMotion.idle);
+          if (mounted &&
+              resume &&
+              WidgetsBinding.instance.lifecycleState ==
+                  AppLifecycleState.resumed &&
+              ModalRoute.of(context)?.isCurrent == true) {
+            unawaited(_listen());
+          }
+        }
       }
     }
   }
 
-  Widget _voiceView() => Center(
-        child: SingleChildScrollView(
-          padding: const EdgeInsets.all(20),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Semantics(
-                button: true,
-                label: "Talk to SyncPulse",
-                child: GestureDetector(
-                  onTap: _sending ? null : _listen,
-                  child: SyncPulseLogo(
-                    size: (MediaQuery.sizeOf(context).shortestSide * .55)
-                        .clamp(140.0, 260.0)
-                        .toDouble(),
-                    motion: _sending ? PulseMotion.thinking : _motion,
-                  ),
-                ),
-              ),
-              const SizedBox(height: 20),
-              Text(
-                _sending || _motion == PulseMotion.thinking
-                    ? 'Thinking…'
-                    : _motion == PulseMotion.listening
-                        ? 'Listening…'
-                        : _motion == PulseMotion.speaking
-                            ? 'Speaking…'
-                            : 'Talk to SyncPulse',
-                style: Theme.of(context).textTheme.headlineSmall,
-              ),
-              const SizedBox(height: 12),
-              Text(
-                _messages.length > 1
-                    ? _messages.last.text
-                    : 'Tap the microphone to speak. Your device handles transcription. Keep personal details out of voice.',
-                textAlign: TextAlign.center,
-              ),
-              const SizedBox(height: 24),
-              Wrap(
-                alignment: WrapAlignment.center,
-                crossAxisAlignment: WrapCrossAlignment.center,
-                spacing: 14,
-                children: [
-                  IconButton.filled(
-                    tooltip: "Speak",
-                    onPressed: _sending ? null : _listen,
-                    icon: const Icon(Icons.mic),
-                  ),
-                  TextButton(
-                    onPressed: () {
-                      _stop();
-                      setState(() => _clear = !_clear);
-                    },
-                    child: Text(_clear ? 'Clear voice' : 'Warm voice'),
-                  ),
-                  IconButton.filledTonal(
-                    tooltip: 'End voice',
-                    onPressed: () {
-                      _stop();
-                      setState(() => _voiceMode = false);
-                    },
-                    icon: const Icon(Icons.call_end, color: Colors.red),
-                  ),
-                ],
-              ),
-            ],
-          ),
+  Widget _voiceView(BoxConstraints space) {
+    final landscape = space.maxWidth >= 560 && space.maxWidth > space.maxHeight;
+    final diameter = (landscape
+            ? space.maxHeight * .74
+            : (space.maxHeight * .40).clamp(0, space.maxWidth * .72))
+        .clamp(90.0, 320.0)
+        .toDouble();
+    final orb = Semantics(
+      button: true,
+      label: _motion == PulseMotion.listening
+          ? 'Finish speaking'
+          : _motion == PulseMotion.speaking
+              ? 'Interrupt'
+              : 'Talk to SyncPulse',
+      child: GestureDetector(
+        onTap: _sending || _connecting ? null : _listen,
+        child: SyncPulseLogo(
+          level: _level,
+          size: diameter,
+          motion: _sending ? PulseMotion.thinking : _motion,
         ),
-      );
+      ),
+    );
+    final controls = Wrap(
+      alignment: WrapAlignment.center,
+      crossAxisAlignment: WrapCrossAlignment.center,
+      spacing: 14,
+      children: [
+        IconButton.filled(
+          tooltip: _motion == PulseMotion.listening
+              ? 'Finish speaking'
+              : _motion == PulseMotion.speaking
+                  ? 'Interrupt'
+                  : 'Speak',
+          onPressed: _sending || _connecting ? null : _listen,
+          icon: Icon(_motion == PulseMotion.listening
+              ? Icons.check_rounded
+              : Icons.mic_rounded),
+        ),
+        TextButton(
+          onPressed: _sending || _connecting || _motion != PulseMotion.idle
+              ? null
+              : () {
+                  _stop();
+                  setState(() => _clear = !_clear);
+                },
+          child: Text(_clear ? 'Clear voice' : 'Warm voice'),
+        ),
+        IconButton.filledTonal(
+          tooltip: 'End voice',
+          onPressed: () {
+            _stop();
+            setState(() => _voiceMode = false);
+          },
+          icon: const Icon(Icons.call_end, color: Colors.red),
+        ),
+      ],
+    );
+    final conversation = Column(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Flexible(
+            child: SingleChildScrollView(
+          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+          child: Column(mainAxisSize: MainAxisSize.min, children: [
+            if (!landscape) ...[orb, const SizedBox(height: 8)],
+            SizedBox(
+                height: 28,
+                child:
+                    Row(mainAxisAlignment: MainAxisAlignment.center, children: [
+                  for (final height in const [9, 18, 26, 12, 28, 19, 11, 23, 8])
+                    AnimatedContainer(
+                        duration: Duration(
+                            milliseconds:
+                                MediaQuery.disableAnimationsOf(context)
+                                    ? 0
+                                    : 90),
+                        margin: const EdgeInsets.symmetric(horizontal: 2),
+                        width: 4,
+                        height: height *
+                            (MediaQuery.disableAnimationsOf(context)
+                                ? 0.5
+                                : 0.24 + _level * .76),
+                        decoration: BoxDecoration(
+                            color: Theme.of(context)
+                                .colorScheme
+                                .primary
+                                .withValues(alpha: .55 + .45 * _level),
+                            borderRadius: BorderRadius.circular(8)))
+                ])),
+            const SizedBox(height: 8),
+            Text(
+              _connecting
+                  ? 'Connecting…'
+                  : _sending || _motion == PulseMotion.thinking
+                      ? 'Thinking…'
+                      : _motion == PulseMotion.listening
+                          ? 'Listening…'
+                          : _motion == PulseMotion.speaking
+                              ? 'Speaking…'
+                              : 'Talk to SyncPulse',
+              style: Theme.of(context).textTheme.headlineSmall,
+            ),
+            const SizedBox(height: 12),
+            ConstrainedBox(
+                constraints:
+                    const BoxConstraints(maxWidth: 460, maxHeight: 120),
+                child: SingleChildScrollView(
+                    reverse: _caption.isNotEmpty,
+                    child: Text(
+                      _voiceError.isNotEmpty
+                          ? _voiceError
+                          : _caption.isNotEmpty
+                              ? _caption
+                              : _motion == PulseMotion.listening
+                                  ? 'Speak naturally. Pause to send.'
+                                  : _voiceStarted && _messages.length > 1
+                                      ? _messages.last.text
+                                      : 'Tap the mic to allow access. Audio streams for transcription. Listening resumes after each reply until you end the call.',
+                      textAlign: TextAlign.center,
+                      style: Theme.of(context).textTheme.bodyLarge,
+                    ))),
+          ]),
+        )),
+        Padding(
+            padding: const EdgeInsets.symmetric(vertical: 12, horizontal: 4),
+            child: controls),
+      ],
+    );
+    return DecoratedBox(
+      decoration: BoxDecoration(
+          gradient: RadialGradient(
+        center: const Alignment(0, -.3),
+        radius: .74,
+        colors: [
+          Color.lerp(const Color(0x1961d9b3), const Color(0x4361d9b3), _level)!,
+          Colors.transparent
+        ],
+      )),
+      child: Center(
+          child: ConstrainedBox(
+        constraints: const BoxConstraints(maxWidth: 900),
+        child: landscape
+            ? Row(mainAxisAlignment: MainAxisAlignment.center, children: [
+                Flexible(
+                    flex: 2,
+                    child: FittedBox(fit: BoxFit.scaleDown, child: orb)),
+                Flexible(flex: 3, child: conversation),
+              ])
+            : conversation,
+      )),
+    );
+  }
 
   Future<void> _book(bool booking) async {
     try {
@@ -829,13 +1007,17 @@ class SyncPulsePageState extends ConsumerState<SyncPulsePage> {
   @override
   void initState() {
     super.initState();
+    WidgetsBinding.instance.addObserver(this);
     unawaited(_refresh().then((_) {
       if (mounted && widget.initialPrompt?.trim().isNotEmpty == true) {
         _sendPrompt(widget.initialPrompt!);
       }
     }));
     _timer = Timer.periodic(const Duration(seconds: 24), (_) {
-      if (mounted && !_sending && ModalRoute.of(context)?.isCurrent == true) {
+      if (mounted &&
+          !_voiceMode &&
+          !_sending &&
+          ModalRoute.of(context)?.isCurrent == true) {
         unawaited(_refresh());
       }
     });
@@ -843,6 +1025,7 @@ class SyncPulsePageState extends ConsumerState<SyncPulsePage> {
 
   @override
   void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
     _timer?.cancel();
     _stop();
     _inputCtrl.dispose();
@@ -872,6 +1055,7 @@ class SyncPulsePageState extends ConsumerState<SyncPulsePage> {
   }
 
   Future<void> _sendPrompt(String raw) async {
+    final voiceAtSend = _voiceMode ? _voiceRun : null;
     final text = raw.trim();
     if (!mounted || _sending || text.isEmpty) return;
     _inputCtrl.clear();
@@ -928,7 +1112,13 @@ class SyncPulsePageState extends ConsumerState<SyncPulsePage> {
       if (_voiceMode && live['private'] == true) {
         setState(() => _voiceMode = false);
       }
-      if (_voiceMode) unawaited(_speak(live));
+      if (voiceAtSend == _voiceRun && _voiceMode) {
+        if (live['speech'] == null) {
+          _voiceError = 'Voice playback is unavailable. Your reply is in chat.';
+        } else {
+          unawaited(_speak(live));
+        }
+      }
       final answer = live['answer']?.toString().trim() ?? '';
       if (answer.isNotEmpty) {
         final rawActions = live['actions'];
@@ -1140,10 +1330,10 @@ class SyncPulsePageState extends ConsumerState<SyncPulsePage> {
             actions: [
               IconButton(
                   tooltip: 'Chat history',
-                  onPressed: _sending ? null : _history,
+                  onPressed: _sending || _voiceMode ? null : _history,
                   icon: const Icon(Icons.history)),
               PopupMenuButton<String>(
-                  enabled: !_sending,
+                  enabled: !_sending && !_voiceMode,
                   onSelected: (action) {
                     if (action == 'call' || action == 'ticket') {
                       _book(action == 'call');
@@ -1168,7 +1358,7 @@ class SyncPulsePageState extends ConsumerState<SyncPulsePage> {
         body: SafeArea(
             child: LayoutBuilder(
                 builder: (context, space) => _voiceMode
-                    ? _voiceView()
+                    ? _voiceView(space)
                     : Column(
                         children: [
                           Expanded(
@@ -1325,8 +1515,13 @@ class SyncPulsePageState extends ConsumerState<SyncPulsePage> {
                                     onPressed: _sending
                                         ? null
                                         : () {
-                                            if (_android) {
-                                              setState(() => _voiceMode = true);
+                                            if (_nativeVoice) {
+                                              FocusScope.of(context).unfocus();
+                                              setState(() {
+                                                _voiceMode = true;
+                                                _voiceStarted = false;
+                                                _voiceError = "";
+                                              });
                                             } else {
                                               AppServices.instance.openWebPage(
                                                   '${AppConfig.siteBaseUrl}/syncpulse?voice=1');

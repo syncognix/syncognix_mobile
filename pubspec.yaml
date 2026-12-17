@@ -1,7 +1,7 @@
 name: syncognix_mobile
 description: "Syncognix — Native Flutter mobile application for Android and iOS recreating syncognix.com and the complete Syncognix Client Portal."
 publish_to: 'none'
-version: 2.0.0+3
+version: 2.0.1+4
 
 environment:
   sdk: ^3.5.0
@@ -19,6 +19,9 @@ dependencies:
   local_auth: ^2.3.0
   flutter_secure_storage: ^10.3.4
   shared_preferences: ^2.3.3
+  record: ^7.2.0
+  just_audio: ^0.10.6
+  web_socket_channel: ^3.0.3
 
 dev_dependencies:
   flutter_test:
