@@ -1,8 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
-import '../../../core/services/app_services.dart';
-import '../../../core/config/app_config.dart';
+import '../../public_pages/presentation/contact_and_brief_screens.dart';
 import '../../../core/services/google_play_billing_service.dart';
 import '../../../core/theme/syncognix_theme.dart';
 import '../../../core/widgets/glass_art.dart';
@@ -29,9 +28,19 @@ class _ServiceDetailScreenState extends ConsumerState<ServiceDetailScreen> {
     if (oldWidget.serviceSlug != widget.serviceSlug) _selected = null;
   }
 
+  void _scope(ServiceItem service, ServicePackage package) {
+    context.push('/start',
+        extra: ScopeSelection(
+          package.scopeKey,
+          '${service.title} · ${package.name}',
+          'USD ${package.formattedPrice}',
+          guidance: package.scopeGuidance,
+        ));
+  }
+
   void _checkout(ServiceItem service, ServicePackage package) {
     if (package.price <= 0 || package.playProductId == null) {
-      context.push('/start');
+      _scope(service, package);
       return;
     }
     showGooglePlayCheckoutSheet(
@@ -46,6 +55,7 @@ class _ServiceDetailScreenState extends ConsumerState<ServiceDetailScreen> {
                   ? 'Annual subscription'
                   : 'Monthly subscription',
           displayPrice: 'USD ${package.formattedPrice}',
+          terms: package.description,
           isSubscription: package.billing != 'one-time',
         ));
   }
@@ -85,14 +95,17 @@ class _ServiceDetailScreenState extends ConsumerState<ServiceDetailScreen> {
     final type = Theme.of(context).textTheme;
     final small = MediaQuery.sizeOf(context).height < 500;
     final contact = TextButton.icon(
-        onPressed: () => context.push('/start'),
+        onPressed: () =>
+            pkg == null ? context.push('/start') : _scope(service, pkg),
         icon: const Icon(Icons.edit_note_rounded),
         label: const Text('Request a custom scope'));
     final action = pkg == null
         ? null
         : SyncognixPrimaryButton(
             label: pkg.price <= 0 || pkg.playProductId == null
-                ? 'Request a quote'
+                ? service.slug == 'blockchain-development'
+                    ? 'Request eligibility review'
+                    : 'Request written scope'
                 : 'Review ${pkg.name} · ${pkg.formattedPrice}',
             fullWidth: true,
             onPressed: () => _checkout(service, pkg),
@@ -103,13 +116,6 @@ class _ServiceDetailScreenState extends ConsumerState<ServiceDetailScreen> {
             services.categoryBySlug(service.categorySlug)?.shortTitle ??
                 'Service details',
             overflow: TextOverflow.ellipsis),
-        actions: [
-          IconButton(
-              tooltip: 'Open on syncognix.com',
-              icon: const Icon(Icons.open_in_browser_rounded),
-              onPressed: () => AppServices.instance.openWebPage(
-                  '${AppConfig.siteBaseUrl}/services/${service.categorySlug}/${service.slug}'))
-        ],
       ),
       bottomNavigationBar: small || action == null
           ? null
@@ -161,13 +167,17 @@ class _ServiceDetailScreenState extends ConsumerState<ServiceDetailScreen> {
                               if (pkg.description.isNotEmpty)
                                 Text(pkg.description),
                               _Checklist(pkg.features),
+                              if (pkg.scopeGuidance.isNotEmpty) ...[
+                                const Divider(height: 28),
+                                Text(pkg.scopeGuidance),
+                              ],
                             ])),
                     if (small && action != null)
                       Padding(
                           padding: const EdgeInsets.only(top: 12),
                           child: action),
                   ],
-                  if (pkg == null || pkg.price > 0)
+                  if (pkg == null || pkg.playProductId != null)
                     Align(alignment: Alignment.centerLeft, child: contact),
                   if (service.deliverables.isNotEmpty) ...[
                     const SizedBox(height: 20),

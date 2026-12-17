@@ -7,6 +7,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import 'package:syncognix_mobile/core/services/play_catalog.dart';
 import 'package:syncognix_mobile/core/services/syncognix_api_client.dart';
 import 'package:syncognix_mobile/core/theme/syncognix_theme.dart';
 import 'package:syncognix_mobile/features/auth/presentation/auth_screens.dart';
@@ -97,14 +98,15 @@ void main() {
           expect(tier.billing, '/mo');
           expect(tier.price, 350);
         }
+        expect(tier.scopeKey, 'service/${service.slug}/${tier.name}');
         if (tier.price > 999 ||
             [
               'network-setup',
-              'it-procurement',
               'product-brand-photography',
-              'premium-domain-acquisition'
+              'blockchain-development'
             ].contains(service.slug)) {
           expect(tier.playProductId, isNull);
+          expect(tier.scopeGuidance, isNotEmpty);
           continue;
         }
         expect(tier.playProductId, matches(RegExp(r'^[a-z][a-z0-9_]{0,39}$')));
@@ -314,6 +316,38 @@ void main() {
     await tester.pump();
     await tester.pump();
     expect(find.text('Workspace locked'), findsNothing);
+  });
+  test('All featured packages route to a Play ID or a written scope', () {
+    expect(
+        playOffers.keys.toSet().intersection(scopeKeys.keys.toSet()), isEmpty);
+    expect(playOffers.length + scopeKeys.length, 19);
+    for (final item in additionalScopes) {
+      expect(scopeKeys[item.$1], startsWith('plan/'));
+    }
+    final tiers = catalog.services.expand((s) => s.packages);
+    expect(tiers.map((t) => t.scopeKey).toSet().length, 438);
+    expect(tiers.where((t) => t.playProductId != null), hasLength(100));
+    for (final key in scopeKeys.values.where((k) => k.startsWith('service/'))) {
+      expect(tiers.singleWhere((t) => t.scopeKey == key).playProductId, isNull);
+    }
+  });
+
+  testWidgets('A scoped brief preserves the exact package and avoids payment',
+      (tester) async {
+    await show(
+        tester,
+        const ProjectBriefScreen(
+            selection: ScopeSelection(
+          'service/blockchain-development/Crypto Payments',
+          'Blockchain · Crypto Payments',
+          'USD \$4,950 one-time',
+          guidance: 'Written eligibility review required before payment.',
+        )));
+    expect(find.text('Blockchain · Crypto Payments'), findsOneWidget);
+    expect(find.text('USD \$4,950 one-time'), findsOneWidget);
+    expect(find.textContaining('Written eligibility review'), findsOneWidget);
+    expect(find.textContaining('no charge'), findsOneWidget);
+    expect(tester.takeException(), isNull);
   });
   testWidgets(
       'Project brief validates input and Android back preserves entered data',

@@ -254,8 +254,17 @@ class _DeptTile extends StatelessWidget {
 }
 
 /// 5-Step Guided Project Brief matching https://syncognix.com/start
+class ScopeSelection {
+  final String key;
+  final String title;
+  final String price;
+  final String guidance;
+  const ScopeSelection(this.key, this.title, this.price, {this.guidance = ''});
+}
+
 class ProjectBriefScreen extends StatefulWidget {
-  const ProjectBriefScreen({super.key});
+  final ScopeSelection? selection;
+  const ProjectBriefScreen({super.key, this.selection});
 
   @override
   State<ProjectBriefScreen> createState() => _ProjectBriefScreenState();
@@ -283,6 +292,7 @@ class _ProjectBriefScreenState extends State<ProjectBriefScreen> {
     'Software & Product Engineering',
     'AI & Automation',
     'Cloud & DevOps',
+    'Hosting & Domains',
     'Cybersecurity & Compliance',
     'Digital Marketing & Growth',
     'CRM & Business Platforms',
@@ -353,6 +363,8 @@ class _ProjectBriefScreenState extends State<ProjectBriefScreen> {
           'stage': _stage,
           'outcome': _outcomeCtrl.text.trim(),
           'project_detail': _detailCtrl.text.trim(),
+          if (widget.selection case final selection?)
+            'package_key': selection.key,
           'timeline': _timeline,
           'budget': _budget,
         },
@@ -458,6 +470,27 @@ class _ProjectBriefScreenState extends State<ProjectBriefScreen> {
                           ),
                         ),
                         const SizedBox(height: 20),
+                        if (widget.selection case final selection?) ...[
+                          SyncognixCard(
+                              child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(selection.title,
+                                  style:
+                                      Theme.of(context).textTheme.titleMedium),
+                              const SizedBox(height: 4),
+                              Text(selection.price),
+                              if (selection.guidance.isNotEmpty) ...[
+                                const SizedBox(height: 8),
+                                Text(selection.guidance),
+                              ],
+                              const SizedBox(height: 8),
+                              const Text(
+                                  'This request carries no charge and starts no subscription.'),
+                            ],
+                          )),
+                          const SizedBox(height: 18),
+                        ],
                         _buildStepContent(),
                         const SizedBox(height: 22),
                         SyncognixPrimaryButton(

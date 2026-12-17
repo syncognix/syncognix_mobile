@@ -1,3 +1,4 @@
+import 'contact_and_brief_screens.dart';
 import '../../../core/widgets/glass_art.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -138,7 +139,9 @@ class EngagementPlansScreen extends ConsumerWidget {
                           icon: Icons.shop_rounded,
                           fullWidth: true,
                           onPressed: () => !playOffers.containsKey(p.$2)
-                              ? context.push('/start')
+                              ? context.push('/start',
+                                  extra: ScopeSelection(
+                                      scopeKeys[p.$2]!, p.$2, p.$3))
                               : showGooglePlayCheckoutSheet(
                                   context,
                                   ref,
@@ -156,6 +159,28 @@ class EngagementPlansScreen extends ConsumerWidget {
                   ),
                 ),
               ),
+              for (final item in additionalScopes)
+                Padding(
+                    padding: const EdgeInsets.only(bottom: 16),
+                    child: SyncognixCard(
+                        child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                          Text(item.$1,
+                              style: Theme.of(context).textTheme.titleLarge),
+                          const SizedBox(height: 8),
+                          Text(item.$2,
+                              style: Theme.of(context).textTheme.titleMedium),
+                          const SizedBox(height: 8),
+                          Text(item.$3),
+                          const SizedBox(height: 14),
+                          SyncognixOutlineButton(
+                              label: 'Request written scope',
+                              fullWidth: true,
+                              onPressed: () => context.push('/start',
+                                  extra: ScopeSelection(
+                                      scopeKeys[item.$1]!, item.$1, item.$2))),
+                        ]))),
               const SizedBox(height: 8),
               SyncognixOutlineButton(
                 label: 'Not sure? Build a Project Brief',
@@ -459,7 +484,9 @@ class _ExclusiveOffersScreenState extends ConsumerState<ExclusiveOffersScreen> {
                     icon: Icons.shop_rounded,
                     fullWidth: true,
                     onPressed: () => !playOffers.containsKey(item.$1)
-                        ? context.push('/start')
+                        ? context.push('/start',
+                            extra: ScopeSelection(
+                                scopeKeys[item.$1]!, item.$1, item.$2))
                         : showGooglePlayCheckoutSheet(
                             context,
                             ref,

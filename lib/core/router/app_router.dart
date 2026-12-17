@@ -137,7 +137,13 @@ final appRouterProvider = Provider<GoRouter>((ref) {
           path: '/exclusive-offers',
           builder: (_, __) => const ExclusiveOffersScreen()),
       GoRoute(path: '/contact', builder: (_, __) => const ContactScreen()),
-      GoRoute(path: '/start', builder: (_, __) => const ProjectBriefScreen()),
+      GoRoute(
+          path: '/start',
+          builder: (_, state) => ProjectBriefScreen(
+                selection: state.extra is ScopeSelection
+                    ? state.extra as ScopeSelection
+                    : null,
+              )),
       GoRoute(
         path: '/legal/:docType',
         builder: (_, state) =>

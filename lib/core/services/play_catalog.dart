@@ -7,3 +7,26 @@ const playOffers = <String, String>{
   'Presence': 'sx2_social_media_management_20c616ec86',
   'Continuity': 'sx2_continuity_78a02bbec7',
 };
+
+const scopeKeys = <String, String>{
+  "Authority": "service/business-website/Authority",
+  "AI Growth Engine": "service/business-website/AI Growth Engine",
+  "Engage": "service/social-media-management/Engage",
+  "Brand Channel": "service/social-media-management/Brand Channel",
+  "Coordinated": "service/multi-platform-social/Coordinated",
+  "Omnichannel": "service/multi-platform-social/Omnichannel",
+  "Brand Machine": "service/multi-platform-social/Brand Machine",
+  "Launch": "plan/launch/",
+  "Growth": "plan/growth/",
+  "Launch-Ready Digital Experience": "plan/launch-ready-experience/",
+  "Brand & Growth Accelerator": "plan/brand-growth-accelerator/",
+  "Secure Cloud Foundation": "plan/secure-cloud-foundation/",
+  "Strategy Consultation": "plan/strategy-consultation/",
+};
+
+const additionalScopes = <(String, String, String)>[
+  ("Launch-Ready Digital Experience", "USD \$2,950 one-time", "Move from an ambitious idea to a polished, high-performing web presence with one connected launch team. Request a written scope and timeline. This package is above the Google Play checkout limit."),
+  ("Brand & Growth Accelerator", "USD \$2,450 one-time", "A sharper brand and a measurable growth engine designed to turn attention into meaningful action. Request a written scope and timeline. This package is above the Google Play checkout limit."),
+  ("Secure Cloud Foundation", "USD \$3,950 one-time", "Strengthen speed, resilience, and security with infrastructure shaped around how your organization actually operates. Request a written scope and timeline. This package is above the Google Play checkout limit."),
+  ("Strategy Consultation", "USD \$150 one-time", "A 45-minute working session with a senior strategist: your goals, honest recommendations, real numbers, and a written action plan — whether or not you hire us for anything else. Confirm a 45-minute appointment and the 30-day package credit before booking."),
+];

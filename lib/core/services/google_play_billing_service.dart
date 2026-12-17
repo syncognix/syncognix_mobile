@@ -17,6 +17,7 @@ class PlayPurchaseItem {
   final String title;
   final String subtitle;
   final String displayPrice;
+  final String terms;
   final bool isSubscription;
 
   const PlayPurchaseItem({
@@ -24,6 +25,7 @@ class PlayPurchaseItem {
     required this.title,
     required this.subtitle,
     required this.displayPrice,
+    this.terms = '',
     this.isSubscription = false,
   });
 
@@ -476,9 +478,13 @@ class _GooglePlayCheckoutDrawerBody extends ConsumerWidget {
             letterSpacing: -0.3,
           ),
         ),
+        if (item.terms.isNotEmpty) ...[
+          const SizedBox(height: 10),
+          Text(item.terms),
+        ],
         const SizedBox(height: 6),
         Text(
-          'Protected by native Google Play Billing with written scope confirmation before production starts.',
+          'We confirm the scope in writing before work starts.',
           style: TextStyle(
             color: SyncognixColors.textSecondary(context),
             fontSize: 13,
