@@ -784,7 +784,9 @@ class BillingScreen extends ConsumerWidget {
                                                       fontWeight:
                                                           FontWeight.w700)),
                                               Text(
-                                                  '\$${s.amountUsd.toStringAsFixed(0)}/${s.interval}',
+                                                  s.amountUsd > 0
+                                                      ? '\$${s.amountUsd.toStringAsFixed(0)}/${s.interval}'
+                                                      : 'Google Play · ${s.interval}',
                                                   style: TextStyle(
                                                       color: SyncognixColors
                                                           .brandAccent(context),

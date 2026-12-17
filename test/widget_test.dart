@@ -53,15 +53,14 @@ void main() {
     );
   });
 
-  test('Google Play Billing SKU builder generates valid Play Console IDs', () {
-    final sku = PlayPurchaseItem.buildProductId(
-      'syncognix_svc',
-      'web-app-development',
-      'Growth Pro',
-    );
-    expect(sku.length, lessThanOrEqualTo(40));
-    expect(RegExp(r'^[a-z0-9_]+$').hasMatch(sku), isTrue);
-    expect(sku.startsWith('syncognix_svc_'), isTrue);
+  test('Play requires an exact verified product, not client status', () {
+    expect(confirmedPlayOrder({'status': 'purchased'}, 'sx2_a'), isFalse);
+    expect(
+        confirmedPlayOrder({'verified': true, 'product_id': 'sx2_b'}, 'sx2_a'),
+        isFalse);
+    expect(
+        confirmedPlayOrder({'verified': true, 'product_id': 'sx2_a'}, 'sx2_a'),
+        isTrue);
   });
 
   testWidgets(

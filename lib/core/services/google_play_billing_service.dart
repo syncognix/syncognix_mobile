@@ -8,6 +8,7 @@ import '../theme/syncognix_theme.dart';
 import '../widgets/right_side_drawer.dart';
 import '../widgets/syncognix_widgets.dart';
 import 'app_services.dart';
+import 'package:in_app_purchase_android/in_app_purchase_android.dart';
 
 /// Descriptor for any Syncognix service package, engagement plan, or exclusive offer
 /// purchasable through Google Play Billing (In-App Purchase).
@@ -26,16 +27,29 @@ class PlayPurchaseItem {
     this.isSubscription = false,
   });
 
-  /// Builds a Play Console compliant SKU ID (lowercase a-z, 0-9, underscore, max 40 chars).
-  static String buildProductId(String prefix, String slug, [String? suffix]) {
-    final raw = [prefix, slug, if (suffix != null && suffix.isNotEmpty) suffix]
-        .join('_')
-        .toLowerCase()
-        .replaceAll(RegExp(r'[^a-z0-9]+'), '_')
-        .replaceAll(RegExp(r'_+'), '_')
-        .replaceAll(RegExp(r'^_|_$'), '');
-    return raw.length > 40 ? raw.substring(0, 40) : raw;
+  String get billing => !isSubscription
+      ? 'one-time'
+      : displayPrice.contains('/yr')
+          ? 'yearly'
+          : 'monthly';
+}
+
+bool confirmedPlayOrder(Map<String, dynamic> reply, String sku) =>
+    reply['verified'] == true && reply['product_id'] == sku;
+
+bool matchesPlayPlan(ProductDetails product, PlayPurchaseItem item) {
+  if (product.id != item.productId || product is! GooglePlayProductDetails) {
+    return false;
   }
+  final i = product.subscriptionIndex;
+  if (!item.isSubscription) return i == null;
+  final plans = product.productDetails.subscriptionOfferDetails;
+  return i != null &&
+      plans != null &&
+      i < plans.length &&
+      i >= 0 &&
+      plans[i].basePlanId == item.billing &&
+      plans[i].offerId == null;
 }
 
 class PlayBillingState {
@@ -86,13 +100,22 @@ class PlayBillingState {
   }
 }
 
-/// Native Google Play Billing (and App Store IAP) service replacing external checkout.
+/// Android only. Google Play receipts are acknowledged on the verified server.
 class GooglePlayBillingNotifier extends StateNotifier<PlayBillingState> {
   static const String playSubscriptionsUrl =
       'https://play.google.com/store/account/subscriptions?package=com.syncognix.mobile';
 
   StreamSubscription<List<PurchaseDetails>>? _purchaseSub;
   late final Future<void> _ready;
+  Future<void> _updates = Future.value();
+  String? _owner;
+  int _revision = 0;
+  void _syncOwner() {
+    final id = AppServices.instance.api.currentUser?.id;
+    if (_owner == id) return;
+    _owner = id;
+    state = PlayBillingState(storeAvailable: state.storeAvailable);
+  }
 
   GooglePlayBillingNotifier() : super(const PlayBillingState()) {
     _ready = _initialize();
@@ -109,7 +132,9 @@ class GooglePlayBillingNotifier extends StateNotifier<PlayBillingState> {
       final iap = _iap;
       if (iap == null) return;
       _purchaseSub = iap.purchaseStream.listen(
-        _onPurchaseUpdates,
+        (batch) {
+          _updates = _updates.then((_) => _onPurchaseUpdates(batch));
+        },
         onError: (Object err) {
           if (!mounted) return;
           state = state.copyWith(
@@ -123,41 +148,54 @@ class GooglePlayBillingNotifier extends StateNotifier<PlayBillingState> {
       final available = await iap.isAvailable();
       if (!mounted) return;
       state = state.copyWith(storeAvailable: available);
+      if (available) {
+        await AppServices.instance.initialize();
+        if (mounted && AppServices.instance.api.isAuthenticated) {
+          _syncOwner();
+          await iap.restorePurchases();
+        }
+      }
     } catch (e) {
       if (kDebugMode) {
-        debugPrint('[Syncognix PlayBilling] Init skipped/unavailable: $e');
+        debugPrint('[Syncognix PlayBilling] Store unavailable');
       }
     }
   }
 
   Future<ProductDetails?> resolveProduct(PlayPurchaseItem item) async {
-    if (!state.storeAvailable) await _ready;
+    await _ready;
     if (!mounted) return null;
-    final existing = state.products[item.productId];
-    if (existing != null) return existing;
-    await queryProducts({item.productId});
-    if (!mounted) return null;
-    return state.products[item.productId];
-  }
-
-  Future<void> queryProducts(Set<String> ids) async {
+    _syncOwner();
     final iap = _iap;
-    if (iap == null || !state.storeAvailable || ids.isEmpty) return;
-    state = state.copyWith(loading: true, clearError: true);
+    if (iap == null || state.purchasePending || state.loading) return null;
+    final updated = Map<String, ProductDetails>.of(state.products)
+      ..remove(item.productId);
+    state = state.copyWith(
+        loading: true, products: updated, clearError: true, clearStatus: true);
     try {
-      final response = await iap.queryProductDetails(ids);
-      if (!mounted) return;
-      final updated = Map<String, ProductDetails>.from(state.products);
-      for (final p in response.productDetails) {
-        updated[p.id] = p;
+      if (!await iap.isAvailable()) throw StateError('unavailable');
+      final response = await iap.queryProductDetails({item.productId});
+      if (!mounted) return null;
+      final matches = response.productDetails
+          .where((p) => matchesPlayPlan(p, item))
+          .toList();
+      if (response.error != null || matches.length != 1) {
+        throw StateError('unavailable');
       }
-      state = state.copyWith(loading: false, products: updated);
-    } catch (e) {
-      if (!mounted) return;
+      final product = matches.single;
       state = state.copyWith(
-        loading: false,
-        errorMessage: 'Unable to query Google Play products right now.',
-      );
+          loading: false,
+          storeAvailable: true,
+          products: {...updated, item.productId: product});
+      return product;
+    } catch (_) {
+      if (mounted) {
+        state = state.copyWith(
+            loading: false,
+            errorMessage:
+                'Google Play could not load this package. Check your store account or request a project brief.');
+      }
+      return null;
     }
   }
 
@@ -169,6 +207,7 @@ class GooglePlayBillingNotifier extends StateNotifier<PlayBillingState> {
     if (kIsWeb || iap == null) {
       return 'Google Play Billing is available inside the Android app.';
     }
+    _syncOwner();
     if (state.purchasePending || state.loading) {
       return 'Please wait for the current checkout.';
     }
@@ -185,21 +224,36 @@ class GooglePlayBillingNotifier extends StateNotifier<PlayBillingState> {
       clearStatus: true,
     );
 
-    final product = await resolveProduct(item);
-    if (!mounted) return null;
-
-    if (product == null) {
-      state = state.copyWith(
-        loading: false,
-        clearActiveProduct: true,
-      );
-      return 'This package is unavailable in Google Play. Request a project brief instead.';
-    }
-
+    final product = state.products[item.productId];
+    final api = AppServices.instance.api;
+    final owner = api.currentUser?.id;
+    final revision = _revision;
     try {
-      final param = PurchaseParam(productDetails: product);
-      final started = await iap.buyNonConsumable(purchaseParam: param);
+      if (product == null ||
+          !matchesPlayPlan(product, item) ||
+          owner == null ||
+          owner != _owner) {
+        throw StateError('Refresh checkout');
+      }
+      final prepared = await api.postJson(
+          '/play-orders', {'action': 'prepare', 'product_id': item.productId});
       if (!mounted) return null;
+      final account = prepared['account_id'];
+      if (prepared['billing'] != item.billing ||
+          prepared['product_id'] != item.productId ||
+          account is! String ||
+          !RegExp(r'^[a-f0-9]{64}$').hasMatch(account) ||
+          api.currentUser?.id != owner) {
+        throw StateError('Checkout unavailable');
+      }
+      if (revision != _revision) {
+        state = state.copyWith(loading: false, clearActiveProduct: true);
+        return 'Purchase history changed. Please review the package again.';
+      }
+      final param =
+          PurchaseParam(productDetails: product, applicationUserName: account);
+      final started = await iap.buyNonConsumable(purchaseParam: param);
+      if (!mounted || revision != _revision) return null;
       state = state.copyWith(
         loading: false,
         purchasePending: started,
@@ -224,14 +278,26 @@ class GooglePlayBillingNotifier extends StateNotifier<PlayBillingState> {
   }
 
   Future<String?> restorePurchases() async {
+    await _ready;
+    if (!mounted) return null;
+    _syncOwner();
+    if (!AppServices.instance.api.isAuthenticated) {
+      return 'Please sign in to restore purchases.';
+    }
+    if (state.purchasePending || state.loading) {
+      return 'Please finish the current checkout.';
+    }
     final iap = _iap;
     if (kIsWeb || iap == null || !state.storeAvailable) {
       return 'Google Play Billing is unavailable on this device.';
     }
     state = state.copyWith(loading: true, clearError: true);
     try {
+      state = state.copyWith(purchasedProductIds: const {});
       await iap.restorePurchases();
+      await _updates;
       if (!mounted) return null;
+      if (state.errorMessage != null) return state.errorMessage;
       state = state.copyWith(
         loading: false,
         statusMessage: 'Checked Google Play for previous purchases.',
@@ -249,91 +315,85 @@ class GooglePlayBillingNotifier extends StateNotifier<PlayBillingState> {
   }
 
   Future<void> _onPurchaseUpdates(List<PurchaseDetails> purchases) async {
-    final iap = _iap;
     for (final purchase in purchases) {
       if (!mounted) return;
-      try {
-        switch (purchase.status) {
-          case PurchaseStatus.pending:
-            state = state.copyWith(
-              purchasePending: true,
-              statusMessage: 'Payment pending confirmation from Google Play...',
-            );
-            break;
-          case PurchaseStatus.purchased:
-          case PurchaseStatus.restored:
-            final updatedIds = Set<String>.from(state.purchasedProductIds)
-              ..add(purchase.productID);
-            if (purchase.pendingCompletePurchase && iap != null) {
-              await iap.completePurchase(purchase);
-            }
-            final recorded = await _recordOrderInBackend(purchase);
-            if (!mounted) return;
-            state = state.copyWith(
-              purchasePending: false,
-              loading: false,
-              clearActiveProduct: true,
-              purchasedProductIds: updatedIds,
-              clearError: true,
-              statusMessage: !recorded
-                  ? 'Google Play confirmed this purchase. Sign in and restore purchases to sync it with your account.'
-                  : purchase.status == PurchaseStatus.restored
-                      ? 'Google Play purchase restored (${purchase.productID}).'
-                      : 'Purchase confirmed via Google Play! Our team has been notified.',
-            );
-            break;
-          case PurchaseStatus.error:
-            if (purchase.pendingCompletePurchase && iap != null) {
-              await iap.completePurchase(purchase);
-            }
-            if (!mounted) return;
-            state = state.copyWith(
-              purchasePending: false,
-              loading: false,
-              clearActiveProduct: true,
-              errorMessage: purchase.error?.message ??
-                  'Google Play purchase could not be completed.',
-            );
-            break;
-          case PurchaseStatus.canceled:
-            if (purchase.pendingCompletePurchase && iap != null) {
-              await iap.completePurchase(purchase);
-            }
-            if (!mounted) return;
-            state = state.copyWith(
-              purchasePending: false,
-              loading: false,
-              clearActiveProduct: true,
-              statusMessage: 'Google Play checkout was canceled.',
-            );
-            break;
-        }
-      } catch (_) {
-        if (!mounted) return;
-        state = state.copyWith(
-            loading: false,
-            purchasePending: false,
-            clearStatus: true,
-            clearActiveProduct: true,
-            errorMessage:
-                'Google Play could not finish processing. Check your purchases and try restoring them.');
+      _syncOwner();
+      if (state.activeProductId == null ||
+          state.activeProductId == purchase.productID) {
+        _revision++;
       }
-    }
-  }
+      final api = AppServices.instance.api;
+      final owner = api.currentUser?.id;
+      final sku = purchase.productID;
+      final active = state.activeProductId;
+      final related = active == null || active == sku;
+      void finish({String? error, String? message, bool verified = false}) {
+        if (!mounted || api.currentUser?.id != owner) return;
+        final owned = Set<String>.of(state.purchasedProductIds);
+        if (verified) owned.add(sku);
+        state = state.copyWith(
+            purchasePending: related ? false : state.purchasePending,
+            loading: related ? false : state.loading,
+            clearActiveProduct: related,
+            purchasedProductIds: owned,
+            errorMessage: error,
+            clearError: error == null,
+            statusMessage: message,
+            clearStatus: message == null);
+      }
 
-  Future<bool> _recordOrderInBackend(PurchaseDetails purchase) async {
-    final api = AppServices.instance.api;
-    if (!api.isAuthenticated || purchase.purchaseID == null) return false;
-    try {
-      await api.postJson('/play-orders', {
-        'product_id': purchase.productID,
-        'purchase_id': purchase.purchaseID ?? 'pending',
-        'status': purchase.status.name,
-        'platform': kIsWeb ? 'web' : defaultTargetPlatform.name,
-      });
-      return true;
-    } catch (_) {
-      return false;
+      switch (purchase.status) {
+        case PurchaseStatus.pending:
+          state = state.copyWith(
+              purchasePending: true,
+              loading: false,
+              activeProductId: sku,
+              clearError: true,
+              statusMessage:
+                  'Waiting for Google Play to confirm payment. No service has been started.');
+          break;
+        case PurchaseStatus.error:
+          finish(
+              error:
+                  'Google Play could not process this transaction. Check your order history before retrying.');
+          break;
+        case PurchaseStatus.canceled:
+          finish(message: 'Checkout canceled.');
+          break;
+        case PurchaseStatus.purchased:
+        case PurchaseStatus.restored:
+          final token = purchase.verificationData.serverVerificationData;
+          if (!api.isAuthenticated ||
+              token.isEmpty ||
+              !sku.startsWith('sx2_')) {
+            finish(
+                error:
+                    'Sign in to the original Syncognix account and restore purchases.');
+            break;
+          }
+          try {
+            final result = await api.postJson('/play-orders', {
+              'action': 'verify',
+              'product_id': sku,
+              'purchase_token': token
+            });
+            if (!confirmedPlayOrder(result, sku)) {
+              throw StateError('Verification incomplete');
+            }
+            finish(
+                verified: true,
+                message: result['test'] == true
+                    ? 'Test purchase verified. No service was ordered.'
+                    : result['created'] == true
+                        ? 'Order verified. Your kickoff ticket is in Support.'
+                        : 'Purchase verified and restored.');
+          } catch (_) {
+            finish(
+                error:
+                    'Payment has not been verified. Use Restore purchases with your original account before paying again.');
+          }
+          break;
+      }
     }
   }
 
@@ -385,9 +445,19 @@ class _GooglePlayCheckoutDrawerBody extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final billing = ref.watch(playBillingProvider);
     final liveProduct = billing.products[item.productId];
-    final priceLabel = liveProduct?.price ?? item.displayPrice;
+    final priceLabel = liveProduct == null
+        ? 'Store price unavailable'
+        : liveProduct.price +
+            (item.billing == 'monthly'
+                ? ' / month'
+                : item.billing == 'yearly'
+                    ? ' / year'
+                    : '');
     final signedIn = AppServices.instance.api.isAuthenticated;
-    final alreadyOwned = billing.purchasedProductIds.contains(item.productId);
+    final alreadyOwned = signedIn &&
+        ref.read(playBillingProvider.notifier)._owner ==
+            AppServices.instance.api.currentUser?.id &&
+        billing.purchasedProductIds.contains(item.productId);
 
     return ListView(
       padding: EdgeInsets.fromLTRB(
@@ -451,7 +521,7 @@ class _GooglePlayCheckoutDrawerBody extends ConsumerWidget {
                     Text(
                       liveProduct != null
                           ? item.isSubscription
-                              ? 'Subscription · Check renewal terms in Google Play'
+                              ? 'Renews automatically until canceled. Manage or cancel in Google Play.'
                               : 'One-time purchase through Google Play'
                           : billing.loading
                               ? 'Checking availability…'
@@ -490,6 +560,11 @@ class _GooglePlayCheckoutDrawerBody extends ConsumerWidget {
               child: Semantics(
                   liveRegion: true,
                   child: Text(billing.errorMessage ?? billing.statusMessage!))),
+        if (liveProduct == null && !billing.loading)
+          TextButton(
+              onPressed: () =>
+                  ref.read(playBillingProvider.notifier).resolveProduct(item),
+              child: const Text('Retry Google Play')),
         if (!signedIn)
           SyncognixPrimaryButton(
               label: 'Sign in to purchase',
@@ -502,11 +577,16 @@ class _GooglePlayCheckoutDrawerBody extends ConsumerWidget {
           SyncognixPrimaryButton(
             label: alreadyOwned
                 ? 'Purchased via Google Play'
-                : 'Pay with Google Play',
+                : item.isSubscription
+                    ? 'Subscribe with Google Play'
+                    : 'Pay with Google Play',
             icon: Icons.verified_user_outlined,
             loading: billing.loading || billing.purchasePending,
             fullWidth: true,
-            onPressed: alreadyOwned || liveProduct == null
+            onPressed: alreadyOwned ||
+                    billing.loading ||
+                    billing.purchasePending ||
+                    liveProduct == null
                 ? null
                 : () async {
                     final msg = await ref

@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import '../../../core/services/google_play_billing_service.dart';
+import '../../../core/services/play_catalog.dart';
 import '../../../core/theme/syncognix_theme.dart';
 import '../../../core/widgets/syncognix_widgets.dart';
 
@@ -66,7 +67,7 @@ class EngagementPlansScreen extends ConsumerWidget {
                 eyebrow: 'Ways to work together',
                 title: 'Start where you are.\nScale when ready.',
                 subtitle:
-                    'Compare Launch, Growth, and Continuity plans backed by Google Play Billing.',
+                    'Compare project scopes and recurring support. Google Play shows the final price for eligible plans.',
               ),
               const SizedBox(height: 18),
               ...plans.map(
@@ -131,23 +132,24 @@ class EngagementPlansScreen extends ConsumerWidget {
                         ),
                         const SizedBox(height: 14),
                         SyncognixPrimaryButton(
-                          label: 'Start ${p.$2} via Google Play',
+                          label: playOffers.containsKey(p.$2)
+                              ? 'Review ${p.$2}'
+                              : 'Request a quote',
                           icon: Icons.shop_rounded,
                           fullWidth: true,
-                          onPressed: () => showGooglePlayCheckoutSheet(
-                            context,
-                            ref,
-                            PlayPurchaseItem(
-                              productId: PlayPurchaseItem.buildProductId(
-                                'syncognix_plan',
-                                p.$2,
-                              ),
-                              title: '${p.$2} Engagement Plan',
-                              subtitle: p.$1,
-                              displayPrice: p.$3,
-                              isSubscription: p.$3.contains('/mo'),
-                            ),
-                          ),
+                          onPressed: () => !playOffers.containsKey(p.$2)
+                              ? context.push('/start')
+                              : showGooglePlayCheckoutSheet(
+                                  context,
+                                  ref,
+                                  PlayPurchaseItem(
+                                    productId: playOffers[p.$2]!,
+                                    title: '${p.$2} Engagement Plan',
+                                    subtitle: p.$1,
+                                    displayPrice: p.$3,
+                                    isSubscription: p.$3.contains('/mo'),
+                                  ),
+                                ),
                         ),
                       ],
                     ),
@@ -451,23 +453,24 @@ class _ExclusiveOffersScreenState extends ConsumerState<ExclusiveOffersScreen> {
                   ),
                   const SizedBox(height: 12),
                   SyncognixPrimaryButton(
-                    label: 'Choose ${item.$1} · Google Play',
+                    label: playOffers.containsKey(item.$1)
+                        ? 'Review ${item.$1}'
+                        : 'Request a quote',
                     icon: Icons.shop_rounded,
                     fullWidth: true,
-                    onPressed: () => showGooglePlayCheckoutSheet(
-                      context,
-                      ref,
-                      PlayPurchaseItem(
-                        productId: PlayPurchaseItem.buildProductId(
-                          'syncognix_offer',
-                          item.$1,
-                        ),
-                        title: item.$1,
-                        subtitle: 'Syncognix Exclusive Offer',
-                        displayPrice: item.$2,
-                        isSubscription: item.$2.contains('/mo'),
-                      ),
-                    ),
+                    onPressed: () => !playOffers.containsKey(item.$1)
+                        ? context.push('/start')
+                        : showGooglePlayCheckoutSheet(
+                            context,
+                            ref,
+                            PlayPurchaseItem(
+                              productId: playOffers[item.$1]!,
+                              title: item.$1,
+                              subtitle: 'Syncognix Exclusive Offer',
+                              displayPrice: item.$2,
+                              isSubscription: item.$2.contains('/mo'),
+                            ),
+                          ),
                   ),
                 ],
               ),

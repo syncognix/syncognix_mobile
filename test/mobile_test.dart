@@ -93,7 +93,17 @@ void main() {
       expect(service.deliverables, isNotEmpty, reason: service.slug);
       for (final tier in service.packages) {
         expect(tier.features, isNotEmpty, reason: service.slug);
-        if (tier.price <= 0) {
+        if (service.slug == 'website-care-plan' && tier.name == 'Essential') {
+          expect(tier.billing, '/mo');
+          expect(tier.price, 350);
+        }
+        if (tier.price > 999 ||
+            [
+              'network-setup',
+              'it-procurement',
+              'product-brand-photography',
+              'premium-domain-acquisition'
+            ].contains(service.slug)) {
           expect(tier.playProductId, isNull);
           continue;
         }
