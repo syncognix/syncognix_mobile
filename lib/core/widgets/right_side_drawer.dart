@@ -21,7 +21,9 @@ Future<T?> showRightSideDrawer<T>({
     barrierDismissible: true,
     barrierLabel: title,
     barrierColor: Colors.black.withValues(alpha: 0.44),
-    transitionDuration: const Duration(milliseconds: 300),
+    transitionDuration: MediaQuery.disableAnimationsOf(context)
+        ? Duration.zero
+        : const Duration(milliseconds: 280),
     pageBuilder: (dialogCtx, _, __) {
       return _RightSideDrawerFrame(
         title: title,
@@ -79,7 +81,13 @@ class _RightSideDrawerFrameState extends State<_RightSideDrawerFrame> {
   Widget build(BuildContext context) {
     final isDark = SyncognixColors.isDark(context);
     final screenWidth = MediaQuery.sizeOf(context).width;
-    final drawerWidth = math.min(screenWidth * 0.88, widget.maxWidth);
+    final drawerWidth = math.min(
+        screenWidth < 420 ? screenWidth : screenWidth * 0.90, widget.maxWidth);
+    final keyboard = MediaQuery.viewInsetsOf(context).bottom;
+    final availableHeight = MediaQuery.sizeOf(context).height -
+        keyboard -
+        MediaQuery.paddingOf(context).vertical;
+    final compact = availableHeight < 360;
 
     return Align(
       alignment: Alignment.centerRight,
@@ -87,7 +95,8 @@ class _RightSideDrawerFrameState extends State<_RightSideDrawerFrame> {
         onHorizontalDragUpdate: (details) {
           if (details.delta.dx > 0 || _dragOffset > 0) {
             setState(() {
-              _dragOffset = (_dragOffset + details.delta.dx).clamp(0.0, drawerWidth);
+              _dragOffset =
+                  (_dragOffset + details.delta.dx).clamp(0.0, drawerWidth);
             });
           }
         },
@@ -112,7 +121,7 @@ class _RightSideDrawerFrameState extends State<_RightSideDrawerFrame> {
               left: Radius.circular(28),
             ),
             child: BackdropFilter(
-              filter: ImageFilter.blur(sigmaX: 28, sigmaY: 28),
+              filter: ImageFilter.blur(sigmaX: 9, sigmaY: 9),
               child: Container(
                 decoration: BoxDecoration(
                   color: isDark
@@ -131,8 +140,8 @@ class _RightSideDrawerFrameState extends State<_RightSideDrawerFrame> {
                   ),
                   boxShadow: [
                     BoxShadow(
-                      color: Colors.black
-                          .withValues(alpha: isDark ? 0.55 : 0.16),
+                      color:
+                          Colors.black.withValues(alpha: isDark ? 0.55 : 0.16),
                       blurRadius: 34,
                       offset: const Offset(-8, 0),
                     ),
@@ -141,71 +150,84 @@ class _RightSideDrawerFrameState extends State<_RightSideDrawerFrame> {
                 child: Material(
                   type: MaterialType.transparency,
                   child: SafeArea(
-                    left: false,
-                    child: Column(
-                      children: [
-                        // Header
-                        Padding(
-                          padding: const EdgeInsets.fromLTRB(20, 14, 12, 12),
-                          child: Row(
-                            children: [
-                              if (widget.leading != null) ...[
-                                widget.leading!,
-                                const SizedBox(width: 12),
-                              ],
-                              Expanded(
-                                child: Column(
-                                  crossAxisAlignment: CrossAxisAlignment.start,
-                                  mainAxisSize: MainAxisSize.min,
-                                  children: [
-                                    Text(
-                                      widget.title,
-                                      maxLines: 1,
-                                      overflow: TextOverflow.ellipsis,
-                                      style: TextStyle(
-                                        color: SyncognixColors.textPrimary(
-                                            context),
-                                        fontWeight: FontWeight.w700,
-                                        fontSize: 17,
-                                        letterSpacing: -0.2,
-                                      ),
-                                    ),
-                                    if (widget.subtitle != null) ...[
-                                      const SizedBox(height: 2),
-                                      Text(
-                                        widget.subtitle!,
-                                        maxLines: 1,
-                                        overflow: TextOverflow.ellipsis,
-                                        style: TextStyle(
-                                          color: SyncognixColors.textSecondary(
-                                              context),
-                                          fontSize: 12,
+                    child: Padding(
+                        padding: EdgeInsets.only(bottom: keyboard),
+                        child: MediaQuery.removeViewInsets(
+                            context: context,
+                            removeBottom: true,
+                            child: Column(
+                              children: [
+                                if (availableHeight >= 160)
+                                  Padding(
+                                    padding: compact
+                                        ? const EdgeInsets.symmetric(
+                                            horizontal: 12)
+                                        : const EdgeInsets.fromLTRB(
+                                            20, 10, 12, 8),
+                                    child: Row(
+                                      children: [
+                                        if (widget.leading != null) ...[
+                                          widget.leading!,
+                                          const SizedBox(width: 12),
+                                        ],
+                                        Expanded(
+                                          child: Column(
+                                            crossAxisAlignment:
+                                                CrossAxisAlignment.start,
+                                            mainAxisSize: MainAxisSize.min,
+                                            children: [
+                                              Text(
+                                                widget.title,
+                                                maxLines: 1,
+                                                overflow: TextOverflow.ellipsis,
+                                                style: TextStyle(
+                                                  color: SyncognixColors
+                                                      .textPrimary(context),
+                                                  fontWeight: FontWeight.w700,
+                                                  fontSize: 17,
+                                                  letterSpacing: -0.2,
+                                                ),
+                                              ),
+                                              if (!compact &&
+                                                  widget.subtitle != null) ...[
+                                                const SizedBox(height: 2),
+                                                Text(
+                                                  widget.subtitle!,
+                                                  maxLines: 1,
+                                                  overflow:
+                                                      TextOverflow.ellipsis,
+                                                  style: TextStyle(
+                                                    color: SyncognixColors
+                                                        .textSecondary(context),
+                                                    fontSize: 12,
+                                                  ),
+                                                ),
+                                              ],
+                                            ],
+                                          ),
                                         ),
-                                      ),
-                                    ],
-                                  ],
+                                        IconButton(
+                                          tooltip: 'Close',
+                                          onPressed: () =>
+                                              Navigator.of(context).pop(),
+                                          icon: Icon(
+                                            Icons.close_rounded,
+                                            color:
+                                                SyncognixColors.textSecondary(
+                                                    context),
+                                          ),
+                                        ),
+                                      ],
+                                    ),
+                                  ),
+                                Divider(
+                                  height: 1,
+                                  color: SyncognixColors.border(context)
+                                      .withValues(alpha: 0.7),
                                 ),
-                              ),
-                              IconButton(
-                                tooltip: 'Close',
-                                onPressed: () => Navigator.of(context).pop(),
-                                icon: Icon(
-                                  Icons.close_rounded,
-                                  color:
-                                      SyncognixColors.textSecondary(context),
-                                ),
-                              ),
-                            ],
-                          ),
-                        ),
-                        Divider(
-                          height: 1,
-                          color: SyncognixColors.border(context)
-                              .withValues(alpha: 0.7),
-                        ),
-                        Expanded(child: widget.child),
-                      ],
-                    ),
+                                Expanded(child: widget.child),
+                              ],
+                            ))),
                   ),
                 ),
               ),

@@ -1,4 +1,3 @@
-import 'dart:typed_data';
 import 'package:file_picker/file_picker.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
@@ -11,7 +10,18 @@ import '../../../core/theme/syncognix_theme.dart';
 import '../../../core/theme/theme_provider.dart';
 import '../../../core/widgets/syncognix_widgets.dart';
 import '../../auth/providers/auth_provider.dart';
+import '../../syncpulse/syncpulse_agent.dart';
+import '../../../core/widgets/glass_art.dart';
 import '../data/portal_repository.dart';
+
+Future<void> _refreshPortal(WidgetRef ref) async {
+  try {
+    ref.invalidate(portalSnapshotProvider);
+    await ref.read(portalSnapshotProvider.future);
+  } catch (_) {
+    // Each visible section renders the provider's error with a retry button.
+  }
+}
 
 class ProjectsTabScreen extends ConsumerWidget {
   const ProjectsTabScreen({super.key});
@@ -22,76 +32,36 @@ class ProjectsTabScreen extends ConsumerWidget {
 
     if (!auth.isAuthenticated) {
       return Scaffold(
-        appBar: AppBar(title: const Text('Projects & Portal')),
+        appBar: AppBar(
+            title: const Text('Projects & Portal',
+                overflow: TextOverflow.ellipsis),
+            actions: const [SyncPulseFloatingButton()]),
         body: ResponsiveContent(
           maxWidth: 720,
           child: ListView(
-            padding: const EdgeInsets.fromLTRB(20, 20, 20, 148),
+            padding: const EdgeInsets.fromLTRB(20, 20, 20, 32),
             children: [
-              const Row(
-                children: [
-                  SyncognixMark(size: 48, showContainer: true, glowing: true),
-                  SizedBox(width: 14),
-                  Flexible(child: SyncognixBadge(label: 'Syncognix Client Portal')),
-                ],
-              ),
-              const SizedBox(height: 14),
-              Text(
-                'One clear view of everything we are building together.',
-                style: Theme.of(context).textTheme.headlineMedium?.copyWith(fontSize: 24),
-              ),
+              const GlassBanner('studio-stack', height: 165),
+              const SizedBox(height: 22),
+              Text('Your project workspace',
+                  style: Theme.of(context).textTheme.headlineMedium),
               const SizedBox(height: 10),
-              Text(
-                'Sign in to track live project progress, milestones, tasks, weekly briefings, shared documents, invoices, subscriptions, and support tickets.',
-                style: TextStyle(color: SyncognixColors.textSecondary(context), fontSize: 14.5),
-              ),
+              const Text(
+                  'Review milestones, open shared files and check invoices in one place.'),
               if (!AppConfig.isBackendConfigured) ...[
                 const SizedBox(height: 14),
                 const BackendConfigBanner(featureName: 'Client Portal'),
               ],
               const SizedBox(height: 18),
-              GridView(
-                shrinkWrap: true,
-                physics: const NeverScrollableScrollPhysics(),
-                gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
-                  crossAxisCount: 2,
-                  crossAxisSpacing: 10,
-                  mainAxisSpacing: 10,
-                  mainAxisExtent: 114,
-                ),
-                children: const [
-                  _WorkspaceFeatureCard(
-                    Icons.flag_outlined,
-                    'Live Milestones',
-                    'Track delivery stages',
-                  ),
-                  _WorkspaceFeatureCard(
-                    Icons.article_outlined,
-                    'Weekly Briefs',
-                    'Transparent progress',
-                  ),
-                  _WorkspaceFeatureCard(
-                    Icons.folder_outlined,
-                    'Files Vault',
-                    'Secure cloud assets',
-                  ),
-                  _WorkspaceFeatureCard(
-                    Icons.shop_rounded,
-                    'Play Billing',
-                    'Invoices & plans',
-                  ),
-                ],
-              ),
-              const SizedBox(height: 20),
               SyncognixPrimaryButton(
-                label: 'Sign in to Client Portal',
+                label: 'Sign in to your portal',
                 icon: Icons.login_rounded,
                 fullWidth: true,
                 onPressed: () => context.push('/auth/login'),
               ),
               const SizedBox(height: 12),
               SyncognixOutlineButton(
-                label: 'New project? Start a Project Brief',
+                label: 'Start a project',
                 icon: Icons.rocket_launch_outlined,
                 fullWidth: true,
                 onPressed: () => context.push('/start'),
@@ -108,28 +78,19 @@ class ProjectsTabScreen extends ConsumerWidget {
       appBar: AppBar(
         title: const Text('Client Portal'),
         actions: [
+          const SyncPulseFloatingButton(),
           IconButton(
-            icon: const Icon(Icons.notifications_outlined),
-            tooltip: 'Notifications',
-            onPressed: () => context.push('/portal/notifications'),
-          ),
-          IconButton(
-            icon: const Icon(Icons.folder_outlined),
-            tooltip: 'Documents',
-            onPressed: () => context.push('/portal/documents'),
-          ),
-          IconButton(
-            icon: const Icon(Icons.receipt_long_outlined),
-            tooltip: 'Billing & Invoices',
-            onPressed: () => context.push('/portal/billing'),
-          ),
+              icon: const Icon(Icons.notifications_outlined),
+              tooltip: 'Notifications',
+              onPressed: () => context.push('/portal/notifications')),
         ],
       ),
       body: ResponsiveContent(
         child: RefreshIndicator(
-          onRefresh: () async => ref.invalidate(portalSnapshotProvider),
+          onRefresh: () => _refreshPortal(ref),
           child: ListView(
-            padding: const EdgeInsets.fromLTRB(20, 12, 20, 148),
+            physics: const AlwaysScrollableScrollPhysics(),
+            padding: const EdgeInsets.fromLTRB(20, 12, 20, 32),
             children: [
               Row(
                 children: [
@@ -167,13 +128,18 @@ class ProjectsTabScreen extends ConsumerWidget {
                 ],
               ),
               const SizedBox(height: 22),
-              const SectionHeader(eyebrow: 'Active work', title: 'Your Projects'),
+              const SectionHeader(
+                  eyebrow: 'Active work', title: 'Your Projects'),
               const SizedBox(height: 12),
               projectsAsync.when(
-                loading: () => const Center(child: Padding(padding: EdgeInsets.all(24), child: CircularProgressIndicator())),
+                loading: () => const Center(
+                    child: Padding(
+                        padding: EdgeInsets.all(24),
+                        child: CircularProgressIndicator())),
                 error: (e, _) => SyncognixErrorCard(
-                  message: AppServices.friendlyErrorMessage(e, fallback: 'Could not load your projects right now.'),
-                  onRetry: () => ref.invalidate(portalProjectsProvider),
+                  message: AppServices.friendlyErrorMessage(e,
+                      fallback: 'Could not load your projects right now.'),
+                  onRetry: () => _refreshPortal(ref),
                 ),
                 data: (projects) {
                   if (projects.isEmpty) {
@@ -181,9 +147,17 @@ class ProjectsTabScreen extends ConsumerWidget {
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          Text('No active projects yet', style: TextStyle(color: SyncognixColors.textPrimary(context), fontWeight: FontWeight.w700, fontSize: 16)),
+                          Text('No active projects yet',
+                              style: TextStyle(
+                                  color: SyncognixColors.textPrimary(context),
+                                  fontWeight: FontWeight.w700,
+                                  fontSize: 16)),
                           const SizedBox(height: 6),
-                          Text('Once your project scope is confirmed, your milestones, tasks, and weekly briefings will appear here.', style: TextStyle(color: SyncognixColors.textSecondary(context))),
+                          Text(
+                              'Once your project scope is confirmed, your milestones, tasks, and weekly briefings will appear here.',
+                              style: TextStyle(
+                                  color:
+                                      SyncognixColors.textSecondary(context))),
                           const SizedBox(height: 14),
                           SyncognixPrimaryButton(
                             label: 'Start a Project Brief',
@@ -200,16 +174,25 @@ class ProjectsTabScreen extends ConsumerWidget {
                           (p) => Padding(
                             padding: const EdgeInsets.only(bottom: 12),
                             child: SyncognixCard(
-                              onTap: () => context.push('/portal/projects/${p.id}', extra: p),
+                              onTap: () => context
+                                  .push('/portal/projects/${p.id}', extra: p),
                               child: Column(
                                 crossAxisAlignment: CrossAxisAlignment.start,
                                 children: [
                                   Row(
                                     children: [
                                       Expanded(
-                                        child: Text(p.name, style: TextStyle(color: SyncognixColors.textPrimary(context), fontWeight: FontWeight.w700, fontSize: 16)),
+                                        child: Text(p.name,
+                                            style: TextStyle(
+                                                color:
+                                                    SyncognixColors.textPrimary(
+                                                        context),
+                                                fontWeight: FontWeight.w700,
+                                                fontSize: 16)),
                                       ),
-                                      SyncognixBadge(label: p.phase),
+                                      Flexible(
+                                          child:
+                                              SyncognixBadge(label: p.phase)),
                                     ],
                                   ),
                                   const SizedBox(height: 10),
@@ -218,14 +201,20 @@ class ProjectsTabScreen extends ConsumerWidget {
                                     child: LinearProgressIndicator(
                                       value: (p.progress.clamp(0, 100)) / 100,
                                       minHeight: 6,
-                                      backgroundColor: SyncognixColors.surfaceSoftBg(context),
-                                      color: SyncognixColors.brandAccent(context),
+                                      backgroundColor:
+                                          SyncognixColors.surfaceSoftBg(
+                                              context),
+                                      color:
+                                          SyncognixColors.brandAccent(context),
                                     ),
                                   ),
                                   const SizedBox(height: 8),
                                   Text(
                                     '${p.progress}% complete · Status: ${p.status}${p.leadName != null ? ' · Lead: ${p.leadName}' : ''}',
-                                    style: TextStyle(color: SyncognixColors.textSecondary(context), fontSize: 12.5),
+                                    style: TextStyle(
+                                        color: SyncognixColors.textSecondary(
+                                            context),
+                                        fontSize: 12.5),
                                   ),
                                 ],
                               ),
@@ -244,52 +233,12 @@ class ProjectsTabScreen extends ConsumerWidget {
   }
 }
 
-class _WorkspaceFeatureCard extends StatelessWidget {
-  final IconData icon;
-  final String title;
-  final String subtitle;
-  const _WorkspaceFeatureCard(this.icon, this.title, this.subtitle);
-
-  @override
-  Widget build(BuildContext context) {
-    return SyncognixCard(
-      padding: const EdgeInsets.all(12),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        mainAxisAlignment: MainAxisAlignment.center,
-        children: [
-          Icon(icon, size: 19, color: SyncognixColors.brandAccent(context)),
-          const SizedBox(height: 6),
-          Text(
-            title,
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
-            style: TextStyle(
-              color: SyncognixColors.textPrimary(context),
-              fontWeight: FontWeight.w700,
-              fontSize: 13,
-            ),
-          ),
-          Text(
-            subtitle,
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
-            style: TextStyle(
-              color: SyncognixColors.textSecondary(context),
-              fontSize: 11,
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-}
-
 class _QuickPortalTile extends StatelessWidget {
   final IconData icon;
   final String label;
   final VoidCallback onTap;
-  const _QuickPortalTile({required this.icon, required this.label, required this.onTap});
+  const _QuickPortalTile(
+      {required this.icon, required this.label, required this.onTap});
 
   @override
   Widget build(BuildContext context) {
@@ -302,8 +251,11 @@ class _QuickPortalTile extends StatelessWidget {
           const SizedBox(height: 6),
           Text(
             label,
-            style: TextStyle(color: SyncognixColors.textPrimary(context), fontSize: 12, fontWeight: FontWeight.w600),
-            overflow: TextOverflow.ellipsis,
+            textAlign: TextAlign.center,
+            style: TextStyle(
+                color: SyncognixColors.textPrimary(context),
+                fontSize: 12,
+                fontWeight: FontWeight.w600),
           ),
         ],
       ),
@@ -326,11 +278,10 @@ class ProjectDetailScreen extends ConsumerWidget {
       appBar: AppBar(title: Text(project?.name ?? 'Project Details')),
       body: ResponsiveContent(
         child: RefreshIndicator(
-          onRefresh: () async {
-            ref.invalidate(portalSnapshotProvider);
-          },
+          onRefresh: () => _refreshPortal(ref),
           child: ListView(
-            padding: const EdgeInsets.fromLTRB(20, 20, 20, 120),
+            physics: const AlwaysScrollableScrollPhysics(),
+            padding: const EdgeInsets.fromLTRB(20, 20, 20, 36),
             children: [
               if (project != null)
                 SyncognixCard(
@@ -340,7 +291,11 @@ class ProjectDetailScreen extends ConsumerWidget {
                     children: [
                       SyncognixBadge(label: project!.phase),
                       const SizedBox(height: 10),
-                      Text(project!.name, style: TextStyle(color: SyncognixColors.textPrimary(context), fontSize: 20, fontWeight: FontWeight.w700)),
+                      Text(project!.name,
+                          style: TextStyle(
+                              color: SyncognixColors.textPrimary(context),
+                              fontSize: 20,
+                              fontWeight: FontWeight.w700)),
                       const SizedBox(height: 10),
                       LinearProgressIndicator(
                         value: (project!.progress.clamp(0, 100)) / 100,
@@ -348,22 +303,31 @@ class ProjectDetailScreen extends ConsumerWidget {
                         color: SyncognixColors.brandAccent(context),
                       ),
                       const SizedBox(height: 8),
-                      Text('${project!.progress}% complete', style: TextStyle(color: SyncognixColors.accentLabel(context), fontWeight: FontWeight.w600)),
+                      Text('${project!.progress}% complete',
+                          style: TextStyle(
+                              color: SyncognixColors.accentLabel(context),
+                              fontWeight: FontWeight.w600)),
                     ],
                   ),
                 ),
               const SizedBox(height: 22),
-              const SectionHeader(eyebrow: 'Milestones', title: 'Delivery Milestones'),
+              const SectionHeader(
+                  eyebrow: 'Milestones', title: 'Delivery Milestones'),
               const SizedBox(height: 10),
               milestonesAsync.when(
                 loading: () => const Center(child: CircularProgressIndicator()),
                 error: (e, _) => SyncognixErrorCard(
-                  message: AppServices.friendlyErrorMessage(e, fallback: 'Could not load milestones.'),
-                  onRetry: () => ref.invalidate(portalMilestonesProvider(projectId)),
+                  message: AppServices.friendlyErrorMessage(e,
+                      fallback: 'Could not load milestones.'),
+                  onRetry: () => _refreshPortal(ref),
                 ),
                 data: (list) {
                   if (list.isEmpty) {
-                    return SyncognixCard(child: Text('No milestones published yet.', style: TextStyle(color: SyncognixColors.textSecondary(context))));
+                    return SyncognixCard(
+                        child: Text('No milestones published yet.',
+                            style: TextStyle(
+                                color:
+                                    SyncognixColors.textSecondary(context))));
                   }
                   return Column(
                     children: list
@@ -373,12 +337,22 @@ class ProjectDetailScreen extends ConsumerWidget {
                                 child: Row(
                                   children: [
                                     Icon(
-                                      m.status == 'completed' ? Icons.check_circle_rounded : Icons.radio_button_unchecked,
-                                      color: SyncognixColors.brandAccent(context),
+                                      m.status == 'completed'
+                                          ? Icons.check_circle_rounded
+                                          : Icons.radio_button_unchecked,
+                                      color:
+                                          SyncognixColors.brandAccent(context),
                                     ),
                                     const SizedBox(width: 12),
-                                    Expanded(child: Text(m.title, style: TextStyle(color: SyncognixColors.textPrimary(context), fontWeight: FontWeight.w600))),
-                                    SyncognixBadge(label: m.status),
+                                    Expanded(
+                                        child: Text(m.title,
+                                            style: TextStyle(
+                                                color:
+                                                    SyncognixColors.textPrimary(
+                                                        context),
+                                                fontWeight: FontWeight.w600))),
+                                    Flexible(
+                                        child: SyncognixBadge(label: m.status)),
                                   ],
                                 ),
                               ),
@@ -388,17 +362,23 @@ class ProjectDetailScreen extends ConsumerWidget {
                 },
               ),
               const SizedBox(height: 22),
-              const SectionHeader(eyebrow: 'Tasks', title: 'Active Tasks & Updates'),
+              const SectionHeader(
+                  eyebrow: 'Tasks', title: 'Active Tasks & Updates'),
               const SizedBox(height: 10),
               tasksAsync.when(
                 loading: () => const Center(child: CircularProgressIndicator()),
                 error: (e, _) => SyncognixErrorCard(
-                  message: AppServices.friendlyErrorMessage(e, fallback: 'Could not load tasks.'),
-                  onRetry: () => ref.invalidate(portalTasksProvider(projectId)),
+                  message: AppServices.friendlyErrorMessage(e,
+                      fallback: 'Could not load tasks.'),
+                  onRetry: () => _refreshPortal(ref),
                 ),
                 data: (list) {
                   if (list.isEmpty) {
-                    return SyncognixCard(child: Text('No active tasks listed yet.', style: TextStyle(color: SyncognixColors.textSecondary(context))));
+                    return SyncognixCard(
+                        child: Text('No active tasks listed yet.',
+                            style: TextStyle(
+                                color:
+                                    SyncognixColors.textSecondary(context))));
                   }
                   return Column(
                     children: list
@@ -408,22 +388,35 @@ class ProjectDetailScreen extends ConsumerWidget {
                                 child: Row(
                                   children: [
                                     Icon(
-                                      t.status == 'done' ? Icons.task_alt_rounded : Icons.pending_actions_rounded,
-                                      color: SyncognixColors.brandAccent(context),
+                                      t.status == 'done'
+                                          ? Icons.task_alt_rounded
+                                          : Icons.pending_actions_rounded,
+                                      color:
+                                          SyncognixColors.brandAccent(context),
                                       size: 20,
                                     ),
                                     const SizedBox(width: 12),
                                     Expanded(
                                       child: Column(
-                                        crossAxisAlignment: CrossAxisAlignment.start,
+                                        crossAxisAlignment:
+                                            CrossAxisAlignment.start,
                                         children: [
-                                          Text(t.title, style: TextStyle(color: SyncognixColors.textPrimary(context), fontWeight: FontWeight.w600)),
+                                          Text(t.title,
+                                              style: TextStyle(
+                                                  color: SyncognixColors
+                                                      .textPrimary(context),
+                                                  fontWeight: FontWeight.w600)),
                                           if (t.assignee != null)
-                                            Text('Owner: ${t.assignee}', style: TextStyle(color: SyncognixColors.textSecondary(context), fontSize: 12)),
+                                            Text('Owner: ${t.assignee}',
+                                                style: TextStyle(
+                                                    color: SyncognixColors
+                                                        .textSecondary(context),
+                                                    fontSize: 12)),
                                         ],
                                       ),
                                     ),
-                                    SyncognixBadge(label: t.status),
+                                    Flexible(
+                                        child: SyncognixBadge(label: t.status)),
                                   ],
                                 ),
                               ),
@@ -433,17 +426,23 @@ class ProjectDetailScreen extends ConsumerWidget {
                 },
               ),
               const SizedBox(height: 22),
-              const SectionHeader(eyebrow: 'Weekly briefings', title: 'Progress Briefings'),
+              const SectionHeader(
+                  eyebrow: 'Weekly briefings', title: 'Progress Briefings'),
               const SizedBox(height: 10),
               briefingsAsync.when(
                 loading: () => const Center(child: CircularProgressIndicator()),
                 error: (e, _) => SyncognixErrorCard(
-                  message: AppServices.friendlyErrorMessage(e, fallback: 'Could not load weekly briefings.'),
-                  onRetry: () => ref.invalidate(portalBriefingsProvider(projectId)),
+                  message: AppServices.friendlyErrorMessage(e,
+                      fallback: 'Could not load weekly briefings.'),
+                  onRetry: () => _refreshPortal(ref),
                 ),
                 data: (list) {
                   if (list.isEmpty) {
-                    return SyncognixCard(child: Text('No weekly briefings yet.', style: TextStyle(color: SyncognixColors.textSecondary(context))));
+                    return SyncognixCard(
+                        child: Text('No weekly briefings yet.',
+                            style: TextStyle(
+                                color:
+                                    SyncognixColors.textSecondary(context))));
                   }
                   return Column(
                     children: list
@@ -453,9 +452,18 @@ class ProjectDetailScreen extends ConsumerWidget {
                                 child: Column(
                                   crossAxisAlignment: CrossAxisAlignment.start,
                                   children: [
-                                    Text(b.title, style: TextStyle(color: SyncognixColors.textPrimary(context), fontWeight: FontWeight.w700)),
+                                    Text(b.title,
+                                        style: TextStyle(
+                                            color: SyncognixColors.textPrimary(
+                                                context),
+                                            fontWeight: FontWeight.w700)),
                                     const SizedBox(height: 6),
-                                    Text(b.summary, style: TextStyle(color: SyncognixColors.textSecondary(context), fontSize: 13.5)),
+                                    Text(b.summary,
+                                        style: TextStyle(
+                                            color:
+                                                SyncognixColors.textSecondary(
+                                                    context),
+                                            fontSize: 13.5)),
                                   ],
                                 ),
                               ),
@@ -483,6 +491,9 @@ class _DocumentsScreenState extends ConsumerState<DocumentsScreen> {
   bool _uploading = false;
 
   Future<void> _pickAndUpload() async {
+    if (_uploading) return;
+    final userId = ref.read(authProvider).user?.id;
+    if (userId == null) return;
     FilePickerResult? result;
     try {
       // Use Storage Access Framework streaming on Android/iOS so large files are
@@ -494,17 +505,26 @@ class _DocumentsScreenState extends ConsumerState<DocumentsScreen> {
     } catch (e) {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('Unable to open file picker: $e')),
+          const SnackBar(
+              content:
+                  Text('Unable to open the file picker. Please try again.')),
         );
       }
       return;
     }
-    if (result == null || result.files.isEmpty) return;
+    if (!mounted ||
+        result == null ||
+        result.files.isEmpty ||
+        _uploading ||
+        ref.read(authProvider).user?.id != userId) {
+      return;
+    }
     final picked = result.files.single;
-    if (picked.size > PortalRepository.maxUploadBytes) {
+    if (picked.size <= 0 || picked.size > PortalRepository.maxUploadBytes) {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('Please choose a file smaller than 25 MB.')),
+          const SnackBar(
+              content: Text('Please choose a non-empty file up to 25 MB.')),
         );
       }
       return;
@@ -512,34 +532,26 @@ class _DocumentsScreenState extends ConsumerState<DocumentsScreen> {
 
     setState(() => _uploading = true);
     try {
-      Uint8List? bytes = picked.bytes;
-      if (bytes == null && picked.readStream != null) {
-        final builder = BytesBuilder(copy: false);
-        await for (final chunk in picked.readStream!) {
-          builder.add(chunk);
-          if (builder.length > PortalRepository.maxUploadBytes) {
-            throw StateError('File exceeds the 25 MB upload limit.');
-          }
-        }
-        bytes = builder.takeBytes();
-      }
-      if (bytes == null || bytes.isEmpty) {
-        if (mounted) {
-          ScaffoldMessenger.of(context).showSnackBar(
-            const SnackBar(content: Text('Could not read the selected file.')),
-          );
-        }
-        return;
-      }
-      await ref.read(portalRepositoryProvider).uploadDocumentBytes(bytes, picked.name);
+      final stream = picked.readStream ??
+          (picked.bytes == null
+              ? null
+              : Stream<List<int>>.value(picked.bytes!));
+      if (stream == null) throw StateError('Unable to read this file.');
+      await ref
+          .read(portalRepositoryProvider)
+          .uploadDocument(stream, picked.size, picked.name);
+      if (!mounted) return;
       ref.invalidate(portalSnapshotProvider);
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Document uploaded securely.')));
+        ScaffoldMessenger.of(context).showSnackBar(
+            const SnackBar(content: Text('Document uploaded securely.')));
       }
     } catch (e) {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text(AppServices.friendlyErrorMessage(e, fallback: 'Upload failed. Please try again.'))),
+          SnackBar(
+              content: Text(AppServices.friendlyErrorMessage(e,
+                  fallback: 'Upload failed. Please try again.'))),
         );
       }
     } finally {
@@ -549,17 +561,23 @@ class _DocumentsScreenState extends ConsumerState<DocumentsScreen> {
 
   Future<void> _downloadDocument(PortalDocument doc) async {
     try {
-      final url = await ref.read(portalRepositoryProvider).getDocumentDownloadUrl(doc.storagePath);
+      final url = await ref
+          .read(portalRepositoryProvider)
+          .getDocumentDownloadUrl(doc.id);
       final opened = await AppServices.instance.openExternalUrl(url);
       if (!opened && mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('No browser or viewer app available to open this document.')),
+          const SnackBar(
+              content: Text(
+                  'No browser or viewer app available to open this document.')),
         );
       }
     } catch (e) {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text(AppServices.friendlyErrorMessage(e, fallback: 'Could not download document.'))),
+          SnackBar(
+              content: Text(AppServices.friendlyErrorMessage(e,
+                  fallback: 'Could not download document.'))),
         );
       }
     }
@@ -580,15 +598,16 @@ class _DocumentsScreenState extends ConsumerState<DocumentsScreen> {
       ),
       body: ResponsiveContent(
         child: RefreshIndicator(
-          onRefresh: () async => ref.invalidate(portalSnapshotProvider),
+          onRefresh: () => _refreshPortal(ref),
           child: docsAsync.when(
             loading: () => const Center(child: CircularProgressIndicator()),
             error: (e, _) => ListView(
               padding: const EdgeInsets.all(20),
               children: [
                 SyncognixErrorCard(
-                  message: AppServices.friendlyErrorMessage(e, fallback: 'Could not load documents.'),
-                  onRetry: () => ref.invalidate(portalDocumentsProvider),
+                  message: AppServices.friendlyErrorMessage(e,
+                      fallback: 'Could not load documents.'),
+                  onRetry: () => _refreshPortal(ref),
                 ),
               ],
             ),
@@ -599,7 +618,8 @@ class _DocumentsScreenState extends ConsumerState<DocumentsScreen> {
                       Center(
                         child: Text(
                           'No documents shared yet.',
-                          style: TextStyle(color: SyncognixColors.textSecondary(context)),
+                          style: TextStyle(
+                              color: SyncognixColors.textSecondary(context)),
                         ),
                       ),
                     ],
@@ -614,19 +634,31 @@ class _DocumentsScreenState extends ConsumerState<DocumentsScreen> {
                         onTap: () => _downloadDocument(d),
                         child: Row(
                           children: [
-                            Icon(Icons.description_outlined, color: SyncognixColors.brandAccent(context)),
+                            Icon(Icons.description_outlined,
+                                color: SyncognixColors.brandAccent(context)),
                             const SizedBox(width: 12),
                             Expanded(
                               child: Column(
                                 crossAxisAlignment: CrossAxisAlignment.start,
                                 children: [
-                                  Text(d.name, style: TextStyle(color: SyncognixColors.textPrimary(context), fontWeight: FontWeight.w600)),
+                                  Text(d.name,
+                                      style: TextStyle(
+                                          color: SyncognixColors.textPrimary(
+                                              context),
+                                          fontWeight: FontWeight.w600)),
                                   if (d.category != null)
-                                    Text(d.category!, style: TextStyle(color: SyncognixColors.textSecondary(context), fontSize: 12)),
+                                    Text(d.category!,
+                                        style: TextStyle(
+                                            color:
+                                                SyncognixColors.textSecondary(
+                                                    context),
+                                            fontSize: 12)),
                                 ],
                               ),
                             ),
-                            Icon(Icons.download_rounded, color: SyncognixColors.accentLabel(context), size: 20),
+                            Icon(Icons.download_rounded,
+                                color: SyncognixColors.accentLabel(context),
+                                size: 20),
                           ],
                         ),
                       );
@@ -651,11 +683,10 @@ class BillingScreen extends ConsumerWidget {
       appBar: AppBar(title: const Text('Billing & Invoices')),
       body: ResponsiveContent(
         child: RefreshIndicator(
-          onRefresh: () async {
-            ref.invalidate(portalSnapshotProvider);
-          },
+          onRefresh: () => _refreshPortal(ref),
           child: ListView(
-            padding: const EdgeInsets.fromLTRB(20, 20, 20, 120),
+            physics: const AlwaysScrollableScrollPhysics(),
+            padding: const EdgeInsets.fromLTRB(20, 20, 20, 36),
             children: [
               SyncognixCard(
                 child: Column(
@@ -663,7 +694,8 @@ class BillingScreen extends ConsumerWidget {
                   children: [
                     Row(
                       children: [
-                        Icon(Icons.shop_rounded, color: SyncognixColors.brandAccent(context)),
+                        Icon(Icons.shop_rounded,
+                            color: SyncognixColors.brandAccent(context)),
                         const SizedBox(width: 10),
                         Expanded(
                           child: Text(
@@ -680,7 +712,9 @@ class BillingScreen extends ConsumerWidget {
                     const SizedBox(height: 6),
                     Text(
                       'All in-app plans, renewals, and payment methods are secured and managed natively through Google Play.',
-                      style: TextStyle(color: SyncognixColors.textSecondary(context), fontSize: 13.5),
+                      style: TextStyle(
+                          color: SyncognixColors.textSecondary(context),
+                          fontSize: 13.5),
                     ),
                     const SizedBox(height: 12),
                     SyncognixPrimaryButton(
@@ -704,7 +738,8 @@ class BillingScreen extends ConsumerWidget {
                         ScaffoldMessenger.of(context).showSnackBar(
                           SnackBar(
                             content: Text(
-                              err ?? 'Checked Google Play for previous purchases.',
+                              err ??
+                                  'Checked Google Play for previous purchases.',
                             ),
                           ),
                         );
@@ -714,16 +749,22 @@ class BillingScreen extends ConsumerWidget {
                 ),
               ),
               const SizedBox(height: 22),
-              const SectionHeader(eyebrow: 'Engagement plans', title: 'Active Subscriptions'),
+              const SectionHeader(
+                  eyebrow: 'Engagement plans', title: 'Active Subscriptions'),
               const SizedBox(height: 10),
               subsAsync.when(
                 loading: () => const Center(child: CircularProgressIndicator()),
                 error: (e, _) => SyncognixErrorCard(
-                  message: AppServices.friendlyErrorMessage(e, fallback: 'Could not load subscriptions.'),
-                  onRetry: () => ref.invalidate(portalSubscriptionsProvider),
+                  message: AppServices.friendlyErrorMessage(e,
+                      fallback: 'Could not load subscriptions.'),
+                  onRetry: () => _refreshPortal(ref),
                 ),
                 data: (subs) => subs.isEmpty
-                    ? SyncognixCard(child: Text('No active recurring subscriptions on this account.', style: TextStyle(color: SyncognixColors.textSecondary(context))))
+                    ? SyncognixCard(
+                        child: Text(
+                            'No active recurring subscriptions on this account.',
+                            style: TextStyle(
+                                color: SyncognixColors.textSecondary(context))))
                     : Column(
                         children: subs
                             .map((s) => Padding(
@@ -733,14 +774,28 @@ class BillingScreen extends ConsumerWidget {
                                       children: [
                                         Expanded(
                                           child: Column(
-                                            crossAxisAlignment: CrossAxisAlignment.start,
+                                            crossAxisAlignment:
+                                                CrossAxisAlignment.start,
                                             children: [
-                                              Text(s.planName, style: TextStyle(color: SyncognixColors.textPrimary(context), fontWeight: FontWeight.w700)),
-                                              Text('\$${s.amountUsd.toStringAsFixed(0)}/${s.interval}', style: TextStyle(color: SyncognixColors.brandAccent(context), fontWeight: FontWeight.w700)),
+                                              Text(s.planName,
+                                                  style: TextStyle(
+                                                      color: SyncognixColors
+                                                          .textPrimary(context),
+                                                      fontWeight:
+                                                          FontWeight.w700)),
+                                              Text(
+                                                  '\$${s.amountUsd.toStringAsFixed(0)}/${s.interval}',
+                                                  style: TextStyle(
+                                                      color: SyncognixColors
+                                                          .brandAccent(context),
+                                                      fontWeight:
+                                                          FontWeight.w700)),
                                             ],
                                           ),
                                         ),
-                                        SyncognixBadge(label: s.status.toUpperCase()),
+                                        Flexible(
+                                            child: SyncognixBadge(
+                                                label: s.status.toUpperCase())),
                                       ],
                                     ),
                                   ),
@@ -749,16 +804,21 @@ class BillingScreen extends ConsumerWidget {
                       ),
               ),
               const SizedBox(height: 22),
-              const SectionHeader(eyebrow: 'Invoices', title: 'Invoice History'),
+              const SectionHeader(
+                  eyebrow: 'Invoices', title: 'Invoice History'),
               const SizedBox(height: 12),
               invoicesAsync.when(
                 loading: () => const Center(child: CircularProgressIndicator()),
                 error: (e, _) => SyncognixErrorCard(
-                  message: AppServices.friendlyErrorMessage(e, fallback: 'Could not load invoices.'),
-                  onRetry: () => ref.invalidate(portalInvoicesProvider),
+                  message: AppServices.friendlyErrorMessage(e,
+                      fallback: 'Could not load invoices.'),
+                  onRetry: () => _refreshPortal(ref),
                 ),
                 data: (invoices) => invoices.isEmpty
-                    ? SyncognixCard(child: Text('No invoices found on this account.', style: TextStyle(color: SyncognixColors.textSecondary(context))))
+                    ? SyncognixCard(
+                        child: Text('No invoices found on this account.',
+                            style: TextStyle(
+                                color: SyncognixColors.textSecondary(context))))
                     : Column(
                         children: invoices
                             .map((inv) => Padding(
@@ -768,20 +828,46 @@ class BillingScreen extends ConsumerWidget {
                                       children: [
                                         Expanded(
                                           child: Column(
-                                            crossAxisAlignment: CrossAxisAlignment.start,
+                                            crossAxisAlignment:
+                                                CrossAxisAlignment.start,
                                             children: [
-                                              Text('Invoice #${inv.invoiceNumber}', style: TextStyle(color: SyncognixColors.textPrimary(context), fontWeight: FontWeight.w700)),
-                                              Text('\$${inv.amountUsd.toStringAsFixed(2)} USD', style: TextStyle(color: SyncognixColors.brandAccent(context), fontWeight: FontWeight.w700)),
+                                              Text(
+                                                  'Invoice #${inv.invoiceNumber}',
+                                                  style: TextStyle(
+                                                      color: SyncognixColors
+                                                          .textPrimary(context),
+                                                      fontWeight:
+                                                          FontWeight.w700)),
+                                              Text(
+                                                  '\$${inv.amountUsd.toStringAsFixed(2)} USD',
+                                                  style: TextStyle(
+                                                      color: SyncognixColors
+                                                          .brandAccent(context),
+                                                      fontWeight:
+                                                          FontWeight.w700)),
                                             ],
                                           ),
                                         ),
-                                        if (inv.status != 'paid' && inv.paymentUrl != null && inv.paymentUrl!.isNotEmpty)
+                                        if (inv.status != 'paid' &&
+                                            inv.paymentUrl != null &&
+                                            inv.paymentUrl!.isNotEmpty)
                                           TextButton(
-                                            onPressed: () => AppServices.instance.openExternalUrl(inv.paymentUrl!),
-                                            child: Text('Pay now', style: TextStyle(color: SyncognixColors.brandAccent(context), fontWeight: FontWeight.w700)),
+                                            onPressed: () => AppServices
+                                                .instance
+                                                .openExternalUrl(
+                                                    inv.paymentUrl!),
+                                            child: Text('Pay now',
+                                                style: TextStyle(
+                                                    color: SyncognixColors
+                                                        .brandAccent(context),
+                                                    fontWeight:
+                                                        FontWeight.w700)),
                                           )
                                         else
-                                          SyncognixBadge(label: inv.status.toUpperCase()),
+                                          Flexible(
+                                              child: SyncognixBadge(
+                                                  label: inv.status
+                                                      .toUpperCase())),
                                       ],
                                     ),
                                   ),
@@ -808,15 +894,16 @@ class NotificationsScreen extends ConsumerWidget {
       appBar: AppBar(title: const Text('Notifications')),
       body: ResponsiveContent(
         child: RefreshIndicator(
-          onRefresh: () async => ref.invalidate(portalSnapshotProvider),
+          onRefresh: () => _refreshPortal(ref),
           child: notifAsync.when(
             loading: () => const Center(child: CircularProgressIndicator()),
             error: (e, _) => ListView(
               padding: const EdgeInsets.all(20),
               children: [
                 SyncognixErrorCard(
-                  message: AppServices.friendlyErrorMessage(e, fallback: 'Could not load notifications.'),
-                  onRetry: () => ref.invalidate(portalNotificationsProvider),
+                  message: AppServices.friendlyErrorMessage(e,
+                      fallback: 'Could not load notifications.'),
+                  onRetry: () => _refreshPortal(ref),
                 ),
               ],
             ),
@@ -827,7 +914,8 @@ class NotificationsScreen extends ConsumerWidget {
                       Center(
                         child: Text(
                           'You are all caught up — no new notifications.',
-                          style: TextStyle(color: SyncognixColors.textSecondary(context)),
+                          style: TextStyle(
+                              color: SyncognixColors.textSecondary(context)),
                         ),
                       ),
                     ],
@@ -842,8 +930,21 @@ class NotificationsScreen extends ConsumerWidget {
                         highlighted: !n.read,
                         onTap: () async {
                           if (!n.read) {
-                            await ref.read(portalRepositoryProvider).markNotificationRead(n.id);
-                            ref.invalidate(portalSnapshotProvider);
+                            try {
+                              await ref
+                                  .read(portalRepositoryProvider)
+                                  .markNotificationRead(n.id);
+                              if (context.mounted) {
+                                ref.invalidate(portalSnapshotProvider);
+                              }
+                            } catch (_) {
+                              if (context.mounted) {
+                                ScaffoldMessenger.of(context).showSnackBar(
+                                    const SnackBar(
+                                        content: Text(
+                                            'Could not mark this notification as read.')));
+                              }
+                            }
                           }
                         },
                         child: Column(
@@ -851,12 +952,22 @@ class NotificationsScreen extends ConsumerWidget {
                           children: [
                             Row(
                               children: [
-                                Expanded(child: Text(n.title, style: TextStyle(color: SyncognixColors.textPrimary(context), fontWeight: FontWeight.w700))),
-                                SyncognixBadge(label: n.category),
+                                Expanded(
+                                    child: Text(n.title,
+                                        style: TextStyle(
+                                            color: SyncognixColors.textPrimary(
+                                                context),
+                                            fontWeight: FontWeight.w700))),
+                                Flexible(
+                                    child: SyncognixBadge(label: n.category)),
                               ],
                             ),
                             const SizedBox(height: 6),
-                            Text(n.body, style: TextStyle(color: SyncognixColors.textSecondary(context), fontSize: 13.5)),
+                            Text(n.body,
+                                style: TextStyle(
+                                    color:
+                                        SyncognixColors.textSecondary(context),
+                                    fontSize: 13.5)),
                           ],
                         ),
                       );
@@ -893,23 +1004,33 @@ class _SupportTabScreenState extends ConsumerState<SupportTabScreen> {
     final auth = ref.watch(authProvider);
 
     return Scaffold(
-      appBar: AppBar(title: const Text('Client Support')),
+      appBar: AppBar(
+          title: const Text('Client Support', overflow: TextOverflow.ellipsis),
+          actions: const [SyncPulseFloatingButton()]),
       body: ResponsiveContent(
         child: RefreshIndicator(
-          onRefresh: () async => ref.invalidate(portalSnapshotProvider),
+          onRefresh: () => _refreshPortal(ref),
           child: ListView(
-            padding: const EdgeInsets.fromLTRB(20, 12, 20, 148),
+            physics: const AlwaysScrollableScrollPhysics(),
+            padding: const EdgeInsets.fromLTRB(20, 12, 20, 32),
             children: [
               const SyncognixBadge(label: '24/7 Human support'),
               const SizedBox(height: 12),
               Text(
-                auth.isAuthenticated ? 'Support Tickets' : 'Client Support Center',
-                style: Theme.of(context).textTheme.headlineMedium?.copyWith(fontSize: 24),
+                auth.isAuthenticated
+                    ? 'Support Tickets'
+                    : 'Client Support Center',
+                style: Theme.of(context)
+                    .textTheme
+                    .headlineMedium
+                    ?.copyWith(fontSize: 24),
               ),
               const SizedBox(height: 8),
               Text(
                 'Get help signing in, finding invoices, managing renewals, and tracking projects.',
-                style: TextStyle(color: SyncognixColors.textSecondary(context), fontSize: 14),
+                style: TextStyle(
+                    color: SyncognixColors.textSecondary(context),
+                    fontSize: 14),
               ),
               const SizedBox(height: 18),
               if (auth.isAuthenticated) ...[
@@ -917,39 +1038,69 @@ class _SupportTabScreenState extends ConsumerState<SupportTabScreen> {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Text('Open a Support Ticket', style: TextStyle(color: SyncognixColors.textPrimary(context), fontWeight: FontWeight.w700, fontSize: 16)),
+                      Text('Open a Support Ticket',
+                          style: TextStyle(
+                              color: SyncognixColors.textPrimary(context),
+                              fontWeight: FontWeight.w700,
+                              fontSize: 16)),
                       const SizedBox(height: 12),
-                      TextField(controller: _subjectCtrl, decoration: const InputDecoration(labelText: 'Subject', hintText: 'Project or invoice reference')),
+                      TextField(
+                          controller: _subjectCtrl,
+                          maxLength: 140,
+                          textInputAction: TextInputAction.next,
+                          decoration: const InputDecoration(
+                              labelText: 'Subject',
+                              hintText: 'Project or invoice reference')),
                       const SizedBox(height: 10),
-                      TextField(controller: _msgCtrl, maxLines: 3, decoration: const InputDecoration(labelText: 'Message', hintText: 'Describe what happened and what you expected')),
+                      TextField(
+                          controller: _msgCtrl,
+                          maxLength: 2400,
+                          maxLines: 3,
+                          decoration: const InputDecoration(
+                              labelText: 'Message',
+                              hintText:
+                                  'Describe what happened and what you expected')),
                       const SizedBox(height: 14),
                       SyncognixPrimaryButton(
                         label: 'Submit Support Ticket',
                         loading: _submitting,
                         fullWidth: true,
                         onPressed: () async {
-                          if (_subjectCtrl.text.trim().isEmpty || _msgCtrl.text.trim().isEmpty) {
+                          if (_subjectCtrl.text.trim().length < 3 ||
+                              _msgCtrl.text.trim().length < 5) {
                             ScaffoldMessenger.of(context).showSnackBar(
-                              const SnackBar(content: Text('Please enter both a subject and a message.')),
+                              const SnackBar(
+                                  content: Text(
+                                      'Enter a subject of at least 3 characters and a message of at least 5.')),
                             );
                             return;
                           }
                           setState(() => _submitting = true);
                           try {
-                            await ref.read(portalRepositoryProvider).createTicket(
+                            await ref
+                                .read(portalRepositoryProvider)
+                                .createTicket(
                                   subject: _subjectCtrl.text,
                                   message: _msgCtrl.text,
                                 );
+                            if (!mounted) return;
                             _subjectCtrl.clear();
                             _msgCtrl.clear();
                             ref.invalidate(portalSnapshotProvider);
                             if (context.mounted) {
-                              ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Support ticket submitted.')));
+                              ScaffoldMessenger.of(context).showSnackBar(
+                                  const SnackBar(
+                                      content:
+                                          Text('Support ticket submitted.')));
                             }
                           } catch (e) {
                             if (context.mounted) {
                               ScaffoldMessenger.of(context).showSnackBar(
-                                SnackBar(content: Text(AppServices.friendlyErrorMessage(e, fallback: 'Could not submit ticket.'))),
+                                SnackBar(
+                                    content: Text(
+                                        AppServices.friendlyErrorMessage(e,
+                                            fallback:
+                                                'Could not submit ticket.'))),
                               );
                             }
                           } finally {
@@ -962,10 +1113,12 @@ class _SupportTabScreenState extends ConsumerState<SupportTabScreen> {
                 ),
                 const SizedBox(height: 20),
                 ref.watch(portalTicketsProvider).when(
-                      loading: () => const Center(child: CircularProgressIndicator()),
+                      loading: () =>
+                          const Center(child: CircularProgressIndicator()),
                       error: (e, _) => SyncognixErrorCard(
-                        message: AppServices.friendlyErrorMessage(e, fallback: 'Could not load support tickets.'),
-                        onRetry: () => ref.invalidate(portalTicketsProvider),
+                        message: AppServices.friendlyErrorMessage(e,
+                            fallback: 'Could not load support tickets.'),
+                        onRetry: () => _refreshPortal(ref),
                       ),
                       data: (tickets) => Column(
                         children: tickets
@@ -973,16 +1126,30 @@ class _SupportTabScreenState extends ConsumerState<SupportTabScreen> {
                                   padding: const EdgeInsets.only(bottom: 10),
                                   child: SyncognixCard(
                                     child: Column(
-                                      crossAxisAlignment: CrossAxisAlignment.start,
+                                      crossAxisAlignment:
+                                          CrossAxisAlignment.start,
                                       children: [
                                         Row(
                                           children: [
-                                            Expanded(child: Text(t.subject, style: TextStyle(color: SyncognixColors.textPrimary(context), fontWeight: FontWeight.w700))),
-                                            SyncognixBadge(label: t.status),
+                                            Expanded(
+                                                child: Text(t.subject,
+                                                    style: TextStyle(
+                                                        color: SyncognixColors
+                                                            .textPrimary(
+                                                                context),
+                                                        fontWeight:
+                                                            FontWeight.w700))),
+                                            Flexible(
+                                                child: SyncognixBadge(
+                                                    label: t.status)),
                                           ],
                                         ),
                                         const SizedBox(height: 6),
-                                        Text(t.message, style: TextStyle(color: SyncognixColors.textSecondary(context), fontSize: 13)),
+                                        Text(t.message,
+                                            style: TextStyle(
+                                                color: SyncognixColors
+                                                    .textSecondary(context),
+                                                fontSize: 13)),
                                       ],
                                     ),
                                   ),
@@ -1007,17 +1174,25 @@ class _SupportTabScreenState extends ConsumerState<SupportTabScreen> {
               ],
               const SizedBox(height: 20),
               SyncognixCard(
-                onTap: () => AppServices.instance.openExternalUrl('mailto:${AppConfig.supportEmail}'),
+                onTap: () => AppServices.instance
+                    .openExternalUrl('mailto:${AppConfig.supportEmail}'),
                 child: Row(
                   children: [
-                    Icon(Icons.email_outlined, color: SyncognixColors.brandAccent(context)),
+                    Icon(Icons.email_outlined,
+                        color: SyncognixColors.brandAccent(context)),
                     const SizedBox(width: 12),
                     Expanded(
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          Text('Direct Support Email', style: TextStyle(color: SyncognixColors.textPrimary(context), fontWeight: FontWeight.w600)),
-                          Text(AppConfig.supportEmail, style: TextStyle(color: SyncognixColors.accentLabel(context), fontSize: 13)),
+                          Text('Direct Support Email',
+                              style: TextStyle(
+                                  color: SyncognixColors.textPrimary(context),
+                                  fontWeight: FontWeight.w600)),
+                          Text(AppConfig.supportEmail,
+                              style: TextStyle(
+                                  color: SyncognixColors.accentLabel(context),
+                                  fontSize: 13)),
                         ],
                       ),
                     ),
@@ -1038,41 +1213,34 @@ class AccountTabScreen extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final auth = ref.watch(authProvider);
-    final themeMode = ref.watch(themeModeProvider);
-    final isDark = themeMode == ThemeMode.dark;
+    final appearance = ref.watch(themeModeProvider);
 
     return Scaffold(
       appBar: AppBar(
         title: const Text('Account & Settings'),
-        actions: const [ThemeToggleButton()],
+        actions: const [SyncPulseFloatingButton()],
       ),
       body: ResponsiveContent(
         maxWidth: 760,
         child: ListView(
-          padding: const EdgeInsets.fromLTRB(20, 12, 20, 148),
+          padding: const EdgeInsets.fromLTRB(20, 12, 20, 32),
           children: [
-            SyncognixCard(
-              padding: EdgeInsets.zero,
-              child: SwitchListTile(
-                activeThumbColor: SyncognixColors.brandAccent(context),
-                secondary: Icon(
-                  isDark ? Icons.dark_mode_outlined : Icons.light_mode_outlined,
-                  color: SyncognixColors.brandAccent(context),
-                ),
-                title: Text(
-                  isDark ? 'Dark Theme' : 'Light Theme',
-                  style: TextStyle(
-                    color: SyncognixColors.textPrimary(context),
-                    fontWeight: FontWeight.w600,
-                  ),
-                ),
-                subtitle: Text(
-                  'Toggle between dark and light appearance',
-                  style: TextStyle(color: SyncognixColors.textSecondary(context), fontSize: 12.5),
-                ),
-                value: isDark,
-                onChanged: (_) => ref.read(themeModeProvider.notifier).toggle(),
-              ),
+            DropdownButtonFormField<ThemeMode>(
+              key: ValueKey(appearance),
+              initialValue: appearance,
+              isExpanded: true,
+              decoration: const InputDecoration(labelText: 'Appearance'),
+              items: const [
+                DropdownMenuItem(
+                    value: ThemeMode.system, child: Text('Device default')),
+                DropdownMenuItem(value: ThemeMode.light, child: Text('Light')),
+                DropdownMenuItem(value: ThemeMode.dark, child: Text('Dark')),
+              ],
+              onChanged: (mode) {
+                if (mode != null) {
+                  ref.read(themeModeProvider.notifier).setThemeMode(mode);
+                }
+              },
             ),
             const SizedBox(height: 14),
             SyncognixCard(
@@ -1089,14 +1257,19 @@ class AccountTabScreen extends ConsumerWidget {
                           auth.isAuthenticated
                               ? (auth.user?.email ?? 'Authenticated Client')
                               : 'Public Visitor',
-                          style: TextStyle(color: SyncognixColors.textPrimary(context), fontWeight: FontWeight.w700, fontSize: 16),
+                          style: TextStyle(
+                              color: SyncognixColors.textPrimary(context),
+                              fontWeight: FontWeight.w700,
+                              fontSize: 16),
                         ),
                         const SizedBox(height: 2),
                         Text(
                           auth.isAuthenticated
                               ? 'Syncognix Client Portal'
                               : 'Sign in to access your projects & invoices',
-                          style: TextStyle(color: SyncognixColors.textSecondary(context), fontSize: 12.5),
+                          style: TextStyle(
+                              color: SyncognixColors.textSecondary(context),
+                              fontSize: 12.5),
                         ),
                       ],
                     ),
@@ -1119,32 +1292,49 @@ class AccountTabScreen extends ConsumerWidget {
                 onPressed: () => context.push('/auth/sign-up'),
               ),
             ] else ...[
-              _SettingsLink('Edit Profile', Icons.badge_outlined, () => _showProfileDialog(context, ref)),
-              _SettingsLink('Change Password', Icons.lock_reset_outlined, () => context.push('/auth/update-password')),
-              _SettingsLink('Notifications', Icons.notifications_outlined, () => context.push('/portal/notifications')),
+              _SettingsLink('Edit Profile', Icons.badge_outlined,
+                  () => _showProfileDialog(context, ref)),
+              _SettingsLink('Change Password', Icons.lock_reset_outlined,
+                  () => context.push('/auth/update-password')),
+              _SettingsLink('Notifications', Icons.notifications_outlined,
+                  () => context.push('/portal/notifications')),
               if (!kIsWeb) ...[
                 SyncognixCard(
                   padding: EdgeInsets.zero,
                   child: SwitchListTile(
                     activeThumbColor: SyncognixColors.brandAccent(context),
-                    title: Text('Biometric Login Lock', style: TextStyle(color: SyncognixColors.textPrimary(context), fontWeight: FontWeight.w600)),
-                    subtitle: Text('Use Face ID / Fingerprint to unlock portal', style: TextStyle(color: SyncognixColors.textSecondary(context), fontSize: 12.5)),
+                    title: Text('Device lock',
+                        style: TextStyle(
+                            color: SyncognixColors.textPrimary(context),
+                            fontWeight: FontWeight.w600)),
+                    subtitle: Text(
+                        'Unlock with biometrics or your screen lock when you return.',
+                        style: TextStyle(
+                            color: SyncognixColors.textSecondary(context),
+                            fontSize: 12.5)),
                     value: auth.biometricEnabled,
                     onChanged: (v) async {
                       if (v) {
-                        final available = await AppServices.instance.canUseBiometrics();
+                        final available =
+                            await AppServices.instance.canUseBiometrics();
                         if (!available) {
                           if (context.mounted) {
                             ScaffoldMessenger.of(context).showSnackBar(
                               const SnackBar(
-                                content: Text('Biometric or device screen lock is not set up on this device.'),
+                                content: Text(
+                                    'Biometric or device screen lock is not set up on this device.'),
                               ),
                             );
                           }
                           return;
                         }
                       }
-                      await ref.read(authProvider.notifier).setBiometricEnabled(v);
+                      final verified = await AppServices.instance
+                          .authenticateWithBiometrics();
+                      if (!context.mounted || !verified) return;
+                      await ref
+                          .read(authProvider.notifier)
+                          .setBiometricEnabled(v);
                     },
                   ),
                 ),
@@ -1161,27 +1351,46 @@ class AccountTabScreen extends ConsumerWidget {
                 width: double.infinity,
                 height: 46,
                 child: TextButton.icon(
-                  onPressed: auth.loading ? null : () => _showDeleteAccountDialog(context, ref),
-                  icon: const Icon(Icons.delete_forever_outlined, color: SyncognixColors.danger, size: 19),
+                  onPressed: auth.loading
+                      ? null
+                      : () => _showDeleteAccountDialog(context, ref),
+                  icon: const Icon(Icons.delete_forever_outlined,
+                      color: SyncognixColors.danger, size: 19),
                   label: const Text(
                     'Delete Account & Data',
-                    style: TextStyle(color: SyncognixColors.danger, fontWeight: FontWeight.w600),
+                    style: TextStyle(
+                        color: SyncognixColors.danger,
+                        fontWeight: FontWeight.w600),
                   ),
                 ),
               ),
             ],
             const SizedBox(height: 22),
-            Text('COMPANY & LEGAL', style: TextStyle(color: SyncognixColors.brandAccent(context), fontSize: 11.5, fontWeight: FontWeight.w700, letterSpacing: 1.1)),
+            Text('COMPANY & LEGAL',
+                style: TextStyle(
+                    color: SyncognixColors.brandAccent(context),
+                    fontSize: 11.5,
+                    fontWeight: FontWeight.w700,
+                    letterSpacing: 1.1)),
             const SizedBox(height: 10),
-            _SettingsLink('About Syncognix', Icons.groups_outlined, () => context.push('/about')),
-            _SettingsLink('How We Work', Icons.route_outlined, () => context.push('/how-we-work')),
-            _SettingsLink('Business Solutions', Icons.lightbulb_outline, () => context.push('/solutions')),
-            _SettingsLink('Engagement Plans', Icons.layers_outlined, () => context.push('/plans')),
-            _SettingsLink('Exclusive Offers', Icons.local_offer_outlined, () => context.push('/exclusive-offers')),
-            _SettingsLink('Privacy Policy', Icons.privacy_tip_outlined, () => context.push('/legal/privacy')),
-            _SettingsLink('Terms of Service', Icons.gavel_outlined, () => context.push('/legal/terms')),
-            _SettingsLink('Return Policy', Icons.assignment_return_outlined, () => context.push('/legal/refunds')),
-            _SettingsLink('Service Delivery Policy', Icons.verified_outlined, () => context.push('/legal/delivery')),
+            _SettingsLink('About Syncognix', Icons.groups_outlined,
+                () => context.push('/about')),
+            _SettingsLink('How We Work', Icons.route_outlined,
+                () => context.push('/how-we-work')),
+            _SettingsLink('Business Solutions', Icons.lightbulb_outline,
+                () => context.push('/solutions')),
+            _SettingsLink('Engagement Plans', Icons.layers_outlined,
+                () => context.push('/plans')),
+            _SettingsLink('Exclusive Offers', Icons.local_offer_outlined,
+                () => context.push('/exclusive-offers')),
+            _SettingsLink('Privacy Policy', Icons.privacy_tip_outlined,
+                () => context.push('/legal/privacy')),
+            _SettingsLink('Terms of Service', Icons.gavel_outlined,
+                () => context.push('/legal/terms')),
+            _SettingsLink('Return Policy', Icons.assignment_return_outlined,
+                () => context.push('/legal/refunds')),
+            _SettingsLink('Service Delivery Policy', Icons.verified_outlined,
+                () => context.push('/legal/delivery')),
           ],
         ),
       ),
@@ -1197,11 +1406,13 @@ class AccountTabScreen extends ConsumerWidget {
         initialLast: userMeta['last_name']?.toString() ?? '',
         initialCompany: userMeta['company_name']?.toString() ?? '',
         onSave: (first, last, company) async {
-          final updated = await ref.read(portalRepositoryProvider).updateUserProfile(
-                firstName: first,
-                lastName: last,
-                companyName: company,
-              );
+          final updated =
+              await ref.read(portalRepositoryProvider).updateUserProfile(
+                    firstName: first,
+                    lastName: last,
+                    companyName: company,
+                  );
+          if (!context.mounted) return;
           if (updated != null) {
             ref.read(authProvider.notifier).syncUser(updated);
           }
@@ -1218,11 +1429,16 @@ class AccountTabScreen extends ConsumerWidget {
         backgroundColor: SyncognixColors.cardBg(ctx),
         title: Text(
           'Delete Syncognix Account?',
-          style: TextStyle(color: SyncognixColors.textPrimary(ctx), fontWeight: FontWeight.w700),
+          style: TextStyle(
+              color: SyncognixColors.textPrimary(ctx),
+              fontWeight: FontWeight.w700),
         ),
         content: Text(
           'This will permanently delete your Syncognix Client Portal account, profile, uploaded documents, notifications, and support history. Billing and invoice records required for tax or legal compliance may be retained as required by law.\n\nThis action cannot be undone.',
-          style: TextStyle(color: SyncognixColors.textSecondary(ctx), fontSize: 13.5, height: 1.5),
+          style: TextStyle(
+              color: SyncognixColors.textSecondary(ctx),
+              fontSize: 13.5,
+              height: 1.5),
         ),
         actions: [
           TextButton(
@@ -1232,7 +1448,8 @@ class AccountTabScreen extends ConsumerWidget {
           TextButton(
             onPressed: () async {
               Navigator.pop(ctx);
-              final result = await ref.read(authProvider.notifier).deleteAccount();
+              final result =
+                  await ref.read(authProvider.notifier).deleteAccount();
               if (!context.mounted) return;
               ScaffoldMessenger.of(context).showSnackBar(
                 SnackBar(content: Text(result.message)),
@@ -1240,7 +1457,8 @@ class AccountTabScreen extends ConsumerWidget {
             },
             child: const Text(
               'Delete Permanently',
-              style: TextStyle(color: SyncognixColors.danger, fontWeight: FontWeight.w700),
+              style: TextStyle(
+                  color: SyncognixColors.danger, fontWeight: FontWeight.w700),
             ),
           ),
         ],
@@ -1292,15 +1510,22 @@ class _EditProfileDialogState extends State<_EditProfileDialog> {
   Widget build(BuildContext context) {
     return AlertDialog(
       backgroundColor: SyncognixColors.cardBg(context),
-      title: Text('Update Profile', style: TextStyle(color: SyncognixColors.textPrimary(context))),
+      title: Text('Update Profile',
+          style: TextStyle(color: SyncognixColors.textPrimary(context))),
       content: Column(
         mainAxisSize: MainAxisSize.min,
         children: [
-          TextField(controller: _firstCtrl, decoration: const InputDecoration(labelText: 'First name')),
+          TextField(
+              controller: _firstCtrl,
+              decoration: const InputDecoration(labelText: 'First name')),
           const SizedBox(height: 10),
-          TextField(controller: _lastCtrl, decoration: const InputDecoration(labelText: 'Last name')),
+          TextField(
+              controller: _lastCtrl,
+              decoration: const InputDecoration(labelText: 'Last name')),
           const SizedBox(height: 10),
-          TextField(controller: _compCtrl, decoration: const InputDecoration(labelText: 'Company')),
+          TextField(
+              controller: _compCtrl,
+              decoration: const InputDecoration(labelText: 'Company')),
         ],
       ),
       actions: [
@@ -1314,7 +1539,8 @@ class _EditProfileDialogState extends State<_EditProfileDialog> {
               : () async {
                   setState(() => _saving = true);
                   try {
-                    await widget.onSave(_firstCtrl.text, _lastCtrl.text, _compCtrl.text);
+                    await widget.onSave(
+                        _firstCtrl.text, _lastCtrl.text, _compCtrl.text);
                     if (context.mounted) {
                       Navigator.pop(context);
                       ScaffoldMessenger.of(context).showSnackBar(
@@ -1325,14 +1551,18 @@ class _EditProfileDialogState extends State<_EditProfileDialog> {
                     if (mounted) setState(() => _saving = false);
                     if (context.mounted) {
                       ScaffoldMessenger.of(context).showSnackBar(
-                        SnackBar(content: Text(AppServices.friendlyErrorMessage(e, fallback: 'Could not update profile.'))),
+                        SnackBar(
+                            content: Text(AppServices.friendlyErrorMessage(e,
+                                fallback: 'Could not update profile.'))),
                       );
                     }
                   }
                 },
           child: Text(
             _saving ? 'Saving...' : 'Save',
-            style: TextStyle(color: SyncognixColors.brandAccent(context), fontWeight: FontWeight.w700),
+            style: TextStyle(
+                color: SyncognixColors.brandAccent(context),
+                fontWeight: FontWeight.w700),
           ),
         ),
       ],
@@ -1357,8 +1587,13 @@ class _SettingsLink extends StatelessWidget {
           children: [
             Icon(icon, color: SyncognixColors.brandAccent(context), size: 20),
             const SizedBox(width: 12),
-            Expanded(child: Text(title, style: TextStyle(color: SyncognixColors.textPrimary(context), fontWeight: FontWeight.w500))),
-            Icon(Icons.chevron_right_rounded, color: SyncognixColors.textSecondary(context), size: 18),
+            Expanded(
+                child: Text(title,
+                    style: TextStyle(
+                        color: SyncognixColors.textPrimary(context),
+                        fontWeight: FontWeight.w500))),
+            Icon(Icons.chevron_right_rounded,
+                color: SyncognixColors.textSecondary(context), size: 18),
           ],
         ),
       ),

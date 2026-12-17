@@ -1,121 +1,10 @@
+import '../../../core/widgets/glass_art.dart';
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import '../../../core/config/app_config.dart';
 import '../../../core/services/app_services.dart';
 import '../../../core/theme/syncognix_theme.dart';
 import '../../../core/widgets/syncognix_widgets.dart';
-
-/// Shared photographic hero header that brings visual life to editorial & info screens.
-class _VisualPageBanner extends StatelessWidget {
-  final String imageAsset;
-  final String eyebrow;
-  final String title;
-  final String subtitle;
-
-  const _VisualPageBanner({
-    required this.imageAsset,
-    required this.eyebrow,
-    required this.title,
-    required this.subtitle,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    return ClipRRect(
-      borderRadius: BorderRadius.circular(24),
-      child: SizedBox(
-        height: 204,
-        width: double.infinity,
-        child: Stack(
-          fit: StackFit.expand,
-          children: [
-            Image.asset(
-              imageAsset,
-              fit: BoxFit.cover,
-              filterQuality: FilterQuality.medium,
-            ),
-            DecoratedBox(
-              decoration: BoxDecoration(
-                gradient: LinearGradient(
-                  begin: Alignment.topCenter,
-                  end: Alignment.bottomCenter,
-                  colors: [
-                    const Color(0xFF060E0B).withValues(alpha: 0.28),
-                    const Color(0xFF060E0B).withValues(alpha: 0.92),
-                  ],
-                ),
-              ),
-            ),
-            const Positioned(
-              top: 14,
-              right: 14,
-              child: SyncognixMark(
-                size: 34,
-                showContainer: true,
-                forceWhite: true,
-              ),
-            ),
-            Positioned(
-              left: 18,
-              right: 18,
-              bottom: 16,
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  Container(
-                    padding:
-                        const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-                    decoration: BoxDecoration(
-                      color: SyncognixColors.primaryGreen.withValues(alpha: 0.25),
-                      borderRadius: BorderRadius.circular(999),
-                      border: Border.all(
-                        color: SyncognixColors.mint.withValues(alpha: 0.45),
-                      ),
-                    ),
-                    child: Text(
-                      eyebrow.toUpperCase(),
-                      style: const TextStyle(
-                        color: SyncognixColors.mint,
-                        fontSize: 10.5,
-                        fontWeight: FontWeight.w700,
-                        letterSpacing: 1.0,
-                      ),
-                    ),
-                  ),
-                  const SizedBox(height: 8),
-                  Text(
-                    title,
-                    maxLines: 2,
-                    overflow: TextOverflow.ellipsis,
-                    style: const TextStyle(
-                      color: Colors.white,
-                      fontSize: 22,
-                      fontWeight: FontWeight.w800,
-                      letterSpacing: -0.4,
-                      height: 1.15,
-                    ),
-                  ),
-                  const SizedBox(height: 4),
-                  Text(
-                    subtitle,
-                    maxLines: 2,
-                    overflow: TextOverflow.ellipsis,
-                    style: TextStyle(
-                      color: SyncognixColors.mist.withValues(alpha: 0.88),
-                      fontSize: 12.5,
-                      height: 1.35,
-                    ),
-                  ),
-                ],
-              ),
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-}
 
 class AboutScreen extends StatelessWidget {
   const AboutScreen({super.key});
@@ -175,10 +64,10 @@ class AboutScreen extends StatelessWidget {
         child: ListView(
           padding: const EdgeInsets.fromLTRB(20, 12, 20, 36),
           children: [
-            const _VisualPageBanner(
-              imageAsset: 'assets/images/sections/about_connected-team.webp',
+            const StudioHeader(
+              slug: 'studio-mark',
               eyebrow: 'Global Studio',
-              title: 'Zero handoffs. Zero guesswork.',
+              title: 'Meet the team behind your project.',
               subtitle:
                   'Product strategy, design, engineering, cloud, AI, and growth under one written scope.',
             ),
@@ -205,7 +94,8 @@ class AboutScreen extends StatelessWidget {
             ),
             const SizedBox(height: 22),
 
-            const SectionHeader(eyebrow: 'Operating Model', title: 'How we operate'),
+            const SectionHeader(
+                eyebrow: 'Operating Model', title: 'How we operate'),
             const SizedBox(height: 12),
             ...principles.map(
               (p) => Padding(
@@ -295,7 +185,8 @@ class AboutScreen extends StatelessWidget {
                                   Text(
                                     s.$2,
                                     style: TextStyle(
-                                      color: SyncognixColors.textPrimary(context),
+                                      color:
+                                          SyncognixColors.textPrimary(context),
                                       fontWeight: FontWeight.w700,
                                       fontSize: 14,
                                     ),
@@ -304,8 +195,8 @@ class AboutScreen extends StatelessWidget {
                                   Text(
                                     s.$3,
                                     style: TextStyle(
-                                      color:
-                                          SyncognixColors.textSecondary(context),
+                                      color: SyncognixColors.textSecondary(
+                                          context),
                                       fontSize: 13,
                                       height: 1.4,
                                     ),
@@ -377,9 +268,8 @@ class HowWeWorkScreen extends StatelessWidget {
         child: ListView(
           padding: const EdgeInsets.fromLTRB(20, 12, 20, 36),
           children: [
-            const _VisualPageBanner(
-              imageAsset:
-                  'assets/images/sections/home_process-visible-progress.webp',
+            const StudioHeader(
+              slug: 'studio-steps',
               eyebrow: '4-Step Delivery',
               title: 'From brief to handover.',
               subtitle:
@@ -612,8 +502,8 @@ class SolutionsScreen extends StatelessWidget {
         child: ListView(
           padding: const EdgeInsets.fromLTRB(20, 12, 20, 36),
           children: [
-            const _VisualPageBanner(
-              imageAsset: 'assets/images/v15/global_network.jpg',
+            const StudioHeader(
+              slug: 'studio-rings',
               eyebrow: 'Outcome-First',
               title: 'What do you want to achieve?',
               subtitle:
@@ -676,7 +566,8 @@ class SolutionsScreen extends StatelessWidget {
                         runSpacing: 6,
                         crossAxisAlignment: WrapCrossAlignment.center,
                         children: [
-                          SyncognixBadge(label: s.$4, icon: Icons.speed_rounded),
+                          SyncognixBadge(
+                              label: s.$4, icon: Icons.speed_rounded),
                           Text(
                             'Explore ${s.$6} →',
                             style: TextStyle(
@@ -886,7 +777,8 @@ class LegalScreen extends StatelessWidget {
               label: 'View full policy on syncognix.com',
               icon: Icons.open_in_new_rounded,
               fullWidth: true,
-              onPressed: () => AppServices.instance.openExternalUrl(externalUrl),
+              onPressed: () =>
+                  AppServices.instance.openExternalUrl(externalUrl),
             ),
           ],
         ),

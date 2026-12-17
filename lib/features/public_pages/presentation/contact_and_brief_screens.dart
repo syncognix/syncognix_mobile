@@ -32,7 +32,8 @@ class _ContactScreenState extends State<ContactScreen> {
   }
 
   Future<void> _submit() async {
-    if (!_formKey.currentState!.validate()) return;
+    if (_submitting || !_formKey.currentState!.validate()) return;
+    FocusScope.of(context).unfocus();
     setState(() => _submitting = true);
     try {
       await AppServices.instance.api.postJson(
@@ -76,11 +77,16 @@ class _ContactScreenState extends State<ContactScreen> {
         children: [
           const SyncognixBadge(label: 'Get in touch'),
           const SizedBox(height: 12),
-          Text('Tell us what you need.', style: Theme.of(context).textTheme.headlineLarge?.copyWith(fontSize: 27)),
+          Text('Tell us what you need.',
+              style: Theme.of(context)
+                  .textTheme
+                  .headlineLarge
+                  ?.copyWith(fontSize: 27)),
           const SizedBox(height: 8),
           Text(
             'Required fields are marked *. We reply within one business day.',
-            style: TextStyle(color: SyncognixColors.textSecondary(context), fontSize: 14),
+            style: TextStyle(
+                color: SyncognixColors.textSecondary(context), fontSize: 14),
           ),
           const SizedBox(height: 18),
           if (_submitted)
@@ -89,11 +95,19 @@ class _ContactScreenState extends State<ContactScreen> {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Icon(Icons.check_circle_rounded, color: SyncognixColors.brandAccent(context), size: 32),
+                  Icon(Icons.check_circle_rounded,
+                      color: SyncognixColors.brandAccent(context), size: 32),
                   const SizedBox(height: 10),
-                  Text('Message received', style: TextStyle(color: SyncognixColors.textPrimary(context), fontSize: 18, fontWeight: FontWeight.w700)),
+                  Text('Message received',
+                      style: TextStyle(
+                          color: SyncognixColors.textPrimary(context),
+                          fontSize: 18,
+                          fontWeight: FontWeight.w700)),
                   const SizedBox(height: 6),
-                  Text('Our team will respond to your email within one business day.', style: TextStyle(color: SyncognixColors.textSecondary(context))),
+                  Text(
+                      'Our team will respond to your email within one business day.',
+                      style: TextStyle(
+                          color: SyncognixColors.textSecondary(context))),
                   const SizedBox(height: 14),
                   SyncognixOutlineButton(
                     label: 'Send another message',
@@ -117,26 +131,44 @@ class _ContactScreenState extends State<ContactScreen> {
                   children: [
                     TextFormField(
                       controller: _nameCtrl,
-                      decoration: const InputDecoration(labelText: 'Name *', hintText: 'Jane Smith'),
-                      validator: (v) => (v == null || v.trim().length < 2) ? 'Please enter your name (min 2 characters)' : null,
+                      autofillHints: const [AutofillHints.name],
+                      textInputAction: TextInputAction.next,
+                      decoration: const InputDecoration(
+                          labelText: 'Name *', hintText: 'Jane Smith'),
+                      validator: (v) => (v == null || v.trim().length < 2)
+                          ? 'Please enter your name (min 2 characters)'
+                          : null,
                     ),
                     const SizedBox(height: 12),
                     TextFormField(
                       controller: _emailCtrl,
+                      autofillHints: const [AutofillHints.email],
+                      textInputAction: TextInputAction.next,
                       keyboardType: TextInputType.emailAddress,
-                      decoration: const InputDecoration(labelText: 'Email address *', hintText: 'jane@company.com'),
-                      validator: (v) => (v == null || !AppServices.isValidEmail(v)) ? 'Please enter a valid email address' : null,
+                      decoration: const InputDecoration(
+                          labelText: 'Email address *',
+                          hintText: 'jane@company.com'),
+                      validator: (v) =>
+                          (v == null || !AppServices.isValidEmail(v))
+                              ? 'Please enter a valid email address'
+                              : null,
                     ),
                     const SizedBox(height: 12),
                     TextFormField(
                       controller: _phoneCtrl,
+                      autofillHints: const [AutofillHints.telephoneNumber],
+                      textInputAction: TextInputAction.next,
                       keyboardType: TextInputType.phone,
-                      decoration: const InputDecoration(labelText: 'Phone (optional)', hintText: '+1 (555) 000-0000'),
+                      decoration: const InputDecoration(
+                          labelText: 'Phone (optional)',
+                          hintText: '+1 (555) 000-0000'),
                     ),
                     const SizedBox(height: 12),
                     TextFormField(
                       controller: _subjectCtrl,
-                      decoration: const InputDecoration(labelText: 'Subject (optional)', hintText: 'How can we help?'),
+                      decoration: const InputDecoration(
+                          labelText: 'Subject (optional)',
+                          hintText: 'How can we help?'),
                     ),
                     const SizedBox(height: 12),
                     TextFormField(
@@ -144,9 +176,12 @@ class _ContactScreenState extends State<ContactScreen> {
                       maxLines: 4,
                       decoration: const InputDecoration(
                         labelText: 'Message *',
-                        hintText: 'Tell us about your project, goals, and timeline.',
+                        hintText:
+                            'Tell us about your project, goals, and timeline.',
                       ),
-                      validator: (v) => (v == null || v.trim().length < 10) ? 'Please enter at least 10 characters' : null,
+                      validator: (v) => (v == null || v.trim().length < 10)
+                          ? 'Please enter at least 10 characters'
+                          : null,
                     ),
                     const SizedBox(height: 18),
                     SyncognixPrimaryButton(
@@ -163,10 +198,14 @@ class _ContactScreenState extends State<ContactScreen> {
           const SizedBox(height: 22),
           const SectionHeader(eyebrow: 'Departments', title: 'Direct channels'),
           const SizedBox(height: 12),
-          const _DeptTile('Projects & partnerships', AppConfig.contactEmail, 'mailto:${AppConfig.contactEmail}', Icons.handshake_outlined),
-          const _DeptTile('Client support', AppConfig.supportEmail, 'mailto:${AppConfig.supportEmail}', Icons.support_agent_outlined),
-          const _DeptTile('Help desk', AppConfig.helpEmail, 'mailto:${AppConfig.helpEmail}', Icons.build_circle_outlined),
-          const _DeptTile('Call Syncognix', AppConfig.phoneNumber, 'tel:${AppConfig.phoneDial}', Icons.phone_outlined),
+          const _DeptTile('Projects & partnerships', AppConfig.contactEmail,
+              'mailto:${AppConfig.contactEmail}', Icons.handshake_outlined),
+          const _DeptTile('Client support', AppConfig.supportEmail,
+              'mailto:${AppConfig.supportEmail}', Icons.support_agent_outlined),
+          const _DeptTile('Help desk', AppConfig.helpEmail,
+              'mailto:${AppConfig.helpEmail}', Icons.build_circle_outlined),
+          const _DeptTile('Call Syncognix', AppConfig.phoneNumber,
+              'tel:${AppConfig.phoneDial}', Icons.phone_outlined),
         ],
       ),
     );
@@ -194,12 +233,19 @@ class _DeptTile extends StatelessWidget {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text(title, style: TextStyle(color: SyncognixColors.textPrimary(context), fontWeight: FontWeight.w600)),
-                  Text(subtitle, style: TextStyle(color: SyncognixColors.accentLabel(context), fontSize: 13)),
+                  Text(title,
+                      style: TextStyle(
+                          color: SyncognixColors.textPrimary(context),
+                          fontWeight: FontWeight.w600)),
+                  Text(subtitle,
+                      style: TextStyle(
+                          color: SyncognixColors.accentLabel(context),
+                          fontSize: 13)),
                 ],
               ),
             ),
-            Icon(Icons.open_in_new_rounded, size: 16, color: SyncognixColors.textSecondary(context)),
+            Icon(Icons.open_in_new_rounded,
+                size: 16, color: SyncognixColors.textSecondary(context)),
           ],
         ),
       ),
@@ -269,7 +315,9 @@ class _ProjectBriefScreenState extends State<ProjectBriefScreen> {
 
   int get _readinessPercent {
     var score = 0;
-    if (_nameCtrl.text.trim().isNotEmpty && _emailCtrl.text.contains('@')) score += 25;
+    if (_nameCtrl.text.trim().isNotEmpty && _emailCtrl.text.contains('@')) {
+      score += 25;
+    }
     if (_direction != null) score += 20;
     if (_stage != null) score += 15;
     if (_timeline != null) score += 20;
@@ -290,6 +338,7 @@ class _ProjectBriefScreenState extends State<ProjectBriefScreen> {
   }
 
   Future<void> _submitBrief() async {
+    if (_submitting) return;
     setState(() => _submitting = true);
     try {
       await AppServices.instance.api.postJson(
@@ -332,97 +381,117 @@ class _ProjectBriefScreenState extends State<ProjectBriefScreen> {
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      appBar: AppBar(title: const Text('Start a Project')),
-      body: _submitted
-          ? Center(
-              child: Padding(
-                padding: const EdgeInsets.all(24),
-                child: SyncognixCard(
-                  highlighted: true,
-                  child: Column(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      Icon(Icons.check_circle_rounded, color: SyncognixColors.brandAccent(context), size: 48),
-                      const SizedBox(height: 14),
-                      Text('Project Brief Submitted', style: TextStyle(color: SyncognixColors.textPrimary(context), fontSize: 20, fontWeight: FontWeight.w700)),
-                      const SizedBox(height: 8),
-                      Text(
-                        'Our senior team will review your brief and respond with a tailored package recommendation within one business day.',
-                        textAlign: TextAlign.center,
-                        style: TextStyle(color: SyncognixColors.textSecondary(context)),
-                      ),
-                    ],
-                  ),
-                ),
-              ),
-            )
-          : ListView(
-              padding: const EdgeInsets.fromLTRB(20, 12, 20, 32),
-              children: [
-                Row(
-                  children: [
-                    SyncognixBadge(label: 'Step ${_step + 1} of 5'),
-                    const SizedBox(width: 8),
-                    Expanded(
-                      child: Text(
-                        'Brief readiness $_readinessPercent%',
-                        textAlign: TextAlign.end,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: TextStyle(
-                          color: SyncognixColors.brandAccent(context),
-                          fontWeight: FontWeight.w700,
-                          fontSize: 12.5,
+    return PopScope(
+        canPop: _submitted || _step == 0,
+        onPopInvokedWithResult: (popped, _) {
+          if (!popped && !_submitted && _step > 0) _goBack();
+        },
+        child: Scaffold(
+          appBar: AppBar(title: const Text('Start a Project')),
+          body: ResponsiveContent(
+              child: _submitted
+                  ? Center(
+                      child: SingleChildScrollView(
+                        padding: const EdgeInsets.all(24),
+                        child: SyncognixCard(
+                          highlighted: true,
+                          child: Column(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              Icon(Icons.check_circle_rounded,
+                                  color: SyncognixColors.brandAccent(context),
+                                  size: 48),
+                              const SizedBox(height: 14),
+                              Text('Project Brief Submitted',
+                                  style: TextStyle(
+                                      color:
+                                          SyncognixColors.textPrimary(context),
+                                      fontSize: 20,
+                                      fontWeight: FontWeight.w700)),
+                              const SizedBox(height: 8),
+                              Text(
+                                'Our senior team will review your brief and respond with a tailored package recommendation within one business day.',
+                                textAlign: TextAlign.center,
+                                style: TextStyle(
+                                    color:
+                                        SyncognixColors.textSecondary(context)),
+                              ),
+                            ],
+                          ),
                         ),
                       ),
-                    ),
-                  ],
-                ),
-                const SizedBox(height: 10),
-                ClipRRect(
-                  borderRadius: BorderRadius.circular(999),
-                  child: LinearProgressIndicator(
-                    value: _readinessPercent / 100,
-                    minHeight: 6,
-                    backgroundColor: SyncognixColors.surfaceSoftBg(context),
-                    color: SyncognixColors.brandAccent(context),
-                  ),
-                ),
-                const SizedBox(height: 20),
-                _buildStepContent(),
-                const SizedBox(height: 22),
-                Row(
-                  children: [
-                    if (_step > 0) ...[
-                      Expanded(
-                        child: SyncognixOutlineButton(
-                          label: 'Back',
-                          onPressed: () => setState(() => _step--),
+                    )
+                  : ListView(
+                      key: ValueKey(_step),
+                      keyboardDismissBehavior:
+                          ScrollViewKeyboardDismissBehavior.onDrag,
+                      padding: const EdgeInsets.fromLTRB(20, 12, 20, 32),
+                      children: [
+                        Row(
+                          children: [
+                            SyncognixBadge(label: 'Step ${_step + 1} of 5'),
+                            const SizedBox(width: 8),
+                            Expanded(
+                              child: Text(
+                                'Brief readiness $_readinessPercent%',
+                                textAlign: TextAlign.end,
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: TextStyle(
+                                  color: SyncognixColors.brandAccent(context),
+                                  fontWeight: FontWeight.w700,
+                                  fontSize: 12.5,
+                                ),
+                              ),
+                            ),
+                          ],
                         ),
-                      ),
-                      const SizedBox(width: 12),
-                    ],
-                    Expanded(
-                      flex: 2,
-                      child: SyncognixPrimaryButton(
-                        label: _step == 4 ? 'Submit Project Brief' : 'Continue',
-                        loading: _submitting,
-                        onPressed: _handleNext,
-                      ),
-                    ),
-                  ],
-                ),
-              ],
-            ),
-    );
+                        const SizedBox(height: 10),
+                        ClipRRect(
+                          borderRadius: BorderRadius.circular(999),
+                          child: LinearProgressIndicator(
+                            value: _readinessPercent / 100,
+                            minHeight: 6,
+                            backgroundColor:
+                                SyncognixColors.surfaceSoftBg(context),
+                            color: SyncognixColors.brandAccent(context),
+                          ),
+                        ),
+                        const SizedBox(height: 20),
+                        _buildStepContent(),
+                        const SizedBox(height: 22),
+                        SyncognixPrimaryButton(
+                          label:
+                              _step == 4 ? 'Submit Project Brief' : 'Continue',
+                          loading: _submitting,
+                          onPressed: _handleNext,
+                        ),
+                        if (_step > 0) ...[
+                          const SizedBox(height: 8),
+                          TextButton(
+                              onPressed: _submitting ? null : _goBack,
+                              child: const Text('Back')),
+                        ],
+                      ],
+                    )),
+        ));
+  }
+
+  void _goBack() {
+    if (_submitting || _step == 0) return;
+    FocusScope.of(context).unfocus();
+    setState(() => _step--);
   }
 
   void _handleNext() {
+    if (_submitting) return;
+    FocusScope.of(context).unfocus();
     if (_step == 0) {
-      if (_nameCtrl.text.trim().length < 2 || !AppServices.isValidEmail(_emailCtrl.text)) {
+      if (_nameCtrl.text.trim().length < 2 ||
+          !AppServices.isValidEmail(_emailCtrl.text)) {
         ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('Please enter your name and a valid work email.')),
+          const SnackBar(
+              content: Text('Please enter your name and a valid work email.')),
         );
         return;
       }
@@ -441,17 +510,49 @@ class _ProjectBriefScreenState extends State<ProjectBriefScreen> {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Text('First, where can our team reach you?', style: TextStyle(color: SyncognixColors.textPrimary(context), fontSize: 18, fontWeight: FontWeight.w700)),
+              Text('First, where can our team reach you?',
+                  style: TextStyle(
+                      color: SyncognixColors.textPrimary(context),
+                      fontSize: 18,
+                      fontWeight: FontWeight.w700)),
               const SizedBox(height: 14),
-              TextField(controller: _nameCtrl, onChanged: (_) => setState(() {}), decoration: const InputDecoration(labelText: 'Your name *', hintText: 'Jane Smith')),
+              TextField(
+                  controller: _nameCtrl,
+                  autofillHints: const [AutofillHints.name],
+                  textInputAction: TextInputAction.next,
+                  onChanged: (_) => setState(() {}),
+                  decoration: const InputDecoration(
+                      labelText: 'Your name *', hintText: 'Jane Smith')),
               const SizedBox(height: 12),
-              TextField(controller: _emailCtrl, onChanged: (_) => setState(() {}), keyboardType: TextInputType.emailAddress, decoration: const InputDecoration(labelText: 'Work email *', hintText: 'jane@company.com')),
+              TextField(
+                  controller: _emailCtrl,
+                  autofillHints: const [AutofillHints.email],
+                  textInputAction: TextInputAction.next,
+                  onChanged: (_) => setState(() {}),
+                  keyboardType: TextInputType.emailAddress,
+                  decoration: const InputDecoration(
+                      labelText: 'Work email *', hintText: 'jane@company.com')),
               const SizedBox(height: 12),
-              TextField(controller: _phoneCtrl, keyboardType: TextInputType.phone, decoration: const InputDecoration(labelText: 'Phone number *')),
+              TextField(
+                  controller: _phoneCtrl,
+                  autofillHints: const [AutofillHints.telephoneNumber],
+                  textInputAction: TextInputAction.next,
+                  keyboardType: TextInputType.phone,
+                  decoration: const InputDecoration(
+                      labelText: 'Phone number (optional)')),
               const SizedBox(height: 12),
-              TextField(controller: _companyCtrl, decoration: const InputDecoration(labelText: 'Company (optional)')),
+              TextField(
+                  controller: _companyCtrl,
+                  autofillHints: const [AutofillHints.organizationName],
+                  textInputAction: TextInputAction.next,
+                  decoration:
+                      const InputDecoration(labelText: 'Company (optional)')),
               const SizedBox(height: 12),
-              TextField(controller: _websiteCtrl, decoration: const InputDecoration(labelText: 'Company website (optional)', hintText: 'company.com')),
+              TextField(
+                  controller: _websiteCtrl,
+                  decoration: const InputDecoration(
+                      labelText: 'Company website (optional)',
+                      hintText: 'company.com')),
             ],
           ),
         );
@@ -460,7 +561,11 @@ class _ProjectBriefScreenState extends State<ProjectBriefScreen> {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Text('What discipline best fits your goal?', style: TextStyle(color: SyncognixColors.textPrimary(context), fontSize: 18, fontWeight: FontWeight.w700)),
+              Text('What discipline best fits your goal?',
+                  style: TextStyle(
+                      color: SyncognixColors.textPrimary(context),
+                      fontSize: 18,
+                      fontWeight: FontWeight.w700)),
               const SizedBox(height: 14),
               Wrap(
                 spacing: 8,
@@ -472,9 +577,14 @@ class _ProjectBriefScreenState extends State<ProjectBriefScreen> {
                         selected: _direction == d,
                         selectedColor: SyncognixColors.brandAccent(context),
                         backgroundColor: SyncognixColors.surfaceSoftBg(context),
-                        side: BorderSide(color: _direction == d ? SyncognixColors.brandAccent(context) : SyncognixColors.border(context)),
+                        side: BorderSide(
+                            color: _direction == d
+                                ? SyncognixColors.brandAccent(context)
+                                : SyncognixColors.border(context)),
                         labelStyle: TextStyle(
-                          color: _direction == d ? SyncognixColors.onBrand(context) : SyncognixColors.chipText(context),
+                          color: _direction == d
+                              ? SyncognixColors.onBrand(context)
+                              : SyncognixColors.chipText(context),
                           fontWeight: FontWeight.w600,
                         ),
                         onSelected: (_) => setState(() => _direction = d),
@@ -490,7 +600,11 @@ class _ProjectBriefScreenState extends State<ProjectBriefScreen> {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Text('Where are you right now?', style: TextStyle(color: SyncognixColors.textPrimary(context), fontSize: 18, fontWeight: FontWeight.w700)),
+              Text('Where are you right now?',
+                  style: TextStyle(
+                      color: SyncognixColors.textPrimary(context),
+                      fontSize: 18,
+                      fontWeight: FontWeight.w700)),
               const SizedBox(height: 14),
               RadioGroup<String>(
                 groupValue: _stage,
@@ -501,7 +615,10 @@ class _ProjectBriefScreenState extends State<ProjectBriefScreen> {
                         (s) => RadioListTile<String>(
                           value: s,
                           activeColor: SyncognixColors.brandAccent(context),
-                          title: Text(s, style: TextStyle(color: SyncognixColors.textPrimary(context), fontSize: 14)),
+                          title: Text(s,
+                              style: TextStyle(
+                                  color: SyncognixColors.textPrimary(context),
+                                  fontSize: 14)),
                         ),
                       )
                       .toList(),
@@ -524,9 +641,16 @@ class _ProjectBriefScreenState extends State<ProjectBriefScreen> {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Text('Timeline & Investment Range', style: TextStyle(color: SyncognixColors.textPrimary(context), fontSize: 18, fontWeight: FontWeight.w700)),
+              Text('Timeline & Investment Range',
+                  style: TextStyle(
+                      color: SyncognixColors.textPrimary(context),
+                      fontSize: 18,
+                      fontWeight: FontWeight.w700)),
               const SizedBox(height: 12),
-              Text('Target timeline', style: TextStyle(color: SyncognixColors.accentLabel(context), fontWeight: FontWeight.w600)),
+              Text('Target timeline',
+                  style: TextStyle(
+                      color: SyncognixColors.accentLabel(context),
+                      fontWeight: FontWeight.w600)),
               const SizedBox(height: 8),
               Wrap(
                 spacing: 8,
@@ -536,15 +660,26 @@ class _ProjectBriefScreenState extends State<ProjectBriefScreen> {
                           label: Text(t),
                           selected: _timeline == t,
                           selectedColor: SyncognixColors.brandAccent(context),
-                          backgroundColor: SyncognixColors.surfaceSoftBg(context),
-                          side: BorderSide(color: _timeline == t ? SyncognixColors.brandAccent(context) : SyncognixColors.border(context)),
-                          labelStyle: TextStyle(color: _timeline == t ? SyncognixColors.onBrand(context) : SyncognixColors.chipText(context), fontSize: 12.5),
+                          backgroundColor:
+                              SyncognixColors.surfaceSoftBg(context),
+                          side: BorderSide(
+                              color: _timeline == t
+                                  ? SyncognixColors.brandAccent(context)
+                                  : SyncognixColors.border(context)),
+                          labelStyle: TextStyle(
+                              color: _timeline == t
+                                  ? SyncognixColors.onBrand(context)
+                                  : SyncognixColors.chipText(context),
+                              fontSize: 12.5),
                           onSelected: (_) => setState(() => _timeline = t),
                         ))
                     .toList(),
               ),
               const SizedBox(height: 18),
-              Text('Estimated investment', style: TextStyle(color: SyncognixColors.accentLabel(context), fontWeight: FontWeight.w600)),
+              Text('Estimated investment',
+                  style: TextStyle(
+                      color: SyncognixColors.accentLabel(context),
+                      fontWeight: FontWeight.w600)),
               const SizedBox(height: 8),
               Wrap(
                 spacing: 8,
@@ -554,9 +689,17 @@ class _ProjectBriefScreenState extends State<ProjectBriefScreen> {
                           label: Text(b),
                           selected: _budget == b,
                           selectedColor: SyncognixColors.brandAccent(context),
-                          backgroundColor: SyncognixColors.surfaceSoftBg(context),
-                          side: BorderSide(color: _budget == b ? SyncognixColors.brandAccent(context) : SyncognixColors.border(context)),
-                          labelStyle: TextStyle(color: _budget == b ? SyncognixColors.onBrand(context) : SyncognixColors.chipText(context), fontSize: 12.5),
+                          backgroundColor:
+                              SyncognixColors.surfaceSoftBg(context),
+                          side: BorderSide(
+                              color: _budget == b
+                                  ? SyncognixColors.brandAccent(context)
+                                  : SyncognixColors.border(context)),
+                          labelStyle: TextStyle(
+                              color: _budget == b
+                                  ? SyncognixColors.onBrand(context)
+                                  : SyncognixColors.chipText(context),
+                              fontSize: 12.5),
                           onSelected: (_) => setState(() => _budget = b),
                         ))
                     .toList(),
@@ -569,7 +712,11 @@ class _ProjectBriefScreenState extends State<ProjectBriefScreen> {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Text('Review your project brief', style: TextStyle(color: SyncognixColors.textPrimary(context), fontSize: 18, fontWeight: FontWeight.w700)),
+              Text('Review your project brief',
+                  style: TextStyle(
+                      color: SyncognixColors.textPrimary(context),
+                      fontSize: 18,
+                      fontWeight: FontWeight.w700)),
               const SizedBox(height: 14),
               _SummaryRow('Contact', '${_nameCtrl.text} (${_emailCtrl.text})'),
               _SummaryRow('Direction', _direction ?? 'Not set'),
@@ -606,10 +753,17 @@ class _SummaryRow extends StatelessWidget {
         children: [
           SizedBox(
             width: 96,
-            child: Text(label, style: TextStyle(color: SyncognixColors.textSecondary(context), fontSize: 13)),
+            child: Text(label,
+                style: TextStyle(
+                    color: SyncognixColors.textSecondary(context),
+                    fontSize: 13)),
           ),
           Expanded(
-            child: Text(value, style: TextStyle(color: SyncognixColors.textPrimary(context), fontWeight: FontWeight.w600, fontSize: 13.5)),
+            child: Text(value,
+                style: TextStyle(
+                    color: SyncognixColors.textPrimary(context),
+                    fontWeight: FontWeight.w600,
+                    fontSize: 13.5)),
           ),
         ],
       ),

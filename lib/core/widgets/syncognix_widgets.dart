@@ -142,12 +142,13 @@ class ThemeToggleButton extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final mode = ref.watch(themeModeProvider);
-    final isDark = mode == ThemeMode.dark;
+    final isDark = SyncognixColors.isDark(context);
 
     return IconButton(
       tooltip: isDark ? 'Switch to light theme' : 'Switch to dark theme',
-      onPressed: () => ref.read(themeModeProvider.notifier).toggle(),
+      onPressed: () => ref
+          .read(themeModeProvider.notifier)
+          .setThemeMode(isDark ? ThemeMode.light : ThemeMode.dark),
       icon: AnimatedSwitcher(
         duration: const Duration(milliseconds: 380),
         switchInCurve: Curves.easeOutBack,
@@ -164,7 +165,8 @@ class ThemeToggleButton extends ConsumerWidget {
         child: Icon(
           isDark ? Icons.light_mode_outlined : Icons.dark_mode_outlined,
           key: ValueKey(isDark),
-          color: isDark ? SyncognixColors.primaryGreen : SyncognixColors.brandTo,
+          color:
+              isDark ? SyncognixColors.primaryGreen : SyncognixColors.brandTo,
           size: 21,
         ),
       ),
@@ -181,7 +183,8 @@ class SyncognixBadge extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final isDark = SyncognixColors.isDark(context);
-    final c = color ?? (isDark ? SyncognixColors.primaryGreen : SyncognixColors.brandTo);
+    final c = color ??
+        (isDark ? SyncognixColors.primaryGreen : SyncognixColors.brandTo);
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
       decoration: BoxDecoration(
@@ -212,7 +215,7 @@ class SyncognixBadge extends StatelessWidget {
                 fontWeight: FontWeight.w600,
                 letterSpacing: 0.2,
               ),
-              overflow: TextOverflow.ellipsis,
+              textAlign: TextAlign.center,
             ),
           ),
         ],
@@ -239,73 +242,39 @@ class SyncognixPrimaryButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final enabled = onPressed != null && !loading;
-    final child = Container(
-      height: 48,
-      padding: const EdgeInsets.symmetric(horizontal: 20),
-      decoration: BoxDecoration(
-        gradient: enabled ? SyncognixColors.brandGradient : null,
-        color: enabled ? null : SyncognixColors.border(context),
-        borderRadius: BorderRadius.circular(12),
-        boxShadow: enabled
-            ? [
-                BoxShadow(
-                  color: SyncognixColors.primaryGreen.withValues(alpha: 0.22),
-                  blurRadius: 16,
-                  offset: const Offset(0, 6),
-                )
-              ]
-            : null,
+    final button = FilledButton(
+      onPressed: loading ? null : onPressed,
+      style: FilledButton.styleFrom(
+        padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 13),
+        minimumSize: const Size(48, 50),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
       ),
-      child: Row(
-        mainAxisSize: fullWidth ? MainAxisSize.max : MainAxisSize.min,
-        mainAxisAlignment: MainAxisAlignment.center,
-        children: [
-          if (loading)
-            const SizedBox(
-              width: 18,
-              height: 18,
-              child: CircularProgressIndicator(
-                strokeWidth: 2,
-                color: SyncognixColors.background,
-              ),
-            )
-          else ...[
-            if (icon != null) ...[
-              Icon(icon, size: 18, color: SyncognixColors.background),
-              const SizedBox(width: 8),
-            ],
-            Flexible(
-              child: Text(
-                label,
-                style: const TextStyle(
-                  color: SyncognixColors.background,
-                  fontWeight: FontWeight.w700,
-                  fontSize: 14.5,
-                ),
-                overflow: TextOverflow.ellipsis,
-              ),
-            ),
-          ],
-        ],
-      ),
+      child: loading
+          ? Semantics(
+              label: 'Loading',
+              child: const SizedBox.square(
+                  dimension: 20,
+                  child: CircularProgressIndicator(strokeWidth: 2.5)))
+          : _ButtonLabel(label, icon),
     );
-
-    final button = Material(
-      color: Colors.transparent,
-      child: InkWell(
-        onTap: enabled
-            ? () {
-                HapticFeedback.lightImpact();
-                onPressed?.call();
-              }
-            : null,
-        borderRadius: BorderRadius.circular(14),
-        child: fullWidth ? SizedBox(width: double.infinity, child: child) : child,
-      ),
-    );
-    return enabled ? SpringTapScale(pressedScale: 0.972, child: button) : button;
+    return fullWidth ? SizedBox(width: double.infinity, child: button) : button;
   }
+}
+
+class _ButtonLabel extends StatelessWidget {
+  const _ButtonLabel(this.label, this.icon);
+  final String label;
+  final IconData? icon;
+  @override
+  Widget build(BuildContext context) =>
+      Row(mainAxisSize: MainAxisSize.min, children: [
+        if (icon != null) ...[Icon(icon, size: 19), const SizedBox(width: 8)],
+        Flexible(
+            child: Text(label,
+                textAlign: TextAlign.center,
+                style: const TextStyle(
+                    fontSize: 15, fontWeight: FontWeight.w700))),
+      ]);
 }
 
 class SyncognixOutlineButton extends StatelessWidget {
@@ -326,32 +295,18 @@ class SyncognixOutlineButton extends StatelessWidget {
   Widget build(BuildContext context) {
     return SizedBox(
       width: fullWidth ? double.infinity : null,
-      height: 48,
       child: OutlinedButton(
-        onPressed: onPressed,
         style: OutlinedButton.styleFrom(
-          foregroundColor: SyncognixColors.textPrimary(context),
-          side: BorderSide(color: SyncognixColors.border(context), width: 1.2),
-          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-          padding: const EdgeInsets.symmetric(horizontal: 18),
+          minimumSize: const Size(48, 50),
+          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 13),
+          side: BorderSide(
+              color:
+                  SyncognixColors.brandAccent(context).withValues(alpha: .5)),
+          shape:
+              RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
         ),
-        child: Row(
-          mainAxisSize: fullWidth ? MainAxisSize.max : MainAxisSize.min,
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: [
-            if (icon != null) ...[
-              Icon(icon, size: 17, color: SyncognixColors.brandAccent(context)),
-              const SizedBox(width: 8),
-            ],
-            Flexible(
-              child: Text(
-                label,
-                style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 14),
-                overflow: TextOverflow.ellipsis,
-              ),
-            ),
-          ],
-        ),
+        onPressed: onPressed,
+        child: _ButtonLabel(label, icon),
       ),
     );
   }
@@ -376,7 +331,9 @@ class SyncognixCard extends StatelessWidget {
     final shape = RoundedRectangleBorder(
       borderRadius: BorderRadius.circular(16),
       side: BorderSide(
-        color: highlighted ? SyncognixColors.brandAccent(context) : SyncognixColors.border(context),
+        color: highlighted
+            ? SyncognixColors.brandAccent(context)
+            : SyncognixColors.border(context),
         width: highlighted ? 1.4 : 1,
       ),
     );
@@ -395,7 +352,9 @@ class SyncognixCard extends StatelessWidget {
               child: Padding(padding: padding, child: child),
             ),
     );
-    return onTap == null ? card : SpringTapScale(pressedScale: 0.98, child: card);
+    return onTap == null
+        ? card
+        : SpringTapScale(pressedScale: 0.98, child: card);
   }
 }
 
@@ -439,13 +398,19 @@ class SectionHeader extends StatelessWidget {
         const SizedBox(height: 8),
         Text(
           title,
-          style: Theme.of(context).textTheme.headlineMedium?.copyWith(fontSize: 24),
+          style: Theme.of(context)
+              .textTheme
+              .headlineMedium
+              ?.copyWith(fontSize: 24),
         ),
         if (subtitle != null) ...[
           const SizedBox(height: 8),
           Text(
             subtitle!,
-            style: Theme.of(context).textTheme.bodyMedium?.copyWith(fontSize: 14.5),
+            style: Theme.of(context)
+                .textTheme
+                .bodyMedium
+                ?.copyWith(fontSize: 14.5),
           ),
         ],
       ],
@@ -485,12 +450,14 @@ class BackendConfigBanner extends StatelessWidget {
       decoration: BoxDecoration(
         color: SyncognixColors.warning.withValues(alpha: 0.12),
         borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: SyncognixColors.warning.withValues(alpha: 0.4)),
+        border:
+            Border.all(color: SyncognixColors.warning.withValues(alpha: 0.4)),
       ),
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          const Icon(Icons.info_outline, color: SyncognixColors.warning, size: 20),
+          const Icon(Icons.info_outline,
+              color: SyncognixColors.warning, size: 20),
           const SizedBox(width: 10),
           Expanded(
             child: Text(
@@ -526,7 +493,8 @@ class SyncognixErrorCard extends StatelessWidget {
         children: [
           Row(
             children: [
-              const Icon(Icons.wifi_off_rounded, color: SyncognixColors.warning, size: 20),
+              const Icon(Icons.wifi_off_rounded,
+                  color: SyncognixColors.warning, size: 20),
               const SizedBox(width: 10),
               Expanded(
                 child: Text(

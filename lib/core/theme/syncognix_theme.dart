@@ -1,5 +1,4 @@
 import 'package:flutter/material.dart';
-import 'package:google_fonts/google_fonts.dart';
 
 /// Official Syncognix Brand Design System (Dark & Light Themes)
 /// Derived from https://syncognix.com/
@@ -7,35 +6,35 @@ class SyncognixColors {
   const SyncognixColors._();
 
   // Dark Brand Core
-  static const Color background = Color(0xFF07110D);
+  static const Color background = Color(0xFF0B1010);
   static const Color onyx = Color(0xFF0F1212);
-  static const Color surface = Color(0xFF101C17);
-  static const Color surfaceSoft = Color(0xFF131D19);
-  static const Color surfaceElevated = Color(0xFF17251F);
+  static const Color surface = Color(0xFF151D1D);
+  static const Color surfaceSoft = Color(0xFF192221);
+  static const Color surfaceElevated = Color(0xFF1B2926);
 
   // Light Brand Core
-  static const Color lightBackground = Color(0xFFF6F9F8);
+  static const Color lightBackground = Color(0xFFF6F8F7);
   static const Color lightSurface = Color(0xFFFFFFFF);
   static const Color lightSurfaceSoft = Color(0xFFEEF5F2);
-  static const Color lightBorder = Color(0xFFD7E2DE);
-  static const Color lightInk = Color(0xFF07110D);
-  static const Color lightMuted = Color(0xFF4A5555);
+  static const Color lightBorder = Color(0xFFD6E1DB);
+  static const Color lightInk = Color(0xFF0B1010);
+  static const Color lightMuted = Color(0xFF455650);
   static const Color lightAccentText = Color(0xFF2F6352);
 
   // Brand Greens
-  static const Color primaryGreen = Color(0xFF78A984);
-  static const Color mint = Color(0xFF82B8A5);
+  static const Color primaryGreen = Color(0xFF91E3BC);
+  static const Color mint = Color(0xFF8ED8BD);
   static const Color brandFrom = Color(0xFF6FB39C);
-  static const Color brandTo = Color(0xFF40806A);
-  static const Color accentSoft = Color(0xFF1D2B27);
-  static const Color accentText = Color(0xFF9ACBB9);
+  static const Color brandTo = Color(0xFF15684F);
+  static const Color accentSoft = Color(0xFF223E34);
+  static const Color accentText = Color(0xFFACE6CC);
 
   // Neutrals & Borders
   static const Color white = Color(0xFFFFFFFF);
-  static const Color foreground = Color(0xFFF6F9F8);
+  static const Color foreground = Color(0xFFF6F8F7);
   static const Color mist = Color(0xFFE2E8E8);
-  static const Color muted = Color(0xFFA9B5B1);
-  static const Color line = Color(0xFF23352D);
+  static const Color muted = Color(0xFFB1C1BD);
+  static const Color line = Color(0xFF2C3836);
   static const Color lineSubtle = Color(0x1FFFFFFF);
 
   // Semantic
@@ -126,7 +125,7 @@ class SyncognixTheme {
   static final ThemeData lightTheme = _buildLightTheme();
 
   static ThemeData _buildDarkTheme() {
-    final baseTextTheme = GoogleFonts.interTextTheme(ThemeData.dark().textTheme);
+    final baseTextTheme = ThemeData.dark().textTheme;
 
     return ThemeData(
       useMaterial3: true,
@@ -190,12 +189,14 @@ class SyncognixTheme {
           fontWeight: FontWeight.w600,
         ),
       ),
-      appBarTheme: const AppBarTheme(
+      appBarTheme: AppBarTheme(
         backgroundColor: SyncognixColors.background,
         foregroundColor: SyncognixColors.white,
         elevation: 0,
         scrolledUnderElevation: 0,
         centerTitle: false,
+        titleTextStyle: baseTextTheme.titleLarge?.copyWith(
+            fontSize: 20, letterSpacing: -0.45, fontWeight: FontWeight.w700),
         surfaceTintColor: Colors.transparent,
       ),
       cardTheme: CardThemeData(
@@ -212,7 +213,8 @@ class SyncognixTheme {
         fillColor: SyncognixColors.surfaceSoft,
         hintStyle: const TextStyle(color: SyncognixColors.muted, fontSize: 14),
         labelStyle: const TextStyle(color: SyncognixColors.muted, fontSize: 14),
-        contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+        contentPadding:
+            const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
         border: OutlineInputBorder(
           borderRadius: BorderRadius.circular(12),
           borderSide: const BorderSide(color: SyncognixColors.line),
@@ -223,7 +225,8 @@ class SyncognixTheme {
         ),
         focusedBorder: OutlineInputBorder(
           borderRadius: BorderRadius.circular(12),
-          borderSide: const BorderSide(color: SyncognixColors.primaryGreen, width: 1.5),
+          borderSide:
+              const BorderSide(color: SyncognixColors.primaryGreen, width: 1.5),
         ),
         errorBorder: OutlineInputBorder(
           borderRadius: BorderRadius.circular(12),
@@ -240,17 +243,19 @@ class SyncognixTheme {
         surfaceTintColor: Colors.transparent,
         labelTextStyle: WidgetStateProperty.resolveWith((states) {
           final selected = states.contains(WidgetState.selected);
-          return GoogleFonts.inter(
-            fontSize: 11,
+          return TextStyle(
+            fontSize: 12,
             fontWeight: selected ? FontWeight.w600 : FontWeight.w500,
-            color: selected ? SyncognixColors.primaryGreen : SyncognixColors.muted,
+            color:
+                selected ? SyncognixColors.primaryGreen : SyncognixColors.muted,
           );
         }),
         iconTheme: WidgetStateProperty.resolveWith((states) {
           final selected = states.contains(WidgetState.selected);
           return IconThemeData(
             size: 22,
-            color: selected ? SyncognixColors.primaryGreen : SyncognixColors.muted,
+            color:
+                selected ? SyncognixColors.primaryGreen : SyncognixColors.muted,
           );
         }),
       ),
@@ -258,7 +263,7 @@ class SyncognixTheme {
   }
 
   static ThemeData _buildLightTheme() {
-    final baseTextTheme = GoogleFonts.interTextTheme(ThemeData.light().textTheme);
+    final baseTextTheme = ThemeData.light().textTheme;
 
     return ThemeData(
       useMaterial3: true,
@@ -322,12 +327,14 @@ class SyncognixTheme {
           fontWeight: FontWeight.w600,
         ),
       ),
-      appBarTheme: const AppBarTheme(
+      appBarTheme: AppBarTheme(
         backgroundColor: SyncognixColors.lightSurface,
         foregroundColor: SyncognixColors.lightInk,
         elevation: 0,
         scrolledUnderElevation: 0,
         centerTitle: false,
+        titleTextStyle: baseTextTheme.titleLarge?.copyWith(
+            fontSize: 20, letterSpacing: -0.45, fontWeight: FontWeight.w700),
         surfaceTintColor: Colors.transparent,
       ),
       cardTheme: CardThemeData(
@@ -342,9 +349,12 @@ class SyncognixTheme {
       inputDecorationTheme: InputDecorationTheme(
         filled: true,
         fillColor: SyncognixColors.lightSurface,
-        hintStyle: const TextStyle(color: SyncognixColors.lightMuted, fontSize: 14),
-        labelStyle: const TextStyle(color: SyncognixColors.lightMuted, fontSize: 14),
-        contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+        hintStyle:
+            const TextStyle(color: SyncognixColors.lightMuted, fontSize: 14),
+        labelStyle:
+            const TextStyle(color: SyncognixColors.lightMuted, fontSize: 14),
+        contentPadding:
+            const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
         border: OutlineInputBorder(
           borderRadius: BorderRadius.circular(12),
           borderSide: const BorderSide(color: SyncognixColors.lightBorder),
@@ -355,7 +365,8 @@ class SyncognixTheme {
         ),
         focusedBorder: OutlineInputBorder(
           borderRadius: BorderRadius.circular(12),
-          borderSide: const BorderSide(color: SyncognixColors.brandTo, width: 1.5),
+          borderSide:
+              const BorderSide(color: SyncognixColors.brandTo, width: 1.5),
         ),
         errorBorder: OutlineInputBorder(
           borderRadius: BorderRadius.circular(12),
@@ -372,17 +383,19 @@ class SyncognixTheme {
         surfaceTintColor: Colors.transparent,
         labelTextStyle: WidgetStateProperty.resolveWith((states) {
           final selected = states.contains(WidgetState.selected);
-          return GoogleFonts.inter(
-            fontSize: 11,
+          return TextStyle(
+            fontSize: 12,
             fontWeight: selected ? FontWeight.w700 : FontWeight.w500,
-            color: selected ? SyncognixColors.brandTo : SyncognixColors.lightMuted,
+            color:
+                selected ? SyncognixColors.brandTo : SyncognixColors.lightMuted,
           );
         }),
         iconTheme: WidgetStateProperty.resolveWith((states) {
           final selected = states.contains(WidgetState.selected);
           return IconThemeData(
             size: 22,
-            color: selected ? SyncognixColors.brandTo : SyncognixColors.lightMuted,
+            color:
+                selected ? SyncognixColors.brandTo : SyncognixColors.lightMuted,
           );
         }),
       ),

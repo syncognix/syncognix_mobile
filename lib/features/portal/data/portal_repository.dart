@@ -1,4 +1,3 @@
-import 'dart:typed_data';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../core/services/app_services.dart';
 import '../../../core/services/syncognix_api_client.dart';
@@ -186,8 +185,8 @@ class PortalSubscription {
         planName: (m['plan_name'] ?? m['service_name'] ?? 'Engagement Plan')
             .toString(),
         amountUsd: ((m['amount_usd'] ?? m['amount']) as num?)?.toDouble() ?? 0,
-        interval: (m['billing_interval'] ?? m['billing_cycle'] ?? 'month')
-            .toString(),
+        interval:
+            (m['billing_interval'] ?? m['billing_cycle'] ?? 'month').toString(),
         status: m['status'] as String? ?? 'active',
         manageUrl: m['manage_url'] as String?,
         renewsAt: DateTime.tryParse(
@@ -311,16 +310,33 @@ class PortalRepository {
   }
 
   /// Cross-platform (Web, Android, iOS) file upload to Hostinger MySQL (`document_files`).
-  Future<void> uploadDocumentBytes(Uint8List bytes, String fileName) async {
+  Future<void> uploadDocument(
+      Stream<List<int>> stream, int length, String fileName) async {
     if (!_api.isAuthenticated) {
       throw StateError('Please sign in to upload documents.');
     }
-    if (bytes.lengthInBytes > maxUploadBytes) {
+    if (length <= 0 || length > maxUploadBytes) {
       throw StateError('File exceeds the 25 MB upload limit.');
     }
-    await _api.uploadMultipartBytes(
+    // Some providers report the wrong file size. Never send past the limit.
+    Stream<List<int>> checked() async* {
+      var received = 0;
+      await for (final chunk in stream) {
+        received += chunk.length;
+        if (received > length) {
+          throw StateError('The file changed while uploading.');
+        }
+        yield chunk;
+      }
+      if (received != length) {
+        throw StateError('The file could not be read completely.');
+      }
+    }
+
+    await _api.uploadMultipart(
       '/documents',
-      bytes: bytes,
+      stream: checked(),
+      length: length,
       filename: fileName,
     );
   }
@@ -330,7 +346,8 @@ class PortalRepository {
     if (!_api.isAuthenticated) {
       throw StateError('Please sign in to download documents.');
     }
-    final res = await _api.postJson('/documents/$documentId', const {});
+    final res = await _api
+        .postJson('/documents/${Uri.encodeComponent(documentId)}', const {});
     final url = res['url']?.toString() ?? '';
     if (url.isEmpty) {
       throw StateError('Download link could not be generated.');
@@ -425,7 +442,8 @@ final portalTicketsProvider = FutureProvider<List<PortalTicket>>((ref) async {
 });
 
 final portalMilestonesProvider =
-    FutureProvider.family<List<PortalMilestone>, String>((ref, projectId) async {
+    FutureProvider.family<List<PortalMilestone>, String>(
+        (ref, projectId) async {
   final snap = await ref.watch(portalSnapshotProvider.future);
   return snap.milestones
       .where((m) => m.projectId.isEmpty || m.projectId == projectId)

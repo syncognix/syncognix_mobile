@@ -31,7 +31,7 @@ class _SplashScreenState extends State<SplashScreen>
     super.initState();
     _controller = AnimationController(
       vsync: this,
-      duration: const Duration(milliseconds: 1600),
+      duration: const Duration(milliseconds: 520),
     );
 
     // Sleek emerald bar starts on the left edge (like the brand mockup) and glides smoothly across
@@ -97,7 +97,7 @@ class _SplashScreenState extends State<SplashScreen>
     _controller.forward();
 
     WidgetsBinding.instance.addPostFrameCallback((_) {
-      _bootstrap();
+      if (mounted) _bootstrap();
     });
   }
 
@@ -107,10 +107,11 @@ class _SplashScreenState extends State<SplashScreen>
         AppServices.instance
             .initialize()
             .timeout(const Duration(seconds: 4), onTimeout: () {}),
-        Future<void>.delayed(const Duration(milliseconds: 1750)),
+        Future<void>.delayed(Duration(
+            milliseconds: MediaQuery.disableAnimationsOf(context) ? 0 : 530)),
       ]);
     } catch (_) {
-      await Future<void>.delayed(const Duration(milliseconds: 1300));
+      // Storage failure should never trap visitors on the splash screen.
     }
     if (mounted) {
       context.go('/');

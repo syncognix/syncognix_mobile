@@ -73,22 +73,26 @@ class AuthNotifier extends StateNotifier<AuthStateData> {
     );
 
     // Silently refresh session from Hostinger MySQL API if a token is stored
-    if (_api.token != null && _api.token!.isNotEmpty) {
+    final originalToken = _api.token;
+    if (originalToken != null && originalToken.isNotEmpty) {
       try {
         final data = await _api.getJson('/auth/session');
-        if (!mounted) return;
+        if (!mounted || _api.token != originalToken) return;
         final userMap = data['user'] as Map<String, dynamic>?;
         if (userMap != null) {
           final freshUser = SyncognixUser.fromMap(userMap);
           await _api.updateCachedUser(freshUser);
-          if (!mounted) return;
+          if (!mounted || _api.token != originalToken) return;
           state = state.copyWith(user: freshUser);
         }
       } on ApiException catch (e) {
-        if (e.statusCode == 401) {
+        if (e.statusCode == 401 && _api.token == originalToken) {
           await _api.clearSession();
           if (!mounted) return;
-          state = state.copyWith(clearUser: true);
+          await _clearLocalSessionPreferences();
+          if (mounted) {
+            state = state.copyWith(clearUser: true, biometricEnabled: false);
+          }
         }
       } catch (_) {
         // Keep cached user when offline.
@@ -306,23 +310,19 @@ class AuthNotifier extends StateNotifier<AuthStateData> {
   Future<void> setBiometricEnabled(bool enabled) async {
     final prefs = await SharedPreferences.getInstance();
     await prefs.setBool('biometric_enabled', enabled);
-    state = state.copyWith(biometricEnabled: enabled);
+    if (mounted) state = state.copyWith(biometricEnabled: enabled);
   }
 
   Future<void> signOut() async {
-    try {
-      if (_api.token != null && _api.token!.isNotEmpty) {
-        await _api.postJson('/auth/logout', const {});
-      }
-    } catch (_) {}
+    // Capture the outgoing token in the request before clearing local state.
+    final logout = _api.token == null
+        ? null
+        : _api.postJson('/auth/logout', const {}).then<void>((_) {},
+            onError: (Object _) {});
     await _api.clearSession();
-    if (mounted) {
-      state = state.copyWith(
-        clearUser: true,
-        clearError: true,
-        pendingPasswordRecovery: false,
-      );
-    }
+    await _clearLocalSessionPreferences();
+    if (mounted) state = const AuthStateData();
+    if (logout != null) unawaited(logout);
   }
 }
 

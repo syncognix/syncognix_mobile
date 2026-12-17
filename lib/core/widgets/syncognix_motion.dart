@@ -1,4 +1,3 @@
-import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_svg/flutter_svg.dart';
@@ -32,7 +31,9 @@ class _SpringTapScaleState extends State<SpringTapScale> {
   Widget build(BuildContext context) {
     final scaled = AnimatedScale(
       scale: _pressed ? widget.pressedScale : 1.0,
-      duration: Duration(milliseconds: _pressed ? 105 : 230),
+      duration: MediaQuery.disableAnimationsOf(context)
+          ? Duration.zero
+          : Duration(milliseconds: _pressed ? 105 : 230),
       curve: _pressed ? Curves.easeOutCubic : Curves.easeOutBack,
       child: widget.child,
     );
@@ -62,78 +63,6 @@ class _SpringTapScaleState extends State<SpringTapScale> {
   }
 }
 
-/// Smooth staggered entrance animation using Apple-style exponential deceleration.
-class StaggeredReveal extends StatefulWidget {
-  final Widget child;
-  final int delayMs;
-  final double offsetY;
-  final int durationMs;
-
-  const StaggeredReveal({
-    super.key,
-    required this.child,
-    this.delayMs = 0,
-    this.offsetY = 18,
-    this.durationMs = 560,
-  });
-
-  @override
-  State<StaggeredReveal> createState() => _StaggeredRevealState();
-}
-
-class _StaggeredRevealState extends State<StaggeredReveal>
-    with SingleTickerProviderStateMixin {
-  late final AnimationController _controller;
-  late final Animation<double> _opacity;
-  late final Animation<double> _slide;
-  Timer? _delayTimer;
-
-  @override
-  void initState() {
-    super.initState();
-    _controller = AnimationController(
-      vsync: this,
-      duration: Duration(milliseconds: widget.durationMs),
-    );
-    const curve = Cubic(0.16, 1.0, 0.3, 1.0);
-    _opacity = CurvedAnimation(parent: _controller, curve: curve);
-    _slide = Tween<double>(begin: widget.offsetY, end: 0).animate(
-      CurvedAnimation(parent: _controller, curve: curve),
-    );
-
-    if (widget.delayMs <= 0) {
-      _controller.forward();
-    } else {
-      _delayTimer = Timer(Duration(milliseconds: widget.delayMs), () {
-        if (mounted) _controller.forward();
-      });
-    }
-  }
-
-  @override
-  void dispose() {
-    _delayTimer?.cancel();
-    _controller.dispose();
-    super.dispose();
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    return AnimatedBuilder(
-      animation: _controller,
-      child: widget.child,
-      builder: (context, child) => Opacity(
-        opacity: _opacity.value,
-        child: Transform.translate(
-          offset: Offset(0, _slide.value),
-          child: child,
-        ),
-      ),
-    );
-  }
-}
-
-/// Partner brand item definition for the official 32-platform Syncognix marquee.
 class PartnerBrandItem {
   final String name;
   final String assetSlug;
@@ -204,7 +133,18 @@ class _MarqueeLaneState extends State<_MarqueeLane>
     _controller = AnimationController(
       vsync: this,
       duration: Duration(seconds: widget.secondsPerCycle),
-    )..repeat();
+    );
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (MediaQuery.disableAnimationsOf(context) ||
+        MediaQuery.accessibleNavigationOf(context)) {
+      _controller.stop();
+    } else if (!_controller.isAnimating) {
+      _controller.repeat();
+    }
   }
 
   @override
@@ -251,7 +191,8 @@ class _MarqueeLaneState extends State<_MarqueeLane>
                         borderRadius: BorderRadius.circular(8),
                         boxShadow: [
                           BoxShadow(
-                            color: Colors.black.withValues(alpha: isDark ? 0.25 : 0.06),
+                            color: Colors.black
+                                .withValues(alpha: isDark ? 0.25 : 0.06),
                             blurRadius: 4,
                             offset: const Offset(0, 1),
                           ),
@@ -285,6 +226,10 @@ class _MarqueeLaneState extends State<_MarqueeLane>
     }
 
     final singleTrack = buildTrack();
+    if (!_controller.isAnimating) {
+      return SingleChildScrollView(
+          scrollDirection: Axis.horizontal, child: singleTrack);
+    }
 
     return SizedBox(
       height: 46,
@@ -305,92 +250,11 @@ class _MarqueeLaneState extends State<_MarqueeLane>
             },
             child: Row(
               mainAxisSize: MainAxisSize.min,
-              children: [singleTrack, singleTrack],
+              children: [singleTrack, ExcludeSemantics(child: singleTrack)],
             ),
           ),
         ),
       ),
-    );
-  }
-}
-
-/// Maps any Syncognix category slug to its bundled local high-res official `.webp` asset.
-String categoryAssetPath(String categorySlug) {
-  const known = {
-    'web-app-development',
-    'software-engineering',
-    'ai-automation',
-    'cloud-devops',
-    'hosting-domains',
-    'cybersecurity',
-    'digital-marketing',
-    'crm-platforms',
-    'branding-creative',
-    'managed-it',
-    'virtual-assistants',
-  };
-  final safeSlug = known.contains(categorySlug) ? categorySlug : 'web-app-development';
-  return 'assets/images/categories/$safeSlug.webp';
-}
-
-/// Editorial artwork renderer that displays a network image with silky fade-in and
-/// instantaneous bundled asset fallback (zero jank, offline-resilient).
-class SyncognixEditorialImage extends StatelessWidget {
-  final String? networkUrl;
-  final String fallbackAsset;
-  final double? width;
-  final double? height;
-  final BoxFit fit;
-  final Alignment alignment;
-
-  const SyncognixEditorialImage({
-    super.key,
-    this.networkUrl,
-    required this.fallbackAsset,
-    this.width,
-    this.height,
-    this.fit = BoxFit.cover,
-    this.alignment = Alignment.center,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    final fallback = Image.asset(
-      fallbackAsset,
-      width: width,
-      height: height,
-      fit: fit,
-      alignment: alignment,
-      filterQuality: FilterQuality.medium,
-    );
-
-    if (networkUrl == null || networkUrl!.isEmpty) {
-      return fallback;
-    }
-
-    return Stack(
-      fit: StackFit.passthrough,
-      children: [
-        fallback,
-        Image.network(
-          networkUrl!,
-          width: width,
-          height: height,
-          fit: fit,
-          alignment: alignment,
-          filterQuality: FilterQuality.medium,
-          frameBuilder: (context, child, frame, wasSynchronouslyLoaded) {
-            if (wasSynchronouslyLoaded) return child;
-            return AnimatedOpacity(
-              opacity: frame == null ? 0 : 1,
-              duration: const Duration(milliseconds: 360),
-              curve: Curves.easeOutCubic,
-              child: child,
-            );
-          },
-          errorBuilder: (_, __, ___) => const SizedBox.shrink(),
-        ),
-      ],
     );
   }
 }

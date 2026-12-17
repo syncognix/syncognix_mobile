@@ -1,38 +1,35 @@
-# Syncognix Mobile (Flutter — Android & iOS)
+# Syncognix Mobile
 
-Native Flutter mobile application recreating **https://syncognix.com/** and the complete **Syncognix Client Portal**.
+Flutter client for the Syncognix catalog and client portal. Android supports API 29 and above. The Android build uses Android Gradle Plugin 9 with built-in Kotlin and a Java 17 bytecode target. Use a current Flutter SDK with built-in Kotlin support (tested with Flutter 3.50.2), Android Studio and the Android SDK.
 
-## Features Implemented
-- **Design System**: Syncognix dark brand palette (`#07110D` background, `#78A984` primary green, `#82B8A5` mint, `#FFFFFF` foreground, Inter typography, official Syncognix SVG wordmark & mark).
-- **Complete Public Website**:
-  - Homepage (Hero, 32-platform ecosystem, Featured Services, Explore grid, Partnership philosophy, 146 Services metrics, 4-step Delivery Process, Written Guarantees, FAQ accordion, Consultation CTA, Newsletter & US Offices footer)
-  - Full **146-Service Catalog** across **11 Disciplines** with search, category filters, individual service detail pages, deliverables, 3-tier transparent pricing, native Google Play Billing in-app purchases, FAQs, and related services
-  - Business Solutions, Exclusive Offers (GMB, Website, Social Media, Bundles), Engagement Plans (Launch, Growth, Continuity), About Syncognix, How We Work, Contact Form, 5-Step Guided Project Brief with live Brief Readiness meter, and Legal policies
-- **Authentication & Complete Customer Portal**:
-  - Magic-link & Email/Password Sign In, Sign Up, Forgot Password, and Biometric Login Lock (`local_auth` + `flutter_secure_storage`)
-  - Projects dashboard, project progress, milestones, weekly briefings, Documents with Supabase Storage file upload, Billing & Invoices with native Google Play Subscriptions management, Support Tickets, and Account Settings
-- **Adaptive 5-Tab Navigation**: Home, Services, Projects, Support, Account.
+## Run locally
 
-## Running with Live Supabase Backend
-Never embed `service_role` keys in the app. Pass your Supabase URL and public Anon Key via `--dart-define`:
-
-```bash
-flutter run \
-  --dart-define=SUPABASE_URL=https://YOUR_PROJECT.supabase.co \
-  --dart-define=SUPABASE_ANON_KEY=YOUR_PUBLIC_ANON_KEY
+```sh
+flutter doctor -v
+flutter pub get
+flutter run
 ```
 
-Apply `supabase/schema.sql` in your Supabase SQL Editor if your tables and Row Level Security policies are not already created.
+The default API is `https://syncognix.com/api/mobile`. To use a test server, set `--dart-define=SITE_BASE_URL=https://your-test-host.example` on the run or build command. Use `--dart-define=API_BASE_URL=...` for a separate mobile API. SyncPulse uses the site host. Never put database credentials or signing keys in the app.
 
-## Release Builds
-```bash
-# Android App Bundle (Google Play)
-flutter build appbundle --release \
-  --dart-define=SUPABASE_URL=https://YOUR_PROJECT.supabase.co \
-  --dart-define=SUPABASE_ANON_KEY=YOUR_PUBLIC_ANON_KEY
+The catalog and rendered artwork are bundled for offline browsing. Each paid package in `assets/data/services_catalog.json` has an explicit `playProductId`. Keep these IDs stable when updating the catalog. Quote-only packages have no ID. Checkout requires an authenticated account and a matching product returned by Google Play.
 
-# iOS IPA (App Store — run on macOS with Xcode)
-flutter build ipa --release \
-  --dart-define=SUPABASE_URL=https://YOUR_PROJECT.supabase.co \
-  --dart-define=SUPABASE_ANON_KEY=YOUR_PUBLIC_ANON_KEY
+Email and password sign in to the app. Email links open the web portal. Local session data migrates to secure storage on startup. Users can enable device authentication in Account to protect a restored or backgrounded session.
+
+## Verify Android changes
+
+```sh
+flutter analyze
+flutter test
+flutter build apk --debug --split-per-abi --target-platform android-arm64,android-x64
 ```
+
+Debug APKs land in `build/app/outputs/flutter-apk/`. Use arm64-v8a for a modern ARM phone or x86_64 for an Intel emulator. The debug and store builds have different signing certificates.
+
+For device QA, check light and dark mode, system font scaling, reduced motion, rotation with the keyboard open, back navigation, filters and package selection. Use a test account to verify sign-in, device lock, document transfer, and support requests.
+
+## Before a Play release
+
+- Reconcile the catalog IDs with Play Console, especially tiers that previously shared a truncated ID. Exercise store availability, purchase, cancellation, pending state and restore with a Play license tester.
+- The mobile orders endpoint records order metadata. Implement and verify server-side receipt validation before using these records to grant access.
+- Use the existing upload-key configuration outside version control and choose a new store build number. Build with `flutter build appbundle --release`.

@@ -54,6 +54,17 @@ class AppServices {
     }
   }
 
+  // Keep verified App Links from reopening the same screen.
+  Future<bool> openWebPage(String url) async {
+    final uri = Uri.tryParse(url);
+    if (uri == null || uri.scheme != 'https') return false;
+    try {
+      return await launchUrl(uri, mode: LaunchMode.inAppBrowserView);
+    } catch (_) {
+      return false;
+    }
+  }
+
   static const Set<String> _allowedSchemes = {'https', 'mailto', 'tel'};
 
   Future<bool> openExternalUrl(String url) async {
@@ -73,7 +84,7 @@ class AppServices {
       return await launchUrl(uri, mode: LaunchMode.platformDefault);
     } catch (e) {
       if (kDebugMode) {
-        debugPrint('[Syncognix] Unable to launch $url: $e');
+        debugPrint('[Syncognix] Unable to launch ${uri.scheme} link');
       }
       return false;
     }

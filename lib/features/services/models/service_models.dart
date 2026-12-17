@@ -31,6 +31,7 @@ class ServiceCategory {
 }
 
 class ServicePackage {
+  final String? playProductId;
   final String name;
   final int price;
   final String billing;
@@ -39,6 +40,7 @@ class ServicePackage {
   final List<String> features;
 
   const ServicePackage({
+    this.playProductId,
     required this.name,
     required this.price,
     required this.billing,
@@ -49,6 +51,7 @@ class ServicePackage {
 
   factory ServicePackage.fromJson(Map<String, dynamic> json) {
     return ServicePackage(
+      playProductId: json["playProductId"] as String?,
       name: json['name'] as String? ?? '',
       price: (json['price'] as num?)?.toInt() ?? 0,
       billing: json['billing'] as String? ?? 'one-time',

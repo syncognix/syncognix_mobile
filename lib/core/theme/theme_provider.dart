@@ -5,12 +5,15 @@ import 'package:shared_preferences/shared_preferences.dart';
 class ThemeModeNotifier extends StateNotifier<ThemeMode> {
   static const _prefKey = 'syncognix_theme_mode';
 
-  ThemeModeNotifier() : super(ThemeMode.dark) {
+  ThemeModeNotifier() : super(ThemeMode.system) {
     _load();
   }
 
+  bool _changed = false;
+
   Future<void> _load() async {
     final prefs = await SharedPreferences.getInstance();
+    if (!mounted || _changed) return;
     final saved = prefs.getString(_prefKey);
     if (saved == 'light') {
       state = ThemeMode.light;
@@ -19,18 +22,15 @@ class ThemeModeNotifier extends StateNotifier<ThemeMode> {
     }
   }
 
-  Future<void> toggle() async {
-    final next = state == ThemeMode.dark ? ThemeMode.light : ThemeMode.dark;
-    await setThemeMode(next);
-  }
-
   Future<void> setThemeMode(ThemeMode mode) async {
+    _changed = true;
     state = mode;
     final prefs = await SharedPreferences.getInstance();
-    await prefs.setString(_prefKey, mode == ThemeMode.light ? 'light' : 'dark');
+    await prefs.setString(_prefKey, mode.name);
   }
 }
 
-final themeModeProvider = StateNotifierProvider<ThemeModeNotifier, ThemeMode>((ref) {
+final themeModeProvider =
+    StateNotifierProvider<ThemeModeNotifier, ThemeMode>((ref) {
   return ThemeModeNotifier();
 });

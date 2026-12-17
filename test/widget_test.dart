@@ -2,7 +2,7 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:google_fonts/google_fonts.dart';
+
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:syncognix_mobile/core/services/app_services.dart';
 import 'package:syncognix_mobile/core/services/google_play_billing_service.dart';
@@ -19,12 +19,12 @@ void main() {
 
   setUpAll(() async {
     TestWidgetsFlutterBinding.ensureInitialized();
-    GoogleFonts.config.allowRuntimeFetching = false;
+
     loadedCatalog = await ServicesRepository().loadCatalog();
   });
 
   setUp(() {
-    SharedPreferences.setMockInitialValues({});
+    SharedPreferences.setMockInitialValues({'syncognix_theme_mode': 'dark'});
   });
 
   test('Services catalog loads cleanly with zero UTF-8 mojibake', () {
@@ -103,7 +103,8 @@ void main() {
     await tester.tap(find.text('Shopify + AI workflow'));
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 450));
-    expect(find.textContaining('Syncognix Pro packages matching'), findsOneWidget);
+    expect(
+        find.textContaining('Syncognix Pro packages matching'), findsOneWidget);
 
     // Close Right-Side drawer
     await tester.tap(find.byTooltip('Close'));
@@ -201,7 +202,8 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
-  testWidgets('Wide tablet layout renders top navigation bar & SyncPulse without overflow',
+  testWidgets(
+      'Wide tablet layout renders navigation rail & SyncPulse without overflow',
       (tester) async {
     tester.view.physicalSize = const Size(1024, 768);
     tester.view.devicePixelRatio = 1.0;
@@ -222,6 +224,7 @@ void main() {
     await tester.pump(const Duration(milliseconds: 700));
     await tester.pump(const Duration(milliseconds: 500));
 
+    expect(find.byType(NavigationRail), findsOneWidget);
     expect(find.text('Services'), findsWidgets);
     expect(find.byType(SyncPulseFloatingButton), findsOneWidget);
     expect(find.textContaining('146'), findsNothing);

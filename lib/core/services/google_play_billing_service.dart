@@ -13,7 +13,6 @@ import 'app_services.dart';
 /// purchasable through Google Play Billing (In-App Purchase).
 class PlayPurchaseItem {
   final String productId;
-  final String fallbackTierId;
   final String title;
   final String subtitle;
   final String displayPrice;
@@ -21,7 +20,6 @@ class PlayPurchaseItem {
 
   const PlayPurchaseItem({
     required this.productId,
-    required this.fallbackTierId,
     required this.title,
     required this.subtitle,
     required this.displayPrice,
@@ -80,8 +78,7 @@ class PlayBillingState {
       purchasePending: purchasePending ?? this.purchasePending,
       activeProductId:
           clearActiveProduct ? null : (activeProductId ?? this.activeProductId),
-      statusMessage:
-          clearStatus ? null : (statusMessage ?? this.statusMessage),
+      statusMessage: clearStatus ? null : (statusMessage ?? this.statusMessage),
       errorMessage: clearError ? null : (errorMessage ?? this.errorMessage),
       products: products ?? this.products,
       purchasedProductIds: purchasedProductIds ?? this.purchasedProductIds,
@@ -94,49 +91,38 @@ class GooglePlayBillingNotifier extends StateNotifier<PlayBillingState> {
   static const String playSubscriptionsUrl =
       'https://play.google.com/store/account/subscriptions?package=com.syncognix.mobile';
 
-  static const Set<String> _coreProductIds = {
-    'syncognix_plan_launch',
-    'syncognix_plan_growth',
-    'syncognix_plan_continuity',
-    'syncognix_consultation_150',
-    'syncognix_tier_starter',
-    'syncognix_tier_growth',
-    'syncognix_tier_scale',
-    'syncognix_sub_monthly_core',
-  };
-
   StreamSubscription<List<PurchaseDetails>>? _purchaseSub;
-  bool _initialized = false;
+  late final Future<void> _ready;
 
   GooglePlayBillingNotifier() : super(const PlayBillingState()) {
-    _initialize();
+    _ready = _initialize();
   }
 
-  InAppPurchase? get _iap => kIsWeb ? null : InAppPurchase.instance;
+  InAppPurchase? get _iap =>
+      kIsWeb || defaultTargetPlatform != TargetPlatform.android
+          ? null
+          : InAppPurchase.instance;
 
   Future<void> _initialize() async {
-    if (_initialized || kIsWeb) return;
-    _initialized = true;
+    if (kIsWeb) return;
     try {
       final iap = _iap;
       if (iap == null) return;
-      final available = await iap.isAvailable();
-      if (!mounted) return;
-      state = state.copyWith(storeAvailable: available);
-      if (!available) return;
-
       _purchaseSub = iap.purchaseStream.listen(
         _onPurchaseUpdates,
         onError: (Object err) {
           if (!mounted) return;
           state = state.copyWith(
             purchasePending: false,
-            errorMessage: 'Google Play Billing stream error: $err',
+            errorMessage:
+                'Google Play stopped responding. Check your purchases and try again.',
           );
         },
       );
 
-      await queryProducts(_coreProductIds);
+      final available = await iap.isAvailable();
+      if (!mounted) return;
+      state = state.copyWith(storeAvailable: available);
     } catch (e) {
       if (kDebugMode) {
         debugPrint('[Syncognix PlayBilling] Init skipped/unavailable: $e');
@@ -145,12 +131,13 @@ class GooglePlayBillingNotifier extends StateNotifier<PlayBillingState> {
   }
 
   Future<ProductDetails?> resolveProduct(PlayPurchaseItem item) async {
-    final existing = state.products[item.productId] ??
-        state.products[item.fallbackTierId];
+    if (!state.storeAvailable) await _ready;
+    if (!mounted) return null;
+    final existing = state.products[item.productId];
     if (existing != null) return existing;
-    await queryProducts({item.productId, item.fallbackTierId});
-    return state.products[item.productId] ??
-        state.products[item.fallbackTierId];
+    await queryProducts({item.productId});
+    if (!mounted) return null;
+    return state.products[item.productId];
   }
 
   Future<void> queryProducts(Set<String> ids) async {
@@ -182,15 +169,15 @@ class GooglePlayBillingNotifier extends StateNotifier<PlayBillingState> {
     if (kIsWeb || iap == null) {
       return 'Google Play Billing is available inside the Android app.';
     }
-    if (!state.storeAvailable) {
-      final available = await iap.isAvailable();
-      if (!mounted) return null;
-      state = state.copyWith(storeAvailable: available);
-      if (!available) {
-        return 'Google Play Store is unavailable on this device. Ensure Google Play is signed in and try again.';
-      }
+    if (state.purchasePending || state.loading) {
+      return 'Please wait for the current checkout.';
     }
-
+    if (!AppServices.instance.api.isAuthenticated) {
+      return 'Please sign in before checkout.';
+    }
+    if (!state.storeAvailable) {
+      return 'Google Play is unavailable. Sign in to the Play Store and try again.';
+    }
     state = state.copyWith(
       loading: true,
       activeProductId: item.productId,
@@ -206,7 +193,7 @@ class GooglePlayBillingNotifier extends StateNotifier<PlayBillingState> {
         loading: false,
         clearActiveProduct: true,
       );
-      return 'Product "${item.productId}" is ready for Google Play Console activation. Register this SKU (or "${item.fallbackTierId}") in Play Console → Monetize → Products to enable live one-tap Google Play checkout.';
+      return 'This package is unavailable in Google Play. Request a project brief instead.';
     }
 
     try {
@@ -216,6 +203,7 @@ class GooglePlayBillingNotifier extends StateNotifier<PlayBillingState> {
       state = state.copyWith(
         loading: false,
         purchasePending: started,
+        clearActiveProduct: !started,
         statusMessage: started ? 'Opening Google Play checkout...' : null,
       );
       return started ? null : 'Google Play checkout could not be started.';
@@ -263,64 +251,79 @@ class GooglePlayBillingNotifier extends StateNotifier<PlayBillingState> {
   Future<void> _onPurchaseUpdates(List<PurchaseDetails> purchases) async {
     final iap = _iap;
     for (final purchase in purchases) {
-      switch (purchase.status) {
-        case PurchaseStatus.pending:
-          state = state.copyWith(
-            purchasePending: true,
-            statusMessage: 'Payment pending confirmation from Google Play...',
-          );
-          break;
-        case PurchaseStatus.purchased:
-        case PurchaseStatus.restored:
-          final updatedIds = Set<String>.from(state.purchasedProductIds)
-            ..add(purchase.productID);
-          if (purchase.pendingCompletePurchase && iap != null) {
-            await iap.completePurchase(purchase);
-          }
-          await _recordOrderInBackend(purchase);
-          if (!mounted) return;
-          state = state.copyWith(
-            purchasePending: false,
+      if (!mounted) return;
+      try {
+        switch (purchase.status) {
+          case PurchaseStatus.pending:
+            state = state.copyWith(
+              purchasePending: true,
+              statusMessage: 'Payment pending confirmation from Google Play...',
+            );
+            break;
+          case PurchaseStatus.purchased:
+          case PurchaseStatus.restored:
+            final updatedIds = Set<String>.from(state.purchasedProductIds)
+              ..add(purchase.productID);
+            if (purchase.pendingCompletePurchase && iap != null) {
+              await iap.completePurchase(purchase);
+            }
+            final recorded = await _recordOrderInBackend(purchase);
+            if (!mounted) return;
+            state = state.copyWith(
+              purchasePending: false,
+              loading: false,
+              clearActiveProduct: true,
+              purchasedProductIds: updatedIds,
+              clearError: true,
+              statusMessage: !recorded
+                  ? 'Google Play confirmed this purchase. Sign in and restore purchases to sync it with your account.'
+                  : purchase.status == PurchaseStatus.restored
+                      ? 'Google Play purchase restored (${purchase.productID}).'
+                      : 'Purchase confirmed via Google Play! Our team has been notified.',
+            );
+            break;
+          case PurchaseStatus.error:
+            if (purchase.pendingCompletePurchase && iap != null) {
+              await iap.completePurchase(purchase);
+            }
+            if (!mounted) return;
+            state = state.copyWith(
+              purchasePending: false,
+              loading: false,
+              clearActiveProduct: true,
+              errorMessage: purchase.error?.message ??
+                  'Google Play purchase could not be completed.',
+            );
+            break;
+          case PurchaseStatus.canceled:
+            if (purchase.pendingCompletePurchase && iap != null) {
+              await iap.completePurchase(purchase);
+            }
+            if (!mounted) return;
+            state = state.copyWith(
+              purchasePending: false,
+              loading: false,
+              clearActiveProduct: true,
+              statusMessage: 'Google Play checkout was canceled.',
+            );
+            break;
+        }
+      } catch (_) {
+        if (!mounted) return;
+        state = state.copyWith(
             loading: false,
-            clearActiveProduct: true,
-            purchasedProductIds: updatedIds,
-            statusMessage: purchase.status == PurchaseStatus.restored
-                ? 'Google Play purchase restored (${purchase.productID}).'
-                : 'Purchase confirmed via Google Play! Our team has been notified.',
-          );
-          break;
-        case PurchaseStatus.error:
-          if (purchase.pendingCompletePurchase && iap != null) {
-            await iap.completePurchase(purchase);
-          }
-          if (!mounted) return;
-          state = state.copyWith(
             purchasePending: false,
-            loading: false,
+            clearStatus: true,
             clearActiveProduct: true,
-            errorMessage: purchase.error?.message ??
-                'Google Play purchase could not be completed.',
-          );
-          break;
-        case PurchaseStatus.canceled:
-          if (purchase.pendingCompletePurchase && iap != null) {
-            await iap.completePurchase(purchase);
-          }
-          if (!mounted) return;
-          state = state.copyWith(
-            purchasePending: false,
-            loading: false,
-            clearActiveProduct: true,
-            statusMessage: 'Google Play checkout was canceled.',
-          );
-          break;
+            errorMessage:
+                'Google Play could not finish processing. Check your purchases and try restoring them.');
       }
     }
   }
 
-  Future<void> _recordOrderInBackend(PurchaseDetails purchase) async {
+  Future<bool> _recordOrderInBackend(PurchaseDetails purchase) async {
     final api = AppServices.instance.api;
-    if (!api.isAuthenticated) return;
+    if (!api.isAuthenticated || purchase.purchaseID == null) return false;
     try {
       await api.postJson('/play-orders', {
         'product_id': purchase.productID,
@@ -328,8 +331,9 @@ class GooglePlayBillingNotifier extends StateNotifier<PlayBillingState> {
         'status': purchase.status.name,
         'platform': kIsWeb ? 'web' : defaultTargetPlatform.name,
       });
+      return true;
     } catch (_) {
-      // Never block purchase completion if optional telemetry log fails.
+      return false;
     }
   }
 
@@ -380,11 +384,10 @@ class _GooglePlayCheckoutDrawerBody extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final billing = ref.watch(playBillingProvider);
-    final liveProduct = billing.products[item.productId] ??
-        billing.products[item.fallbackTierId];
+    final liveProduct = billing.products[item.productId];
     final priceLabel = liveProduct?.price ?? item.displayPrice;
-    final alreadyOwned = billing.purchasedProductIds.contains(item.productId) ||
-        billing.purchasedProductIds.contains(item.fallbackTierId);
+    final signedIn = AppServices.instance.api.isAuthenticated;
+    final alreadyOwned = billing.purchasedProductIds.contains(item.productId);
 
     return ListView(
       padding: EdgeInsets.fromLTRB(
@@ -420,8 +423,8 @@ class _GooglePlayCheckoutDrawerBody extends ConsumerWidget {
             color: SyncognixColors.surfaceSoftBg(context),
             borderRadius: BorderRadius.circular(16),
             border: Border.all(
-              color: SyncognixColors.brandAccent(context)
-                  .withValues(alpha: 0.38),
+              color:
+                  SyncognixColors.brandAccent(context).withValues(alpha: 0.38),
             ),
           ),
           child: Row(
@@ -447,8 +450,12 @@ class _GooglePlayCheckoutDrawerBody extends ConsumerWidget {
                     const SizedBox(height: 2),
                     Text(
                       liveProduct != null
-                          ? 'Live Google Play Billing · Instant confirmation'
-                          : 'Google Play Billing · SKU: ${item.productId}',
+                          ? item.isSubscription
+                              ? 'Subscription · Check renewal terms in Google Play'
+                              : 'One-time purchase through Google Play'
+                          : billing.loading
+                              ? 'Checking availability…'
+                              : 'Currently unavailable on Google Play',
                       style: TextStyle(
                         color: SyncognixColors.textSecondary(context),
                         fontSize: 11.5,
@@ -477,30 +484,45 @@ class _GooglePlayCheckoutDrawerBody extends ConsumerWidget {
           ],
         ),
         const SizedBox(height: 22),
-        SyncognixPrimaryButton(
-          label: alreadyOwned
-              ? 'Purchased via Google Play'
-              : 'Pay with Google Play',
-          icon: Icons.verified_user_outlined,
-          loading: billing.loading || billing.purchasePending,
-          fullWidth: true,
-          onPressed: alreadyOwned
-              ? null
-              : () async {
-                  final msg = await ref
-                      .read(playBillingProvider.notifier)
-                      .purchaseItem(item);
-                  if (!context.mounted) return;
-                  if (msg != null) {
-                    ScaffoldMessenger.of(context).showSnackBar(
-                      SnackBar(
-                        content: Text(msg),
-                        duration: const Duration(seconds: 5),
-                      ),
-                    );
-                  }
-                },
-        ),
+        if (billing.errorMessage != null || billing.statusMessage != null)
+          Padding(
+              padding: const EdgeInsets.only(bottom: 12),
+              child: Semantics(
+                  liveRegion: true,
+                  child: Text(billing.errorMessage ?? billing.statusMessage!))),
+        if (!signedIn)
+          SyncognixPrimaryButton(
+              label: 'Sign in to purchase',
+              fullWidth: true,
+              onPressed: () {
+                Navigator.pop(drawerContext);
+                if (parentContext.mounted) parentContext.push('/auth/login');
+              })
+        else
+          SyncognixPrimaryButton(
+            label: alreadyOwned
+                ? 'Purchased via Google Play'
+                : 'Pay with Google Play',
+            icon: Icons.verified_user_outlined,
+            loading: billing.loading || billing.purchasePending,
+            fullWidth: true,
+            onPressed: alreadyOwned || liveProduct == null
+                ? null
+                : () async {
+                    final msg = await ref
+                        .read(playBillingProvider.notifier)
+                        .purchaseItem(item);
+                    if (!context.mounted) return;
+                    if (msg != null) {
+                      ScaffoldMessenger.of(context).showSnackBar(
+                        SnackBar(
+                          content: Text(msg),
+                          duration: const Duration(seconds: 5),
+                        ),
+                      );
+                    }
+                  },
+          ),
         const SizedBox(height: 10),
         SyncognixOutlineButton(
           label: 'Customize Scope via Project Brief',

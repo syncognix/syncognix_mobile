@@ -33,6 +33,6 @@ class AppConfig {
   static const String contactEmail = 'contact@syncognix.com';
   static const String supportEmail = 'support@syncognix.com';
   static const String helpEmail = 'help@syncognix.com';
-  static const String phoneNumber = '+1 (307) 445-3735';
-  static const String phoneDial = '+13074453735';
+  static const String phoneNumber = '+1 (239) 379-3716';
+  static const String phoneDial = '+12393793716';
 }

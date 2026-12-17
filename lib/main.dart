@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'core/router/app_router.dart';
+import 'features/auth/presentation/session_lock.dart';
 import 'core/theme/syncognix_theme.dart';
 import 'core/theme/theme_provider.dart';
 
@@ -23,7 +24,8 @@ class SyncognixApp extends ConsumerWidget {
       theme: SyncognixTheme.lightTheme,
       darkTheme: SyncognixTheme.darkTheme,
       themeMode: themeMode,
-      themeAnimationDuration: const Duration(milliseconds: 420),
+      builder: (context, child) => SessionLock(child: child!),
+      themeAnimationDuration: const Duration(milliseconds: 250),
       themeAnimationCurve: Curves.easeInOutCubic,
       routerConfig: router,
     );
