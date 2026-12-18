@@ -137,7 +137,10 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                               );
                           if (!context.mounted) return;
                           if (err == null) {
-                            context.go('/projects');
+                            context.go(
+                                ref.read(authProvider).user?.role == 'admin'
+                                    ? '/portal/admin'
+                                    : '/projects');
                           } else {
                             ScaffoldMessenger.of(context)
                                 .showSnackBar(SnackBar(content: Text(err)));

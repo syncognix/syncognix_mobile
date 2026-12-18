@@ -92,6 +92,13 @@ class ProjectsTabScreen extends ConsumerWidget {
             physics: const AlwaysScrollableScrollPhysics(),
             padding: const EdgeInsets.fromLTRB(20, 12, 20, 32),
             children: [
+              if (auth.user?.role == 'admin')
+                Padding(
+                    padding: const EdgeInsets.only(bottom: 16),
+                    child: FilledButton.icon(
+                        onPressed: () => context.push('/portal/admin'),
+                        icon: const Icon(Icons.admin_panel_settings_outlined),
+                        label: const Text('Admin dashboard'))),
               Row(
                 children: [
                   Expanded(
@@ -1227,6 +1234,13 @@ class AccountTabScreen extends ConsumerWidget {
         child: ListView(
           padding: const EdgeInsets.fromLTRB(20, 12, 20, 32),
           children: [
+            if (auth.user?.role == 'admin')
+              Padding(
+                  padding: const EdgeInsets.only(bottom: 16),
+                  child: FilledButton.icon(
+                      onPressed: () => context.push('/portal/admin'),
+                      icon: const Icon(Icons.admin_panel_settings_outlined),
+                      label: const Text('Admin dashboard'))),
             DropdownButtonFormField<ThemeMode>(
               key: ValueKey(appearance),
               initialValue: appearance,

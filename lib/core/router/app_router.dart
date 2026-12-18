@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import '../../features/auth/presentation/auth_screens.dart';
 import '../../features/auth/providers/auth_provider.dart';
+import '../../features/admin/admin_screen.dart';
 import '../../features/home/presentation/home_screen.dart';
 import '../../features/portal/data/portal_repository.dart';
 import '../../features/portal/presentation/portal_screens.dart';
@@ -35,6 +36,13 @@ final appRouterProvider = Provider<GoRouter>((ref) {
                 onPressed: () => context.go('/'),
                 child: const Text('Go home')))),
     routes: [
+      GoRoute(
+          path: '/portal/admin',
+          redirect: (_, __) =>
+              AppServices.instance.api.currentUser?.role == 'admin'
+                  ? null
+                  : '/projects',
+          builder: (_, __) => const AdminScreen()),
       GoRoute(
           path: '/syncpulse',
           builder: (_, state) => SyncPulsePage(
